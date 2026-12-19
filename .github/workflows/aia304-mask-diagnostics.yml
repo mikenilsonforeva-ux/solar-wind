@@ -70,9 +70,9 @@ jobs:
             --output artifacts/aia304-mask-level/candidate-overlap.json
       - name: Analyze temporal candidate continuity
         run: |
-          python tools/aia304_temporal_continuity.py \\
-            artifacts/aia304-mask-level/report.json \\
-            --thresholds 0.02,0.04,0.06,0.10,0.15 \\
+          python tools/aia304_temporal_continuity.py \
+            artifacts/aia304-mask-level/report.json \
+            --thresholds 0.02,0.04,0.06,0.10,0.15 \
             --output artifacts/aia304-mask-level/temporal-continuity.json
       - name: Sweep grouping and matching tolerances
         run: |
