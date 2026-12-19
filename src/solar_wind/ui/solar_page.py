@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import httpx
 from PySide6.QtCore import QThread, Qt, Signal
@@ -267,9 +267,7 @@ class SolarPage(QWidget):
         for event in events:
             begin = self._parse_utc(event.get("begin_time"))
             peak = self._parse_utc(event.get("max_time"))
-            if begin is not None and now - begin <= __import__(
-                "datetime"
-            ).timedelta(hours=24) and begin <= now:
+            if begin is not None and now - begin <= timedelta(hours=24) and begin <= now:
                 recent_events.append(event)
             if peak is not None:
                 dated_events.append((peak, event))
