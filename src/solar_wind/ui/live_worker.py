@@ -5,7 +5,8 @@ import logging
 from PySide6.QtCore import QThread, Signal
 
 from solar_wind.analysis.geomagnetic import kp_to_g_scale
-from solar_wind.data.providers.donki import fetch_cme
+from solar_wind.analysis.event_linking import link_flares
+from solar_wind.data.providers.donki import fetch_cme, fetch_flr
 from solar_wind.data.providers.geomagnetic import fetch_geomagnetic
 from solar_wind.data.providers.noaa import fetch_live_snapshot
 from solar_wind.data.providers.solar_regions import (
@@ -52,6 +53,18 @@ class LiveDataWorker(QThread):
                 logger.exception("Не удалось получить каталог CME NASA DONKI")
                 snapshot["cme"] = []
                 snapshot["cme_error"] = str(exc)
+
+            # Связь вспышек GOES с каталогом DONKI; сбой DONKI не скрывает сами вспышки.
+            try:
+                donki_flares = fetch_flr()
+                snapshot["donki_flares_error"] = None
+            except Exception as exc:  # noqa: BLE001
+                logger.exception("Не удалось получить каталог вспышек NASA DONKI")
+                donki_flares = None
+                snapshot["donki_flares_error"] = str(exc)
+            snapshot["flare_events"] = link_flares(
+                snapshot.get("flare_events", []), donki_flares, snapshot.get("cme", [])
+            )
 
             self.completed.emit(snapshot)
         except Exception as exc:  # noqa: BLE001 - передаём сбой в UI

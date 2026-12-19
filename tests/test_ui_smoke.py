@@ -40,3 +40,33 @@ def test_chart_ignores_bad_timestamps_and_gaps(app):
 def test_forecast_g_scale_maps_kp_9_minus_to_g4():
     assert _forecast_g_scale({"kp": 8.67}) == "G4"
     assert _forecast_g_scale({"kp": 9.0}) == "G5"
+
+
+def test_main_window_shows_flare_links_and_notifies_once(app, tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from solar_wind.data.database import Database
+    from solar_wind.ui import main_window as mw
+
+    monkeypatch.setattr(mw.MainWindow, "refresh_data", lambda self: None)
+    monkeypatch.setattr(mw.SolarPage, "refresh_image", lambda self, *args: None)  # без сети
+    window = mw.MainWindow(Database(tmp_path / "t.sqlite3"))
+    window.refresh_timer.stop()
+    peak = (datetime.now(timezone.utc) - timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%MZ")
+    snapshot = {
+        "metrics": {}, "errors": {}, "fetched_at": None,
+        "flare_events": [{
+            "begin_time": peak, "max_time": peak, "end_time": peak, "max_class": "X1.2",
+            "max_xrlong": 1.2e-4, "satellite": "19", "link_status": "matched",
+            "region": 3590, "source_location": "N10E20", "cme_ids": ["C-CME-001"],
+        }, {"begin_time": peak, "max_time": peak, "end_time": peak, "max_class": "C1.0",
+            "max_xrlong": 1e-6, "satellite": "19", "link_status": "unavailable"}],
+    }
+    window._show_snapshot(snapshot)
+    assert window.flare_table.columnCount() == 8
+    assert window.flare_table.item(0, 6).text() == "AR 3590 · N10E20"
+    assert window.flare_table.item(0, 7).text() == "C-CME-001"
+    assert window.flare_table.item(1, 6).text() == "DONKI недоступен"
+    assert len(window.alert_log) == 1
+    window._show_snapshot(snapshot)
+    assert len(window.alert_log) == 1  # повтор подавлен

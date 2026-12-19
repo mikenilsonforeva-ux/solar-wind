@@ -6,12 +6,15 @@ import logging
 from datetime import datetime, timezone, timedelta
 
 from PySide6.QtCore import QTimer, Qt
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
-    QMainWindow, QPushButton, QTabWidget, QTableWidget, QTableWidgetItem,
+    QMainWindow, QPushButton, QSystemTrayIcon, QTabWidget, QTableWidget, QTableWidgetItem,
     QVBoxLayout, QWidget,
 )
 
+from solar_wind.analysis.alerts import AlertEngine, AlertEvent
+from solar_wind.analysis.event_linking import STATUS_TEXT
 from solar_wind.data.providers.noaa import flare_class
 from solar_wind.data.database import Database
 from solar_wind.config import app_data_dir
@@ -82,6 +85,10 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(940, 640)
         self.worker: LiveDataWorker | None = None
         self.offline_mode = False
+        self.alert_engine = AlertEngine()
+        self.notifications_enabled = True
+        self.alert_log: list[AlertEvent] = []
+        self.tray: QSystemTrayIcon | None = None
 
         tabs = QTabWidget()
         tabs.addTab(self._overview_page(), "Обзор")
@@ -125,6 +132,14 @@ class MainWindow(QMainWindow):
         )
         self.offline_toggle.toggled.connect(self._set_offline_mode)
         header.addWidget(self.offline_toggle)
+        self.notifications_toggle = QCheckBox("Уведомления")
+        self.notifications_toggle.setChecked(True)
+        self.notifications_toggle.setToolTip(
+            "Вспышки M5+, геомагнитные бури G1+, устойчивый южный Bz и CME, "
+            "направленные к Земле по модели. Повторы подавляются."
+        )
+        self.notifications_toggle.toggled.connect(self._set_notifications)
+        header.addWidget(self.notifications_toggle)
         layout.addLayout(header)
 
         self.connection_label = QLabel("NOAA SWPC · проверка соединения…")
@@ -213,10 +228,10 @@ class MainWindow(QMainWindow):
         self.flare_catalog_status = QLabel("Ожидание данных NOAA SWPC…")
         self.flare_catalog_status.setObjectName("muted")
         layout.addWidget(self.flare_catalog_status)
-        self.flare_table = QTableWidget(0, 6)
+        self.flare_table = QTableWidget(0, 8)
         self.flare_table.setHorizontalHeaderLabels([
             "Пик (UTC)", "Класс", "Начало (UTC)", "Окончание (UTC)",
-            "Пиковый поток, Вт/м²", "Спутник",
+            "Пиковый поток, Вт/м²", "Спутник", "Область (DONKI)", "CME",
         ])
         self.flare_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.flare_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -373,6 +388,8 @@ class MainWindow(QMainWindow):
                 event.get("end_time", "—").replace("T", " ").replace("Z", ""),
                 f"{peak_flux:.3e}" if isinstance(peak_flux, (int, float)) else "—",
                 f"GOES-{event.get('satellite', '—')}",
+                self._region_text(event),
+                ", ".join(event.get("cme_ids") or []) or "—",
             ]
             for column, value in enumerate(values):
                 self.flare_table.setItem(
@@ -382,6 +399,43 @@ class MainWindow(QMainWindow):
             f"Событий в каталоге: {len(events)} · обновление выполняется вместе "
             "с оперативной сводкой"
         )
+
+    @staticmethod
+    def _region_text(event: dict) -> str:
+        status = event.get("link_status")
+        if status is None:
+            return "—"
+        if status == "matched":
+            region = event.get("region")
+            where = f"AR {region}" if region else "область не указана"
+            location = event.get("source_location")
+            return f"{where} · {location}" if location and location != "—" else where
+        return STATUS_TEXT.get(status, "—")
+
+    def _set_notifications(self, enabled: bool) -> None:
+        self.notifications_enabled = enabled
+
+    def _notify(self, snapshot: dict) -> None:
+        """Показывает новые события; при выключенных уведомлениях состояние всё равно
+        обновляется, чтобы при включении не пришла вся накопленная история."""
+        try:
+            events = self.alert_engine.evaluate(snapshot)
+        except Exception:  # noqa: BLE001 - уведомления не должны ломать обновление
+            logger.exception("Ошибка расчёта уведомлений")
+            return
+        if not events or not self.notifications_enabled:
+            return
+        self.alert_log.extend(events)
+        del self.alert_log[:-200]
+        for event in events:
+            text = f"{event.message} [{event.data_kind}]"
+            logger.info("Уведомление: %s — %s", event.title, text)
+            if self.tray is None and QSystemTrayIcon.isSystemTrayAvailable():
+                self.tray = QSystemTrayIcon(QIcon(), self)
+                self.tray.show()
+            if self.tray is not None:
+                self.tray.showMessage(event.title, text, QSystemTrayIcon.MessageIcon.Warning, 15000)
+        self.statusBar().showMessage("Уведомление: " + events[-1].title, 20000)
 
     def _persist_metrics(self, metrics: dict) -> None:
         received = datetime.now(timezone.utc)
@@ -539,6 +593,7 @@ class MainWindow(QMainWindow):
         self.updated_label.setText(f"Время получения ответа: {fetched or 'неизвестно'}")
         if errors:
             self.statusBar().showMessage("Ошибки: " + "; ".join(errors.values())[:300])
+        self._notify(snapshot)
 
     def _show_error(self, message: str) -> None:
         detail = message.strip() or "Причина не сообщена."
