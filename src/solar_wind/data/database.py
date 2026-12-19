@@ -74,6 +74,16 @@ class Database:
                 );
                 CREATE INDEX IF NOT EXISTS idx_historical_import_status
                     ON historical_import_state(status, month);
+                CREATE TABLE IF NOT EXISTS solar_region_history (
+                    observed_date TEXT NOT NULL,
+                    region INTEGER NOT NULL,
+                    retrieved_at TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    PRIMARY KEY(observed_date, region)
+                );
+                CREATE INDEX IF NOT EXISTS idx_solar_region_history_region_date
+                    ON solar_region_history(region, observed_date);
                 CREATE TABLE IF NOT EXISTS schema_version (
                     version INTEGER NOT NULL
                 );
@@ -324,6 +334,84 @@ class Database:
                 parameters,
             ).fetchall()
         return [dict(row) for row in rows]
+
+
+    def save_solar_region_history(
+        self, regions: list[dict], *, retrieved_at: str,
+        source: str = "NOAA SWPC Solar Region Summary",
+    ) -> int:
+        """Сохраняет только реально опубликованные дневные записи SRS."""
+        if not regions:
+            return 0
+        normalized = []
+        seen = set()
+        for item in regions:
+            if not isinstance(item, dict):
+                raise ValueError("Некорректная запись активной области")
+            observed_date = item.get("observed_date")
+            region = item.get("region")
+            if not isinstance(observed_date, str):
+                raise ValueError("В SRS отсутствует дата наблюдения")
+            from datetime import date
+            try:
+                date.fromisoformat(observed_date)
+            except ValueError as exc:
+                raise ValueError("Некорректная дата наблюдения SRS") from exc
+            if type(region) is not int or not 0 <= region <= 9999:
+                raise ValueError("Некорректный номер NOAA-региона")
+            key = (observed_date, region)
+            if key in seen:
+                raise ValueError("Повтор NOAA-региона в одном SRS")
+            seen.add(key)
+            normalized.append((observed_date, region, retrieved_at, source,
+                               json.dumps(item, ensure_ascii=False, allow_nan=False)))
+        with self.connect() as connection:
+            connection.executemany(
+                """
+                INSERT INTO solar_region_history
+                    (observed_date, region, retrieved_at, source, payload_json)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(observed_date, region) DO UPDATE SET
+                    retrieved_at=excluded.retrieved_at,
+                    source=excluded.source,
+                    payload_json=excluded.payload_json
+                """,
+                normalized,
+            )
+        return len(normalized)
+
+    def list_solar_region_history(
+        self, *, region: int | None = None, start_date: str | None = None,
+        end_date: str | None = None, limit: int = 5000,
+    ) -> list[dict]:
+        """Возвращает дневные записи SRS; отсутствие строки не означает исчезновение."""
+        clauses = []
+        parameters: list[object] = []
+        if region is not None:
+            clauses.append("region = ?")
+            parameters.append(region)
+        if start_date:
+            clauses.append("observed_date >= ?")
+            parameters.append(start_date)
+        if end_date:
+            clauses.append("observed_date <= ?")
+            parameters.append(end_date)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        parameters.append(max(1, min(int(limit), 20000)))
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT observed_date, region, retrieved_at, source, payload_json "
+                "FROM solar_region_history" + where
+                + " ORDER BY observed_date DESC, region ASC LIMIT ?",
+                parameters,
+            ).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            payload = json.loads(item.pop("payload_json"))
+            item.update(payload)
+            result.append(item)
+        return result
 
     def save_payload(self, provider: str, received_at: str, endpoint: str, payload: object) -> None:
         with self.connect() as connection:
