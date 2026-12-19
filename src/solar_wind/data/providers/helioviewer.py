@@ -87,7 +87,7 @@ def fetch_aia304_image(
         # The API documents a binary image response, but deployments/proxies
         # may label it application/octet-stream. Validate the requested JPEG
         # by its file signature instead of relying on the HTTP MIME label.
-        if not image.startswith(b"\\xff\\xd8\\xff"):
+        if not image.startswith(b"\xff\xd8\xff"):
             raise ValueError(
                 "Helioviewer вернул данные, не являющиеся JPEG-изображением "
                 f"(Content-Type: {content_type or 'не указан'})."
