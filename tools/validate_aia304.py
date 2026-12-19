@@ -149,46 +149,46 @@ def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict
 
 
 def create_review_montage(image_paths: list[Path], output_path: Path) -> bool:
-    """Create a compact JPEG contact sheet for visual review."""
+    """Create an unlabeled contact sheet without requiring a GUI application."""
     from PySide6.QtCore import QRect, Qt
-    from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
+    from PySide6.QtGui import QColor, QImage, QPainter
 
-    if not image_paths:
+    valid_images = []
+    for path in image_paths:
+        image = QImage(str(path))
+        if not image.isNull():
+            valid_images.append(image)
+    if not valid_images:
         return False
 
     tile = 320
-    label_height = 28
     columns = 2
-    rows = (len(image_paths) + columns - 1) // columns
+    rows = (len(valid_images) + columns - 1) // columns
     montage = QImage(
         columns * tile,
-        rows * (tile + label_height),
+        rows * tile,
         QImage.Format.Format_RGB32,
     )
     montage.fill(QColor(24, 27, 32))
     painter = QPainter(montage)
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-    painter.setPen(QPen(QColor(235, 235, 235)))
-    painter.setFont(QFont("Sans Serif", 10))
 
-    for index, path in enumerate(image_paths):
-        image = QImage(str(path))
-        if image.isNull():
-            continue
+    for index, image in enumerate(valid_images):
         column, row = index % columns, index // columns
-        x, y = column * tile, row * (tile + label_height)
+        x, y = column * tile, row * tile
         scaled = image.scaled(
             tile, tile,
             Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         )
         painter.drawImage(
-            QRect(x, y + label_height, scaled.width(), scaled.height()),
+            QRect(
+                x + (tile - scaled.width()) // 2,
+                y + (tile - scaled.height()) // 2,
+                scaled.width(),
+                scaled.height(),
+            ),
             scaled,
-        )
-        painter.drawText(
-            x + 6, y + 19,
-            path.stem.replace("_candidates", ""),
         )
 
     painter.end()
@@ -230,13 +230,17 @@ def main() -> int:
             print(f"[ERROR] {moment.isoformat()}: {exc}", file=sys.stderr)
 
     montage_path = args.output_dir / "review_montage.jpg"
-    montage_created = create_review_montage(
-        [
-            args.output_dir / frame["files"]["candidate_overlay_png"]
-            for frame in frames
-        ],
-        montage_path,
-    )
+    try:
+        montage_created = create_review_montage(
+            [
+                args.output_dir / frame["files"]["candidate_overlay_png"]
+                for frame in frames
+            ],
+            montage_path,
+        )
+    except Exception as exc:
+        montage_created = False
+        print(f"[WARNING] Не удалось создать montage: {exc}", file=sys.stderr)
     ids = [frame["image_id"] for frame in frames]
     report = {
         "created_at": datetime.now(timezone.utc).isoformat(),
