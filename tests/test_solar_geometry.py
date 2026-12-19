@@ -43,3 +43,37 @@ def test_does_not_guess_center_from_ambiguous_crpix():
 def test_rejects_missing_radius():
     with pytest.raises(ValueError, match="радиус диска"):
         solar_disk_geometry_from_header({"X0": 10, "Y0": 10})
+
+def test_helioviewer_metadata_uses_one_based_reference_pixel():
+    from solar_wind.analysis.solar_geometry import (
+        solar_disk_geometry_from_helioviewer,
+    )
+
+    geometry = solar_disk_geometry_from_helioviewer({
+        "id": 123,
+        "date": "2026-12-19 00:00:02",
+        "width": 4096,
+        "height": 4096,
+        "refPixelX": 2048.5,
+        "refPixelY": 2048.5,
+        "rsun": 1581.4,
+    })
+    assert geometry.center_x == 2047.5
+    assert geometry.center_y == 2047.5
+    assert geometry.radius == 1581.4
+    assert "Helioviewer" in geometry.source
+
+
+def test_helioviewer_metadata_rejects_missing_or_invalid_fields():
+    from solar_wind.analysis.solar_geometry import (
+        solar_disk_geometry_from_helioviewer,
+    )
+
+    with pytest.raises(ValueError, match="refPixelX"):
+        solar_disk_geometry_from_helioviewer({"width": 4096})
+    with pytest.raises(ValueError, match="некорректную геометрию"):
+        solar_disk_geometry_from_helioviewer({
+            "width": 4096, "height": 4096,
+            "refPixelX": 0.5, "refPixelY": 2048.5, "rsun": 1500,
+        })
+
