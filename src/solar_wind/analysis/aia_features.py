@@ -166,6 +166,8 @@ def detect_aia304_candidates(
     center_y: float,
     radius: float,
     min_component_pixels: int = 5,
+    bright_threshold_override: float | None = None,
+    dark_threshold_override: float | None = None,
 ) -> DetectionResult:
     """Find bright off-limb and dark on-disk contrast candidates.
 
@@ -294,8 +296,20 @@ def detect_aia304_candidates(
 
     bright_samples = [bright_residual[i] for i, selected in enumerate(annulus) if selected]
     dark_samples = [dark_residual[i] for i, selected in enumerate(disk) if selected]
-    bright_threshold = _robust_threshold(bright_samples, "bright", 5.5)
-    dark_threshold = _robust_threshold(dark_samples, "bright", 4.5)
+    bright_threshold = (
+        float(bright_threshold_override)
+        if bright_threshold_override is not None
+        else _robust_threshold(bright_samples, "bright", 5.5)
+    )
+    dark_threshold = (
+        float(dark_threshold_override)
+        if dark_threshold_override is not None
+        else _robust_threshold(dark_samples, "bright", 4.5)
+    )
+    if bright_threshold is not None and not isfinite(bright_threshold):
+        raise ValueError("bright_threshold_override должен быть конечным числом.")
+    if dark_threshold is not None and not isfinite(dark_threshold):
+        raise ValueError("dark_threshold_override должен быть конечным числом.")
 
     bright: list[FeatureCandidate] = []
     if bright_threshold is not None:
