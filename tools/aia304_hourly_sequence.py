@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from solar_wind.data.providers.helioviewer import (
     API_BASE, AIA_304_SOURCE_ID, MAX_IMAGE_BYTES, fetch_aia304_wcs_metadata,
 )
+from solar_wind.data.providers.network import normalize_proxy_environment
 from solar_wind.analysis.solar_geometry import (
     scale_solar_disk_geometry, solar_disk_geometry_from_header,
 )
@@ -50,6 +51,7 @@ def _save_jpeg(data: bytes, path: Path) -> None:
 
 def _fetch_pair(moment: datetime, attempts: int = 3):
     last_error = None
+    normalize_proxy_environment()
     for attempt in range(attempts):
         try:
             date_value = moment.astimezone(timezone.utc).isoformat(
