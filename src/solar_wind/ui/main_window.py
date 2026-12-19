@@ -471,6 +471,10 @@ class MainWindow(QMainWindow):
         self._persist_metrics(metrics)
         self._persist_history_series(snapshot)
         self._persist_forecast(snapshot.get("kp_forecast", []), snapshot.get("fetched_at"))
+        try:
+            persist_snapshot(self.database, snapshot)
+        except Exception:  # noqa: BLE001 - ошибка архива не должна ломать интерфейс
+            logger.exception("Не удалось сохранить дополнительные ряды снимка")
         cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
         wind_history = {
             key: self.database.list_observations(metric=key, since=cutoff, limit=1440)
@@ -491,10 +495,6 @@ class MainWindow(QMainWindow):
             )
         snapshot["wind_history"] = self._merge_series_rows(wind_rows)
         snapshot["mag_history"] = self._merge_series_rows(mag_rows)
-        try:
-            persist_snapshot(self.database, snapshot)
-        except Exception:  # noqa: BLE001 - ошибка архива не должна ломать интерфейс
-            logger.exception("Не удалось сохранить дополнительные ряды снимка")
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
         self.cme_page.set_events(snapshot.get("cme", []), snapshot.get("cme_error"))
