@@ -7,7 +7,7 @@ from typing import Any, Callable
 
 from solar_wind.data.database import Database
 from solar_wind.data.providers.historical_indices import fetch_historical_month
-from solar_wind.data.providers.silso import fetch_sunspot_month
+from solar_wind.data.providers.silso import fetch_sunspot_month, fetch_smoothed_sunspot_month
 
 _INDEXES = {
     "f107": ("F10.7", "GFZ Potsdam Fobs"),
@@ -23,10 +23,12 @@ class HistoricalIndexArchive:
         self, database: Database, *,
         fetcher: Callable[[int, int], dict[str, Any]] | None = None,
         sunspot_fetcher: Callable[[int, int], dict[str, Any]] | None = None,
+        smoothed_sunspot_fetcher: Callable[[int, int], dict[str, Any]] | None = None,
     ) -> None:
         self.database = database
         self.fetcher = fetcher or fetch_historical_month
         self.sunspot_fetcher = sunspot_fetcher or fetch_sunspot_month
+        self.smoothed_sunspot_fetcher = smoothed_sunspot_fetcher or fetch_smoothed_sunspot_month
 
     def import_month(self, year: int, month: int) -> dict[str, dict[str, Any]]:
         payload = self.fetcher(year, month)
@@ -80,6 +82,38 @@ class HistoricalIndexArchive:
                 error=message,
             )
             outcomes["sunspots"] = {
+                "status": "error", "summary": None, "error": message,
+            }
+        try:
+            smoothed = self.smoothed_sunspot_fetcher(year, month)
+            smoothed_summary = smoothed.get("summary")
+            smoothed_error = smoothed.get("error")
+            smoothed_status = (
+                "imported" if smoothed_summary
+                else "error" if smoothed_error else "empty"
+            )
+            self.database.save_historical_month_result(
+                month=str(smoothed.get("month") or month_key),
+                metric="Sunspot Number (13-month smoothed)",
+                source="WDC-SILSO 13-month smoothed International Sunspot Number V2.0",
+                summary=smoothed_summary,
+                status=smoothed_status,
+                attempted_at=str(smoothed.get("retrieved_at") or attempted_at),
+                error=str(smoothed_error) if smoothed_error else None,
+            )
+            outcomes["smoothed_sunspots"] = {
+                "status": smoothed_status, "summary": smoothed_summary,
+                "error": smoothed_error,
+            }
+        except Exception as exc:
+            message = f"{type(exc).__name__}: {exc}"
+            self.database.save_historical_month_result(
+                month=month_key, metric="Sunspot Number (13-month smoothed)",
+                source="WDC-SILSO 13-month smoothed International Sunspot Number V2.0",
+                summary=None, status="error", attempted_at=attempted_at,
+                error=message,
+            )
+            outcomes["smoothed_sunspots"] = {
                 "status": "error", "summary": None, "error": message,
             }
         return outcomes
