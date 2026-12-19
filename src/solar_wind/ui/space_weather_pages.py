@@ -354,6 +354,7 @@ class AnalyticsPage(QWidget):
         self.assessment_status.setText(
             "Геомагнитная обстановка: " + assessment["geomagnetic"]
             + " · " + assessment["solar_radiation"]
+            + " · " + assessment["particle_radiation"]
         )
         for key, label in self.assessment_details.items():
             label.setText(label.text().split(": ", 1)[0] + ": " + assessment[key])
