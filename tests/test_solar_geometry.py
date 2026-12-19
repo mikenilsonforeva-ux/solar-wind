@@ -1,0 +1,45 @@
+import pytest
+
+from solar_wind.analysis.solar_geometry import solar_disk_geometry_from_header
+
+
+def test_aia_detector_coordinates_and_pixel_radius():
+    geometry = solar_disk_geometry_from_header({
+        "X0": 511.5, "Y0": 510.5, "R_SUN": 475.2,
+    })
+    assert geometry.center_x == 511.5
+    assert geometry.center_y == 510.5
+    assert geometry.radius == 475.2
+    assert "X0/Y0" in geometry.source
+
+
+def test_wcs_reference_pixel_is_converted_from_one_based():
+    geometry = solar_disk_geometry_from_header({
+        "CRPIX1": 512.5, "CRPIX2": 512.5,
+        "CRVAL1": 0.0, "CRVAL2": 0.0,
+        "SOLAR_R": 475.0,
+    })
+    assert geometry.center_x == 511.5
+    assert geometry.center_y == 511.5
+    assert geometry.radius == 475.0
+
+
+def test_apparent_radius_and_plate_scale_produce_pixel_radius():
+    geometry = solar_disk_geometry_from_header({
+        "X0": 511.5, "Y0": 511.5,
+        "RSUN_OBS": 960.0, "CDELT1": -0.6, "CDELT2": 0.6,
+    })
+    assert geometry.radius == pytest.approx(1600.0)
+
+
+def test_does_not_guess_center_from_ambiguous_crpix():
+    with pytest.raises(ValueError, match="центр диска"):
+        solar_disk_geometry_from_header({
+            "CRPIX1": 512.5, "CRPIX2": 512.5,
+            "CRVAL1": 12.0, "CRVAL2": -4.0, "R_SUN": 475.0,
+        })
+
+
+def test_rejects_missing_radius():
+    with pytest.raises(ValueError, match="радиус диска"):
+        solar_disk_geometry_from_header({"X0": 10, "Y0": 10})
