@@ -1,0 +1,3495 @@
+{
+  "method": "single-linkage bbox-gap components; chain extent measured by maximum pairwise component-center distance",
+  "thresholds_rsun": [
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.03
+  ],
+  "chain_flag_definition": "3+ components and member-center diameter greater than twice the bbox-gap threshold",
+  "limitations": [
+    "An extended-chain flag is a geometric warning, not proof of a false physical association.",
+    "Bounding-box proximity does not establish pixel-mask connectivity or a common solar structure.",
+    "This diagnostic does not change detector output or production thresholds."
+  ],
+  "frames": [
+    {
+      "image_id": 194951987,
+      "sources": {
+        "bright_off_limb": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 13,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.03843815736714248,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.03843815736714248,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.060925329207014774,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015756493536887843,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08531391681153482,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015756493536887985,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.034647686830396526,
+                  "bbox_diagonal_rsun": 0.05072967877318347,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013251548983330377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.011004812441260118,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028802350486394217,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.04623331136429731,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012303754349146434,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 12,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.03843815736714248,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.03843815736714248,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.060925329207014774,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015756493536887843,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08531391681153482,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015756493536887985,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.034647686830396526,
+                  "bbox_diagonal_rsun": 0.05072967877318347,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013251548983330377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.011004812441260118,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028802350486394217,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.028723403739956823,
+                  "bbox_diagonal_rsun": 0.056113753381413695,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012303754349146434,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 10,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.04749312928365214,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.03843815736714248,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.04749312928365214,
+                  "bbox_diagonal_rsun": 0.08570339926165413,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08531391681153482,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015756493536887985,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.034647686830396526,
+                  "bbox_diagonal_rsun": 0.05072967877318347,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013251548983330377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.033582713776239836,
+                  "bbox_diagonal_rsun": 0.053120310588402886,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.028723403739956823,
+                  "bbox_diagonal_rsun": 0.056113753381413695,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012303754349146434,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 10,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.04749312928365214,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.03843815736714248,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.04749312928365214,
+                  "bbox_diagonal_rsun": 0.08570339926165413,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08531391681153482,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015756493536887985,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.034647686830396526,
+                  "bbox_diagonal_rsun": 0.05072967877318347,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013251548983330377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.033582713776239836,
+                  "bbox_diagonal_rsun": 0.053120310588402886,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.028723403739956823,
+                  "bbox_diagonal_rsun": 0.056113753381413695,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012303754349146434,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 8,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 4,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.12319124441771458,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.03843815736714248,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.12319124441771458,
+                  "bbox_diagonal_rsun": 0.1959505667299317,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015756493536887985,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.034647686830396526,
+                  "bbox_diagonal_rsun": 0.05072967877318347,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.0668491405659327,
+                  "bbox_diagonal_rsun": 0.08738264585994208,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.028723403739956823,
+                  "bbox_diagonal_rsun": 0.056113753381413695,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012303754349146434,
+                  "extended_chain": false
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 9,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.0391599721537483,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.0391599721537483,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.059568471343591264,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.06552254607344112,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.023666744030629107,
+                  "bbox_diagonal_rsun": 0.04668946501740638,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.021024664648114817,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015563155005802192,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03756173183579512,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028802350486394193,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 9,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.0391599721537483,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.0391599721537483,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.059568471343591264,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.06552254607344112,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.023666744030629107,
+                  "bbox_diagonal_rsun": 0.04668946501740638,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.021024664648114817,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015563155005802192,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03756173183579512,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028802350486394193,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 8,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.0391599721537483,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.0391599721537483,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.059568471343591264,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.06552254607344112,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.023666744030629107,
+                  "bbox_diagonal_rsun": 0.04668946501740638,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.02955463214380262,
+                  "bbox_diagonal_rsun": 0.04733348806125827,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03756173183579512,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028802350486394193,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 8,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.0391599721537483,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.0391599721537483,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.059568471343591264,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.06552254607344112,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.023666744030629107,
+                  "bbox_diagonal_rsun": 0.04668946501740638,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.02955463214380262,
+                  "bbox_diagonal_rsun": 0.04733348806125827,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03756173183579512,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028802350486394193,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 8,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.0391599721537483,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.0391599721537483,
+                  "bbox_diagonal_rsun": 0.07484081593698187,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.059568471343591264,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.06552254607344112,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010440081761201857,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.023666744030629107,
+                  "bbox_diagonal_rsun": 0.04668946501740638,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.02955463214380262,
+                  "bbox_diagonal_rsun": 0.04733348806125827,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03756173183579512,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028802350486394193,
+                  "extended_chain": false
+                }
+              ]
+            }
+          }
+        },
+        "dark_on_disk": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            },
+            "0.01": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            },
+            "0.015": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            },
+            "0.02": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            },
+            "0.03": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            },
+            "0.01": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            },
+            "0.015": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            },
+            "0.02": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            },
+            "0.03": {
+              "group_count": 0,
+              "largest_group_components": 0,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "image_id": 194961321,
+      "sources": {
+        "bright_off_limb": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 12,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.07438912165287252,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.0316435590811017,
+                  "bbox_diagonal_rsun": 0.08036985646783922,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.027328012921313344,
+                  "bbox_diagonal_rsun": 0.06971107412803661,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010443614749659554,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01740602458276592,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.049843269079806074,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10176199715462794,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.026626097700479648,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.022017073076168823,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012307918015973375,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.042063559050215374,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01792059913290846,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.07438912165287252,
+                  "bbox_diagonal_rsun": 0.11756477932958577,
+                  "extended_chain": true
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 8,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.0830488111490898,
+              "groups": [
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.0830488111490898,
+                  "bbox_diagonal_rsun": 0.14573323366167013,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010443614749659554,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01740602458276592,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07328122397126641,
+                  "bbox_diagonal_rsun": 0.14681029893346667,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.026626097700479648,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.022993088356044182,
+                  "bbox_diagonal_rsun": 0.039768100169230165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03815454584951773,
+                  "bbox_diagonal_rsun": 0.06808403839499007,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.07438912165287252,
+                  "bbox_diagonal_rsun": 0.11756477932958577,
+                  "extended_chain": true
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 8,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.0830488111490898,
+              "groups": [
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.0830488111490898,
+                  "bbox_diagonal_rsun": 0.14573323366167013,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010443614749659554,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01740602458276592,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07328122397126641,
+                  "bbox_diagonal_rsun": 0.14681029893346667,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.026626097700479648,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.022993088356044182,
+                  "bbox_diagonal_rsun": 0.039768100169230165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03815454584951773,
+                  "bbox_diagonal_rsun": 0.06808403839499007,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.07438912165287252,
+                  "bbox_diagonal_rsun": 0.11756477932958577,
+                  "extended_chain": true
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 7,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 3,
+              "extended_chain_groups": 3,
+              "max_member_center_diameter_rsun": 0.12152472022437956,
+              "groups": [
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.0830488111490898,
+                  "bbox_diagonal_rsun": 0.14573323366167013,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010443614749659554,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.12152472022437956,
+                  "bbox_diagonal_rsun": 0.18092220841970363,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.026626097700479648,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.022993088356044182,
+                  "bbox_diagonal_rsun": 0.039768100169230165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03815454584951773,
+                  "bbox_diagonal_rsun": 0.06808403839499007,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.07438912165287252,
+                  "bbox_diagonal_rsun": 0.11756477932958577,
+                  "extended_chain": true
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 7,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 3,
+              "extended_chain_groups": 3,
+              "max_member_center_diameter_rsun": 0.12152472022437956,
+              "groups": [
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.0830488111490898,
+                  "bbox_diagonal_rsun": 0.14573323366167013,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010443614749659554,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.12152472022437956,
+                  "bbox_diagonal_rsun": 0.18092220841970363,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.026626097700479648,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.022993088356044182,
+                  "bbox_diagonal_rsun": 0.039768100169230165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03815454584951773,
+                  "bbox_diagonal_rsun": 0.06808403839499007,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.07438912165287252,
+                  "bbox_diagonal_rsun": 0.11756477932958577,
+                  "extended_chain": true
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 8,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.057215273482157186,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03644889708121621,
+                  "bbox_diagonal_rsun": 0.076030663018832,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.028334955147414676,
+                  "bbox_diagonal_rsun": 0.06790580762223816,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.05122223668270298,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.09710003505696793,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01984592147794108,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.018297035536182133,
+                  "bbox_diagonal_rsun": 0.035244513562836616,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03577774374877431,
+                  "bbox_diagonal_rsun": 0.0671881567499819,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.057215273482157186,
+                  "bbox_diagonal_rsun": 0.11524838952216722,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 7,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.07328122397126641,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03644889708121621,
+                  "bbox_diagonal_rsun": 0.076030663018832,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.028334955147414676,
+                  "bbox_diagonal_rsun": 0.06790580762223816,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07328122397126641,
+                  "bbox_diagonal_rsun": 0.14542105929319252,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01984592147794108,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.018297035536182133,
+                  "bbox_diagonal_rsun": 0.035244513562836616,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03577774374877431,
+                  "bbox_diagonal_rsun": 0.0671881567499819,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.057215273482157186,
+                  "bbox_diagonal_rsun": 0.11524838952216722,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 6,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.08557322858360698,
+              "groups": [
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.08557322858360698,
+                  "bbox_diagonal_rsun": 0.14531685214308981,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07328122397126641,
+                  "bbox_diagonal_rsun": 0.14542105929319252,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01984592147794108,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.018297035536182133,
+                  "bbox_diagonal_rsun": 0.035244513562836616,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03577774374877431,
+                  "bbox_diagonal_rsun": 0.0671881567499819,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.057215273482157186,
+                  "bbox_diagonal_rsun": 0.11524838952216722,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 6,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.08557322858360698,
+              "groups": [
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.08557322858360698,
+                  "bbox_diagonal_rsun": 0.14531685214308981,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07328122397126641,
+                  "bbox_diagonal_rsun": 0.14542105929319252,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01984592147794108,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.018297035536182133,
+                  "bbox_diagonal_rsun": 0.035244513562836616,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03577774374877431,
+                  "bbox_diagonal_rsun": 0.0671881567499819,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.057215273482157186,
+                  "bbox_diagonal_rsun": 0.11524838952216722,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 6,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.08557322858360698,
+              "groups": [
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.08557322858360698,
+                  "bbox_diagonal_rsun": 0.14531685214308981,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07328122397126641,
+                  "bbox_diagonal_rsun": 0.14542105929319252,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01984592147794108,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.018297035536182133,
+                  "bbox_diagonal_rsun": 0.035244513562836616,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03577774374877431,
+                  "bbox_diagonal_rsun": 0.0671881567499819,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.057215273482157186,
+                  "bbox_diagonal_rsun": 0.11524838952216722,
+                  "extended_chain": false
+                }
+              ]
+            }
+          }
+        },
+        "dark_on_disk": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03659407107236434,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03659407107236434,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03659407107236434,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03659407107236434,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03659407107236434,
+                  "extended_chain": false
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 1,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.014973228506709183,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.014973228506709183,
+                  "bbox_diagonal_rsun": 0.03209512349310845,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 1,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.014973228506709183,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.014973228506709183,
+                  "bbox_diagonal_rsun": 0.03209512349310845,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 1,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.014973228506709183,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.014973228506709183,
+                  "bbox_diagonal_rsun": 0.03209512349310845,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 1,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.014973228506709183,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.014973228506709183,
+                  "bbox_diagonal_rsun": 0.03209512349310845,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 1,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.014973228506709183,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.014973228506709183,
+                  "bbox_diagonal_rsun": 0.03209512349310845,
+                  "extended_chain": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "image_id": 194968091,
+      "sources": {
+        "bright_off_limb": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 10,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 3,
+              "extended_chain_groups": 3,
+              "max_member_center_diameter_rsun": 0.10996464583844671,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.04917768464329126,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.0375684758196094,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.10996464583844671,
+                  "bbox_diagonal_rsun": 0.1419833026718124,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.02751697072343354,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.017747912833976583,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.011075367073044448,
+                  "bbox_diagonal_rsun": 0.02102843950063519,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.008873956416988292,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.048853279853123904,
+                  "bbox_diagonal_rsun": 0.08877368821043266,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013922608287075517,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.011006788289373525,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 8,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 3,
+              "extended_chain_groups": 3,
+              "max_member_center_diameter_rsun": 0.15908522007589754,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.04917768464329126,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.15908522007589754,
+                  "bbox_diagonal_rsun": 0.1841294554299166,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.02751697072343354,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.017747912833976583,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.011075367073044448,
+                  "bbox_diagonal_rsun": 0.02102843950063519,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.008873956416988292,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.048853279853123904,
+                  "bbox_diagonal_rsun": 0.08877368821043266,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.014970850631380768,
+                  "bbox_diagonal_rsun": 0.02533952956882924,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 7,
+              "largest_group_components": 5,
+              "groups_with_3plus_components": 3,
+              "extended_chain_groups": 3,
+              "max_member_center_diameter_rsun": 0.15908522007589754,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.04917768464329126,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.15908522007589754,
+                  "bbox_diagonal_rsun": 0.1841294554299166,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.02751697072343354,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.017747912833976583,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.011075367073044448,
+                  "bbox_diagonal_rsun": 0.02102843950063519,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 5,
+                  "member_center_diameter_rsun": 0.051743612984412435,
+                  "bbox_diagonal_rsun": 0.10189456604704433,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.014970850631380768,
+                  "bbox_diagonal_rsun": 0.02533952956882924,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 6,
+              "largest_group_components": 7,
+              "groups_with_3plus_components": 3,
+              "extended_chain_groups": 3,
+              "max_member_center_diameter_rsun": 0.15908522007589754,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.04917768464329126,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.15908522007589754,
+                  "bbox_diagonal_rsun": 0.1841294554299166,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.02751697072343354,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.017747912833976583,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.011075367073044448,
+                  "bbox_diagonal_rsun": 0.02102843950063519,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 7,
+                  "member_center_diameter_rsun": 0.11612683282306695,
+                  "bbox_diagonal_rsun": 0.13889938844429392,
+                  "extended_chain": true
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 6,
+              "largest_group_components": 7,
+              "groups_with_3plus_components": 3,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.15908522007589754,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.04917768464329126,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.15908522007589754,
+                  "bbox_diagonal_rsun": 0.1841294554299166,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.02751697072343354,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.017747912833976583,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.011075367073044448,
+                  "bbox_diagonal_rsun": 0.02102843950063519,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 7,
+                  "member_center_diameter_rsun": 0.11612683282306695,
+                  "bbox_diagonal_rsun": 0.13889938844429392,
+                  "extended_chain": true
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 9,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.09724826032197627,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.048806760293435565,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.024364564502381978,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.09724826032197627,
+                  "bbox_diagonal_rsun": 0.12607458016689177,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.016510182434060165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493882,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.02201357657874695,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019842769777756307,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01922252935395401,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013922608287075517,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 9,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.09724826032197627,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.048806760293435565,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.024364564502381978,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.09724826032197627,
+                  "bbox_diagonal_rsun": 0.12607458016689177,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.016510182434060165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493882,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.02201357657874695,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019842769777756307,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01922252935395401,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013922608287075517,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 8,
+              "largest_group_components": 4,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.09724826032197627,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.048806760293435565,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.024364564502381978,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.09724826032197627,
+                  "bbox_diagonal_rsun": 0.12607458016689177,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.016510182434060165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493882,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.0354317729980163,
+                  "bbox_diagonal_rsun": 0.05623165512830846,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01922252935395401,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013922608287075517,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 6,
+              "largest_group_components": 5,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.14669410391325927,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.048806760293435565,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 5,
+                  "member_center_diameter_rsun": 0.14669410391325927,
+                  "bbox_diagonal_rsun": 0.16577918677934816,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.016510182434060165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493882,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.0354317729980163,
+                  "bbox_diagonal_rsun": 0.05623165512830846,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.030168440143778622,
+                  "bbox_diagonal_rsun": 0.04524847693299524,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 5,
+              "largest_group_components": 5,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.14669410391325927,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.048806760293435565,
+                  "bbox_diagonal_rsun": 0.10812453923667861,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 5,
+                  "member_center_diameter_rsun": 0.14669410391325927,
+                  "bbox_diagonal_rsun": 0.16577918677934816,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.016510182434060165,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493882,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 4,
+                  "member_center_diameter_rsun": 0.10281188716295633,
+                  "bbox_diagonal_rsun": 0.12301040044256979,
+                  "extended_chain": true
+                }
+              ]
+            }
+          }
+        },
+        "dark_on_disk": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028061914134749927,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01575932252086149,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028061914134749927,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01575932252086149,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028061914134749927,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01575932252086149,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028061914134749927,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01575932252086149,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028061914134749927,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01575932252086149,
+                  "extended_chain": false
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010441956215306579,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493816,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010441956215306579,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493816,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010441956215306579,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493816,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010441956215306579,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493816,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 2,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010441956215306579,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.012305963414493816,
+                  "extended_chain": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "image_id": 194974545,
+      "sources": {
+        "bright_off_limb": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 12,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.09106236349034313,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.010437942186098191,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.04641983938923199,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.1185011669015136,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.06150616417852701,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.013917256248131,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.021163841207672698,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01774109029622276,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03522537011986591,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019215139953664015,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.033099232377419956,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061111256954728826,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 9,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.06711785308405743,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.09106236349034313,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03483660489788659,
+                  "bbox_diagonal_rsun": 0.06301305769648798,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.1185011669015136,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.06711785308405743,
+                  "bbox_diagonal_rsun": 0.10802695864430158,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01774109029622276,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03522537011986591,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019215139953664015,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.033099232377419956,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061111256954728826,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 9,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.06711785308405743,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.09106236349034313,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.03483660489788659,
+                  "bbox_diagonal_rsun": 0.06301305769648798,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.1185011669015136,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.06711785308405743,
+                  "bbox_diagonal_rsun": 0.10802695864430158,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01774109029622276,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03522537011986591,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019215139953664015,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.033099232377419956,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061111256954728826,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 7,
+              "largest_group_components": 6,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.2981875676212743,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.09106236349034313,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 6,
+                  "member_center_diameter_rsun": 0.2981875676212743,
+                  "bbox_diagonal_rsun": 0.3138815700012897,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01774109029622276,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03522537011986591,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019215139953664015,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.033099232377419956,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061111256954728826,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 5,
+              "largest_group_components": 6,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.2981875676212743,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.09106236349034313,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 6,
+                  "member_center_diameter_rsun": 0.2981875676212743,
+                  "bbox_diagonal_rsun": 0.3138815700012897,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01774109029622276,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03522537011986591,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.0679357788134222,
+                  "bbox_diagonal_rsun": 0.12450403419673842,
+                  "extended_chain": true
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 8,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08760688957491972,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03150652884824402,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10647496921589368,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.07384838973997783,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01555996551555237,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015559965515552363,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.029625291725378256,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03889991378888105,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 8,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08760688957491972,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03150652884824402,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10647496921589368,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.07384838973997783,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01555996551555237,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015559965515552363,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.029625291725378256,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03889991378888105,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 8,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08760688957491972,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03150652884824402,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10647496921589368,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.07384838973997783,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01555996551555237,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015559965515552363,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.029625291725378256,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03889991378888105,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 7,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.10181081747810122,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08760688957491972,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03150652884824402,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.10181081747810122,
+                  "bbox_diagonal_rsun": 0.19115656701800404,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01555996551555237,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015559965515552363,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.029625291725378256,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03889991378888105,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 7,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.10181081747810122,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.08760688957491972,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03150652884824402,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.10181081747810122,
+                  "bbox_diagonal_rsun": 0.19115656701800404,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.01555996551555237,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.015559965515552363,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.029625291725378256,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03889991378888105,
+                  "extended_chain": false
+                }
+              ]
+            }
+          }
+        },
+        "dark_on_disk": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03657419460247368,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03657419460247368,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03657419460247368,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03657419460247368,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03657419460247368,
+                  "extended_chain": false
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03496667357024621,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03496667357024621,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03496667357024621,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03496667357024621,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03496667357024621,
+                  "extended_chain": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "image_id": 194986589,
+      "sources": {
+        "bright_off_limb": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 5,
+              "largest_group_components": 6,
+              "groups_with_3plus_components": 2,
+              "extended_chain_groups": 2,
+              "max_member_center_diameter_rsun": 0.1965497428021527,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.0494865719789145,
+                  "bbox_diagonal_rsun": 0.06349875672931743,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 6,
+                  "member_center_diameter_rsun": 0.1965497428021527,
+                  "bbox_diagonal_rsun": 0.2088406131502285,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061954482896055665,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10973508366672252,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019217328988387405,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 4,
+              "largest_group_components": 9,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.2557113695038047,
+              "groups": [
+                {
+                  "component_count": 9,
+                  "member_center_diameter_rsun": 0.2557113695038047,
+                  "bbox_diagonal_rsun": 0.26972806581673886,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061954482896055665,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10973508366672252,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019217328988387405,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 4,
+              "largest_group_components": 9,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.2557113695038047,
+              "groups": [
+                {
+                  "component_count": 9,
+                  "member_center_diameter_rsun": 0.2557113695038047,
+                  "bbox_diagonal_rsun": 0.26972806581673886,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061954482896055665,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10973508366672252,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.019217328988387405,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 3,
+              "largest_group_components": 9,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.2557113695038047,
+              "groups": [
+                {
+                  "component_count": 9,
+                  "member_center_diameter_rsun": 0.2557113695038047,
+                  "bbox_diagonal_rsun": 0.26972806581673886,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061954482896055665,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07609753599368599,
+                  "bbox_diagonal_rsun": 0.13957933581825557,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 3,
+              "largest_group_components": 9,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.2557113695038047,
+              "groups": [
+                {
+                  "component_count": 9,
+                  "member_center_diameter_rsun": 0.2557113695038047,
+                  "bbox_diagonal_rsun": 0.26972806581673886,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.061954482896055665,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07609753599368599,
+                  "bbox_diagonal_rsun": 0.13957933581825557,
+                  "extended_chain": false
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 6,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.014347213665188553,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028694427330377293,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.16933001794484615,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.05925733341900377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10462303652495525,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.025332674341058892,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 6,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.014347213665188553,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028694427330377293,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.16933001794484615,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.05925733341900377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.10462303652495525,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.025332674341058892,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 5,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.07209385642239576,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.014347213665188553,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028694427330377293,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.16933001794484615,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.05925733341900377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07209385642239576,
+                  "bbox_diagonal_rsun": 0.13610961977726535,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 4,
+              "largest_group_components": 2,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0.07209385642239576,
+              "groups": [
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.040016669988887844,
+                  "bbox_diagonal_rsun": 0.061118218895353696,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.16933001794484615,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.05925733341900377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07209385642239576,
+                  "bbox_diagonal_rsun": 0.13610961977726535,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 3,
+              "largest_group_components": 3,
+              "groups_with_3plus_components": 1,
+              "extended_chain_groups": 1,
+              "max_member_center_diameter_rsun": 0.16659965436919053,
+              "groups": [
+                {
+                  "component_count": 3,
+                  "member_center_diameter_rsun": 0.16659965436919053,
+                  "bbox_diagonal_rsun": 0.25788622100139896,
+                  "extended_chain": true
+                },
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.05925733341900377,
+                  "extended_chain": false
+                },
+                {
+                  "component_count": 2,
+                  "member_center_diameter_rsun": 0.07209385642239576,
+                  "bbox_diagonal_rsun": 0.13610961977726535,
+                  "extended_chain": false
+                }
+              ]
+            }
+          }
+        },
+        "dark_on_disk": {
+          "native_locally_resampled": {
+            "0.005": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028694427330377196,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028694427330377196,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028694427330377196,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028694427330377196,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.028694427330377196,
+                  "extended_chain": false
+                }
+              ]
+            }
+          },
+          "helioviewer_download_1024": {
+            "0.005": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03208134504307569,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.01": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03208134504307569,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.015": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03208134504307569,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.02": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03208134504307569,
+                  "extended_chain": false
+                }
+              ]
+            },
+            "0.03": {
+              "group_count": 1,
+              "largest_group_components": 1,
+              "groups_with_3plus_components": 0,
+              "extended_chain_groups": 0,
+              "max_member_center_diameter_rsun": 0,
+              "groups": [
+                {
+                  "component_count": 1,
+                  "member_center_diameter_rsun": 0,
+                  "bbox_diagonal_rsun": 0.03208134504307569,
+                  "extended_chain": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}
