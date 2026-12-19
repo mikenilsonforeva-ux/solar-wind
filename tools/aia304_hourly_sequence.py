@@ -11,8 +11,15 @@ import json
 from pathlib import Path
 import time
 
-from solar_wind.data.providers.helioviewer import fetch_aia304_image
-from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
+import httpx
+from types import SimpleNamespace
+
+from solar_wind.data.providers.helioviewer import (
+    API_BASE, AIA_304_SOURCE_ID, MAX_IMAGE_BYTES, fetch_aia304_wcs_metadata,
+)
+from solar_wind.analysis.solar_geometry import (
+    scale_solar_disk_geometry, solar_disk_geometry_from_header,
+)
 try:
     from .compare_aia304_resolutions import compare_frame
     from .aia304_temporal_continuity import analyze
@@ -45,12 +52,49 @@ def _fetch_pair(moment: datetime, attempts: int = 3):
     last_error = None
     for attempt in range(attempts):
         try:
-            native = fetch_aia304_image(requested_at=moment, image_width=4096)
-            low = fetch_aia304_image(requested_at=moment, image_width=1024)
-            if native.image_id != low.image_id:
-                raise RuntimeError(
-                    f"Image ID mismatch at {moment.isoformat()}: "
-                    f"native={native.image_id}, low={low.image_id}"
+            date_value = moment.astimezone(timezone.utc).isoformat(
+                timespec="seconds"
+            ).replace("+00:00", "Z")
+            with httpx.Client(
+                timeout=httpx.Timeout(60.0, connect=20.0),
+                follow_redirects=True,
+                headers={"User-Agent": "SolarWind/0.4"},
+            ) as client:
+                response = client.get(
+                    f"{API_BASE}/getClosestImage/",
+                    params={"date": date_value, "sourceId": AIA_304_SOURCE_ID},
+                )
+                response.raise_for_status()
+                metadata = response.json()
+                if not isinstance(metadata, dict):
+                    raise ValueError("Helioviewer returned invalid closest-image metadata")
+                image_id = int(metadata.get('id', 0))
+                if image_id <= 0:
+                    raise ValueError("Helioviewer did not return a valid image ID")
+                wcs = fetch_aia304_wcs_metadata(image_id, client=client)
+                geometry = solar_disk_geometry_from_header(wcs.fits_header)
+                observed_at = str(wcs.fits_header.get('DATE-OBS') or '')
+                if not observed_at:
+                    raise ValueError(f"Image {image_id} has no FITS DATE-OBS")
+
+                def download(width: int) -> bytes:
+                    image_response = client.get(
+                        f"{API_BASE}/downloadImage/",
+                        params={"id": image_id, "width": width, "type": "jpg"},
+                    )
+                    image_response.raise_for_status()
+                    data = image_response.content
+                    if not data or len(data) > MAX_IMAGE_BYTES or not data.startswith(b'\\xff\\xd8\\xff'):
+                        raise ValueError(f"Invalid JPEG payload for image {image_id} at width {width}")
+                    return data
+
+                native = SimpleNamespace(
+                    image=download(4096), image_id=image_id, geometry=geometry,
+                    observed_at=observed_at,
+                )
+                low = SimpleNamespace(
+                    image=download(1024), image_id=image_id, geometry=geometry,
+                    observed_at=observed_at,
                 )
             return native, low
         except Exception as exc:
@@ -58,7 +102,6 @@ def _fetch_pair(moment: datetime, attempts: int = 3):
             if attempt + 1 < attempts:
                 time.sleep(2 ** attempt)
     raise RuntimeError(f"Failed to fetch {moment.isoformat()} after {attempts} attempts") from last_error
-
 
 def acquire(start: datetime, output: Path, bright: float, dark: float) -> dict:
     native_dir = output / "native"
