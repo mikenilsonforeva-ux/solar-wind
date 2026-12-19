@@ -165,7 +165,7 @@ def test_parse_daily_solar_region_summary():
 def test_srs_parser_ignores_non_region_lines_and_sorts():
     content = SRS_SAMPLE.replace(
         " 4592    N17W17    350     10     1     HRX    1      A",
-        "No active regions today\\n"
+        "No active regions today\n"
         " 4592    N17W17    350     10     1     HRX    1      A",
     )
     regions = parse_solar_region_summary(content)
