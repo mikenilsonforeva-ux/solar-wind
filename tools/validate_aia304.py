@@ -18,7 +18,7 @@ from pathlib import Path
 from solar_wind.analysis.aia_features import detect_aia304_candidates
 from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
 from solar_wind.analysis.temporal_features import build_candidate_tracks
-from solar_wind.data.providers.helioviewer import fetch_aia304_image
+from solar_wind.data.providers.helioviewer import (\n    fetch_aia304_image,\n    fetch_aia304_wcs_metadata,\n)
 
 
 def parse_timestamp(value: str) -> datetime:
@@ -60,6 +60,24 @@ def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict
     from PySide6.QtGui import QColor, QImage, QPainter, QPen
 
     result = fetch_aia304_image(requested_at=requested_at)
+    try:
+        wcs = fetch_aia304_wcs_metadata(result.image_id)
+        wcs_report = {
+            "status": "ok",
+            "fits_header": dict(wcs.fits_header),
+            "has_complete_wcs": wcs.has_complete_wcs,
+            "missing_wcs_fields": list(wcs.missing_wcs_fields),
+            "has_observer_geometry": wcs.has_observer_geometry,
+            "missing_observer_fields": list(wcs.missing_observer_fields),
+            "has_orientation": wcs.has_orientation,
+            "missing_orientation_fields": list(wcs.missing_orientation_fields),
+            "ready_for_heliographic_projection": (
+                wcs.ready_for_heliographic_projection
+            ),
+        }
+    except Exception as exc:
+        # Metadata inspection must not suppress the existing image analysis.
+        wcs_report = {"status": "error", "error": str(exc)}
     source = QImage.fromData(result.image, "JPG")
     if source.isNull():
         raise ValueError(f"Не удалось декодировать кадр Helioviewer #{result.image_id}")
@@ -113,7 +131,7 @@ def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict
         "requested_at": requested_at.isoformat(),
         "observed_at": result.observed_at,
         "image_id": result.image_id,
-        "source_id": 13,
+        "wcs_metadata": wcs_report,\n        "source_id": 13,
         "source": "SDO/AIA 304 Å via Helioviewer",
         "image_size": {"width": gray.width(), "height": gray.height()},
         "disk_geometry": {
