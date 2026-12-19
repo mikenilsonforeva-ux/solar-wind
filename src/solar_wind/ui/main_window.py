@@ -24,6 +24,7 @@ from solar_wind.analysis.geomagnetic import kp_to_g_scale
 from solar_wind.analysis.event_timeline import build_event_timeline
 from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
 from solar_wind.ui.geomagnetic_page import GeomagneticPage
+from solar_wind.ui.aurora_page import AuroraPage
 from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.cme_page import CmePage
 from solar_wind.ui.live_worker import LiveDataWorker
@@ -100,6 +101,8 @@ class MainWindow(QMainWindow):
         tabs.addTab(self.wind_page, "Солнечный ветер")
         self.geomagnetic_page = GeomagneticPage()
         tabs.addTab(self.geomagnetic_page, "Геомагнетизм")
+        self.aurora_page = AuroraPage()
+        tabs.addTab(self.aurora_page, "Полярные сияния")
         self.cme_page = CmePage()
         tabs.addTab(self.cme_page, "CME")
         self.history_page = HistoryPage(self.database)
@@ -330,6 +333,7 @@ class MainWindow(QMainWindow):
         snapshot["g_scale_estimate"] = kp_to_g_scale(metrics.get("kp", {}).get("value"))
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
+        self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
         self.cme_page.set_events([], "CME ещё не сохранены в локальном архиве")
         self.cme_page.set_event_timeline([], "локальная история связей пока не сохраняется")
         self.analytics_page.update_assessment(snapshot)
