@@ -160,3 +160,40 @@ def test_noaa_parser_handles_empty_and_changed_endpoint_schemas():
     assert result.xray_history == []
     assert result.proton_history == []
     assert result.flare_events == []
+
+def test_fetch_snapshot_retries_each_product_and_keeps_partial_success(monkeypatch):
+    import httpx
+
+    from solar_wind.data.providers import noaa
+
+    calls = []
+
+    class FakeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+    def fake_get_json_with_retry(client, url):
+        assert isinstance(client, FakeClient)
+        calls.append(url)
+        if url.endswith(noaa.ENDPOINTS["wind"]):
+            raise httpx.ConnectError("temporary wind outage")
+        if url.endswith(noaa.ENDPOINTS["mag"]):
+            return [{"time_tag": "2026-12-19T10:01:00Z", "active": True,
+                     "bt": 8.2, "bz_gsm": -6.1}]
+        return []
+
+    monkeypatch.setattr(noaa, "normalize_proxy_environment", lambda: None)
+    monkeypatch.setattr(noaa.httpx, "Client", lambda **_kwargs: FakeClient())
+    monkeypatch.setattr(noaa, "get_json_with_retry", fake_get_json_with_retry)
+
+    result = noaa.fetch_live_snapshot(timeout=1)
+
+    assert len(calls) == len(noaa.ENDPOINTS)
+    assert result.metrics["bt"].value == 8.2
+    assert result.metrics["bz"].value == -6.1
+    assert result.metrics["wind_speed"].value is None
+    assert set(result.errors) == {"wind"}
+    assert "temporary wind outage" in result.errors["wind"]
