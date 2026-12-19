@@ -1,4 +1,5 @@
-from tools.validate_aia304 import candidate_detail_page_ranges
+from tools.validate_aia304 import candidate_detail_page_ranges, candidate_record
+from solar_wind.analysis.aia_features import FeatureCandidate
 
 
 def test_candidate_detail_pages_split_before_qt_dimension_limit():
@@ -30,3 +31,27 @@ def test_candidate_detail_pages_reject_invalid_limits():
         candidate_detail_page_ranges(10, max_rows=0)
     with pytest.raises(ValueError):
         candidate_detail_page_ranges(-1)
+
+
+def test_candidate_record_reports_size_in_solar_radius_units():
+    candidate = FeatureCandidate(
+        kind="prominence_candidate",
+        x=10,
+        y=20,
+        width=4,
+        height=8,
+        pixels=16,
+        confidence=0.25,
+    )
+
+    record = candidate_record(candidate, solar_radius_pixels=100.0)
+
+    import math
+
+    assert math.isclose(
+        record["area_fraction_of_solar_disk"],
+        16 / (math.pi * 100.0 ** 2),
+    )
+    assert record["bbox_width_solar_radii"] == 0.04
+    assert record["bbox_height_solar_radii"] == 0.08
+    assert record["confidence_interpretation"].endswith("not a probability")
