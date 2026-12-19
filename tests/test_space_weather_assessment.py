@@ -41,7 +41,7 @@ def test_assessment_discloses_stale_data_and_health_limitations():
     assert result["geomagnetic"].startswith("G2")
     assert "устарел" in result["source"]
     assert "не означает доказанный серьёзный медицинский риск" in result["health"]
-    assert "S1–S5" in result["health"]
+    assert "Нет измерения протонного потока" in result["health"]
 
 
 def test_missing_kp_is_not_reported_as_quiet_conditions():
