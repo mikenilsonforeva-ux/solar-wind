@@ -10,7 +10,10 @@ import json
 from math import hypot
 from pathlib import Path
 
-from tools.aia304_solar_rotation import track_surface_sequence
+try:
+    from .aia304_solar_rotation import track_surface_sequence
+except ImportError:
+    from aia304_solar_rotation import track_surface_sequence
 
 
 FEATURES = ("bright_off_limb", "dark_on_disk")
