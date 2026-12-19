@@ -48,6 +48,23 @@ class Database:
                 );
                 CREATE INDEX IF NOT EXISTS idx_payloads_provider_time
                     ON provider_payloads(provider, received_at);
+                CREATE TABLE IF NOT EXISTS historical_monthly_indices (
+                    month TEXT NOT NULL,
+                    metric TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    sample_count INTEGER NOT NULL DEFAULT 0,
+                    minimum REAL,
+                    average REAL,
+                    maximum REAL,
+                    status_counts_json TEXT NOT NULL DEFAULT '{}',
+                    fetched_at TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK(state IN ('available', 'empty', 'error')),
+                    error TEXT,
+                    expected_samples INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY(month, metric, source)
+                );
+                CREATE INDEX IF NOT EXISTS idx_historical_indices_metric_month
+                    ON historical_monthly_indices(metric, month);
                 CREATE TABLE IF NOT EXISTS schema_version (
                     version INTEGER NOT NULL
                 );
@@ -206,3 +223,114 @@ class Database:
                    VALUES (?, ?, ?, ?)""",
                 (provider, received_at, endpoint, json.dumps(payload, ensure_ascii=False)),
             )
+
+
+    def save_historical_month(self, result: dict) -> int:
+        """Сохраняет независимые результаты источников; ошибка не затирает успешный месяц."""
+        month = str(result.get("month", ""))
+        if len(month) != 7 or month[4] != "-" or not month[:4].isdigit() or not month[5:].isdigit():
+            raise ValueError("Некорректный месяц исторического индекса")
+        fetched_at = str(result.get("retrieved_at") or "")
+        if not fetched_at:
+            raise ValueError("Не указано время получения")
+        definitions = (
+            ("f107", "GFZ Potsdam Fobs", 31),
+            ("ap", "GFZ Potsdam Ap", 31),
+            ("symh", "WDC Kyoto SYM-H", 31 * 24 * 60),
+        )
+        saved = 0
+        with self.connect() as connection:
+            for metric, source, expected in definitions:
+                error = (result.get("errors") or {}).get(metric)
+                summary = result.get(metric)
+                if error:
+                    state, count = "error", 0
+                    minimum = average = maximum = None
+                    status_counts = {}
+                elif summary is None:
+                    state, count = "empty", 0
+                    minimum = average = maximum = None
+                    status_counts = {}
+                else:
+                    state = "available"
+                    count = max(0, int(summary.get("count", 0)))
+                    minimum = summary.get("minimum")
+                    average = summary.get("average")
+                    maximum = summary.get("maximum")
+                    status_counts = summary.get("status_counts") or {}
+                    if count == 0 or any(value is None for value in (minimum, average, maximum)):
+                        raise ValueError(f"Некорректная сводка {metric} за {month}")
+                cursor = connection.execute(
+                    """
+                    INSERT INTO historical_monthly_indices
+                        (month, metric, source, sample_count, minimum, average, maximum,
+                         status_counts_json, fetched_at, state, error, expected_samples)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(month, metric, source) DO UPDATE SET
+                        sample_count=excluded.sample_count,
+                        minimum=excluded.minimum,
+                        average=excluded.average,
+                        maximum=excluded.maximum,
+                        status_counts_json=excluded.status_counts_json,
+                        fetched_at=excluded.fetched_at,
+                        state=excluded.state,
+                        error=excluded.error,
+                        expected_samples=excluded.expected_samples
+                    WHERE historical_monthly_indices.state = 'error'
+                       OR excluded.state != 'error'
+                    """,
+                    (month, metric, source, count, minimum, average, maximum,
+                     json.dumps(status_counts, ensure_ascii=False, sort_keys=True),
+                     fetched_at, state, str(error) if error else None, expected),
+                )
+                saved += max(0, cursor.rowcount)
+        return saved
+
+    def list_historical_monthly_indices(
+        self, *, metric: str | None = None, start_month: str | None = None,
+        end_month: str | None = None, limit: int = 2000,
+    ) -> list[dict]:
+        clauses = []
+        parameters: list[object] = []
+        if metric:
+            clauses.append("metric = ?")
+            parameters.append(metric)
+        if start_month:
+            clauses.append("month >= ?")
+            parameters.append(start_month)
+        if end_month:
+            clauses.append("month <= ?")
+            parameters.append(end_month)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        parameters.append(max(1, min(int(limit), 10000)))
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT month, metric, source, sample_count, minimum, average, maximum, "
+                "status_counts_json, fetched_at, state, error, expected_samples "
+                "FROM historical_monthly_indices" + where +
+                " ORDER BY month ASC, metric ASC LIMIT ?",
+                parameters,
+            ).fetchall()
+        output = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["status_counts"] = json.loads(item.pop("status_counts_json"))
+            except (TypeError, json.JSONDecodeError):
+                item["status_counts"] = {}
+            item["coverage_percent"] = (
+                min(100.0, item["sample_count"] / item["expected_samples"] * 100.0)
+                if item["expected_samples"] else None
+            )
+            output.append(item)
+        return output
+
+    def historical_import_state(self, start_month: str, end_month: str) -> dict:
+        """Возвращает завершённые и требующие повтора месяцы по каждому источнику."""
+        rows = self.list_historical_monthly_indices(
+            start_month=start_month, end_month=end_month, limit=10000,
+        )
+        state = {}
+        for row in rows:
+            state[(row["month"], row["metric"])] = row["state"]
+        return state
