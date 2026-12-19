@@ -138,9 +138,9 @@ def test_rejects_components_touching_image_crop_edge():
 def test_angular_background_gradient_does_not_create_candidates():
     from math import atan2, pi
 
-    width = height = 128
-    center = 64
-    radius = 34
+    width = height = 256
+    center = 128
+    radius = 70
     pixels = bytearray(width * height)
     for y in range(height):
         for x in range(width):
