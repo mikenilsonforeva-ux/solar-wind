@@ -21,15 +21,34 @@ FLR_URL = "https://ccmc.gsfc.nasa.gov/DONKI-API/get/FLR"
 CACHE_TTL_SECONDS = 900.0
 _clock: Callable[[], float] = time.monotonic
 _cache: dict[str, tuple[float, Any]] = {}
+_cache_errors: dict[str, str] = {}
 
 
 def _cached(key: str, ttl: float, loader: Callable[[], Any]) -> Any:
     entry = _cache.get(key)
     if entry is not None and _clock() - entry[0] < ttl:
         return entry[1]
-    value = loader()  # при сбое исключение уходит наверх, кэш не обновляется
+    try:
+        value = loader()
+    except Exception as exc:
+        if entry is None:
+            raise
+        # Сбой обновления не должен скрывать последний успешно полученный каталог.
+        _cache_errors[key] = f"{type(exc).__name__}: {exc}"
+        return entry[1]
     _cache[key] = (_clock(), value)
+    _cache_errors.pop(key, None)
     return value
+
+
+def cache_status(key: str) -> dict[str, Any]:
+    """Возвращает возраст последнего успешного ответа и ошибку его обновления."""
+    entry = _cache.get(key)
+    return {
+        "stale": key in _cache_errors,
+        "age_seconds": max(0.0, _clock() - entry[0]) if entry is not None else None,
+        "error": _cache_errors.get(key),
+    }
 
 
 def _number(value: Any) -> float | None:
