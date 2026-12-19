@@ -86,13 +86,22 @@ def pixel_to_heliographic_surface(
     if str(scaled["CUNIT1"]).lower() != "arcsec" or str(scaled["CUNIT2"]).lower() != "arcsec":
         raise ValueError("Для AIA HPLN/HPLT ожидаются единицы arcsec.")
 
+    # Pass only actual WCS cards to Astropy. AIA's operational metadata
+    # (DSUN_OBS, CRLN_OBS, etc.) is consumed separately below; including it in
+    # the WCS header causes Astropy to emit misleading FITSFixedWarnings.
+    wcs_prefixes = (
+        "CTYPE", "CUNIT", "CRPIX", "CRVAL", "CDELT", "CROTA",
+        "PC", "CD", "PV", "PS",
+    )
+    wcs_exact = {"WCSAXES", "LONPOLE", "LATPOLE", "RADESYS", "EQUINOX"}
     fits_header = fits.Header()
     for key, value in scaled.items():
+        normalized = str(key).upper()
+        if normalized not in wcs_exact and not normalized.startswith(wcs_prefixes):
+            continue
         try:
-            fits_header[str(key).upper()] = value
+            fits_header[normalized] = value
         except (ValueError, TypeError):
-            # Long descriptive FITS fields are not needed by WCS and may not
-            # be representable as standard FITS card values.
             continue
 
     try:
