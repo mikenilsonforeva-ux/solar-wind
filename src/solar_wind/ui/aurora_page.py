@@ -1,8 +1,13 @@
-"""NOAA OVATION aurora nowcast: northern hemisphere grid summary."""
+"""NOAA OVATION aurora forecast and local observing conditions."""
 from __future__ import annotations
 
 from PySide6.QtWidgets import (
-    QAbstractItemView, QHeaderView, QLabel, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QAbstractItemView, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+)
+
+from solar_wind.config import (
+    DEFAULT_OBSERVING_LOCATION, load_observing_location, save_observing_location,
 )
 
 
@@ -21,6 +26,34 @@ class AuroraPage(QWidget):
         self.status.setObjectName("muted")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+
+        location_title = QLabel("Место наблюдения")
+        location_title.setObjectName("sectionTitle")
+        layout.addWidget(location_title)
+        self.location_name = QLineEdit()
+        self.location_name.setPlaceholderText("Название места")
+        self.latitude = QLineEdit()
+        self.latitude.setPlaceholderText("Широта: −90…90")
+        self.longitude = QLineEdit()
+        self.longitude.setPlaceholderText("Долгота: −180…180")
+        location_form = QFormLayout()
+        location_form.addRow("Название", self.location_name)
+        location_form.addRow("Широта, °", self.latitude)
+        location_form.addRow("Долгота, °", self.longitude)
+        layout.addLayout(location_form)
+        location_actions = QHBoxLayout()
+        self.save_location_button = QPushButton("Сохранить место")
+        self.reset_location_button = QPushButton("По умолчанию")
+        self.location_status = QLabel("")
+        self.location_status.setWordWrap(True)
+        location_actions.addWidget(self.save_location_button)
+        location_actions.addWidget(self.reset_location_button)
+        location_actions.addWidget(self.location_status, 1)
+        layout.addLayout(location_actions)
+        self.save_location_button.clicked.connect(self._save_location)
+        self.reset_location_button.clicked.connect(self._reset_location)
+        self._load_location_fields()
+
         self.conditions = QLabel("Местные условия наблюдения: ожидание прогноза облачности…")
         self.conditions.setWordWrap(True)
         self.conditions.setObjectName("flareLabel")
@@ -51,6 +84,33 @@ class AuroraPage(QWidget):
         note.setWordWrap(True)
         note.setObjectName("muted")
         layout.addWidget(note)
+
+    def _load_location_fields(self) -> None:
+        location = load_observing_location()
+        self.location_name.setText(location["name"])
+        self.latitude.setText(str(location["latitude"]))
+        self.longitude.setText(str(location["longitude"]))
+
+    def _save_location(self) -> None:
+        try:
+            location = save_observing_location({
+                "name": self.location_name.text(),
+                "latitude": self.latitude.text().replace(",", "."),
+                "longitude": self.longitude.text().replace(",", "."),
+            })
+        except (OSError, ValueError) as exc:
+            self.location_status.setText(f"Не сохранено: {exc}")
+            return
+        self.location_name.setText(location["name"])
+        self.latitude.setText(str(location["latitude"]))
+        self.longitude.setText(str(location["longitude"]))
+        self.location_status.setText("Сохранено. Новые координаты применятся при следующем обновлении.")
+
+    def _reset_location(self) -> None:
+        self.location_name.setText(DEFAULT_OBSERVING_LOCATION["name"])
+        self.latitude.setText(str(DEFAULT_OBSERVING_LOCATION["latitude"]))
+        self.longitude.setText(str(DEFAULT_OBSERVING_LOCATION["longitude"]))
+        self._save_location()
 
     def set_conditions(self, data: dict | None, error: str | None = None) -> None:
         if not data:
