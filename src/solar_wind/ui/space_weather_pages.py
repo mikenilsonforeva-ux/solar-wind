@@ -364,11 +364,11 @@ class AnalyticsPage(QScrollArea):
         layout.addWidget(self.forecast_table)
 
         controls = QHBoxLayout()
-        self.metric = QComboBox()
+        self.metric_selector = QComboBox()
         for key, (label, unit) in METRICS.items():
-            self.metric.addItem(f"{label} ({unit})" if unit else label, key)
+            self.metric_selector.addItem(f"{label} ({unit})" if unit else label, key)
         controls.addWidget(QLabel("Показатель:"))
-        controls.addWidget(self.metric)
+        controls.addWidget(self.metric_selector)
         self.period = QComboBox()
         self.period.addItem("24 часа", 1)
         self.period.addItem("7 дней", 7)
@@ -376,7 +376,7 @@ class AnalyticsPage(QScrollArea):
         self.period.addItem("365 дней", 365)
         self.period.addItem("Всё время", 0)
         self.period.currentIndexChanged.connect(self.refresh)
-        self.metric.currentIndexChanged.connect(self.refresh)
+        self.metric_selector.currentIndexChanged.connect(self.refresh)
         controls.addWidget(self.period)
         button = QPushButton("Построить")
         button.clicked.connect(self.refresh)
@@ -466,7 +466,7 @@ class AnalyticsPage(QScrollArea):
             )
 
     def refresh(self, *_args) -> None:
-        key = self.metric.currentData()
+        key = self.metric_selector.currentData()
         days = self.period.currentData()
         since = (
             (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
