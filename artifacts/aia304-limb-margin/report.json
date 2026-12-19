@@ -1,0 +1,775 @@
+{
+  "created_at": "2026-12-19T09:41:47.228983+00:00",
+  "frames_requested": 5,
+  "frames_succeeded": 5,
+  "duplicate_image_ids": [],
+  "frames": [
+    {
+      "requested_at": "2026-12-18T00:00:00+00:00",
+      "observed_at": "2026-12-17 23:59:53",
+      "image_id": 194951987,
+      "source_id": 13,
+      "source": "SDO/AIA 304 Å via Helioviewer",
+      "image_size": {
+        "width": 1024,
+        "height": 1024
+      },
+      "disk_geometry": {
+        "center_x": 511.875,
+        "center_y": 511.875,
+        "radius": 406.380025,
+        "source": "Helioviewer getClosestImage: refPixelX/Y, rsun; resized ×0.25"
+      },
+      "thresholds": {
+        "bright_residual": 144.5,
+        "dark_residual": 208.06040000000002
+      },
+      "candidate_counts": {
+        "bright_off_limb": 11,
+        "dark_on_disk": 2
+      },
+      "candidates": {
+        "bright_off_limb": [
+          {
+            "kind": "prominence_candidate",
+            "x": 773,
+            "y": 164,
+            "width": 15,
+            "height": 14,
+            "pixels": 99,
+            "confidence": 0.06787330316742081,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 789,
+            "y": 179,
+            "width": 5,
+            "height": 7,
+            "pixels": 15,
+            "confidence": 0.03167420814479638,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 172,
+            "y": 229,
+            "width": 15,
+            "height": 19,
+            "pixels": 55,
+            "confidence": 0.04072398190045249,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 144,
+            "y": 266,
+            "width": 15,
+            "height": 22,
+            "pixels": 36,
+            "confidence": 0.03619909502262444,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 922,
+            "y": 380,
+            "width": 3,
+            "height": 3,
+            "pixels": 6,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 928,
+            "y": 398,
+            "width": 6,
+            "height": 11,
+            "pixels": 26,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 931,
+            "y": 410,
+            "width": 3,
+            "height": 6,
+            "pixels": 9,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 941,
+            "y": 467,
+            "width": 3,
+            "height": 8,
+            "pixels": 10,
+            "confidence": 0.01809954751131222,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 942,
+            "y": 480,
+            "width": 2,
+            "height": 6,
+            "pixels": 10,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 934,
+            "y": 586,
+            "width": 8,
+            "height": 13,
+            "pixels": 49,
+            "confidence": 0.08597285067873303,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 922,
+            "y": 635,
+            "width": 4,
+            "height": 11,
+            "pixels": 17,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ],
+        "dark_on_disk": [
+          {
+            "kind": "filament_candidate",
+            "x": 348,
+            "y": 614,
+            "width": 4,
+            "height": 3,
+            "pixels": 6,
+            "confidence": 0.03066920041926188,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "filament_candidate",
+            "x": 344,
+            "y": 619,
+            "width": 3,
+            "height": 4,
+            "pixels": 9,
+            "confidence": 0.02001721361068234,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ]
+      },
+      "files": {
+        "original_png": "frame_01_194951987.png",
+        "candidate_overlay_png": "frame_01_194951987_candidates.png"
+      },
+      "scientific_status": "Unvalidated experimental contrast candidates; visual review and independent annotations are required."
+    },
+    {
+      "requested_at": "2026-12-18T06:00:00+00:00",
+      "observed_at": "2026-12-18 06:00:05",
+      "image_id": 194961321,
+      "source_id": 13,
+      "source": "SDO/AIA 304 Å via Helioviewer",
+      "image_size": {
+        "width": 1024,
+        "height": 1024
+      },
+      "disk_geometry": {
+        "center_x": 511.875,
+        "center_y": 511.875,
+        "radius": 406.24255,
+        "source": "Helioviewer getClosestImage: refPixelX/Y, rsun; resized ×0.25"
+      },
+      "thresholds": {
+        "bright_residual": 144.5,
+        "dark_residual": 208.06040000000002
+      },
+      "candidate_counts": {
+        "bright_off_limb": 13,
+        "dark_on_disk": 1
+      },
+      "candidates": {
+        "bright_off_limb": [
+          {
+            "kind": "prominence_candidate",
+            "x": 763,
+            "y": 160,
+            "width": 22,
+            "height": 15,
+            "pixels": 140,
+            "confidence": 0.07692307692307693,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 787,
+            "y": 169,
+            "width": 3,
+            "height": 3,
+            "pixels": 5,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 789,
+            "y": 178,
+            "width": 10,
+            "height": 5,
+            "pixels": 27,
+            "confidence": 0.03167420814479638,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 792,
+            "y": 183,
+            "width": 17,
+            "height": 14,
+            "pixels": 129,
+            "confidence": 0.14027149321266968,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 155,
+            "y": 248,
+            "width": 17,
+            "height": 12,
+            "pixels": 81,
+            "confidence": 0.049773755656108594,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 139,
+            "y": 263,
+            "width": 20,
+            "height": 34,
+            "pixels": 113,
+            "confidence": 0.058823529411764705,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 123,
+            "y": 320,
+            "width": 4,
+            "height": 7,
+            "pixels": 10,
+            "confidence": 0.004524886877828055,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 928,
+            "y": 401,
+            "width": 4,
+            "height": 8,
+            "pixels": 14,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 931,
+            "y": 410,
+            "width": 3,
+            "height": 4,
+            "pixels": 8,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 940,
+            "y": 461,
+            "width": 4,
+            "height": 17,
+            "pixels": 38,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 942,
+            "y": 480,
+            "width": 2,
+            "height": 8,
+            "pixels": 11,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 935,
+            "y": 582,
+            "width": 9,
+            "height": 15,
+            "pixels": 61,
+            "confidence": 0.049773755656108594,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 928,
+            "y": 597,
+            "width": 8,
+            "height": 29,
+            "pixels": 91,
+            "confidence": 0.13122171945701358,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ],
+        "dark_on_disk": [
+          {
+            "kind": "filament_candidate",
+            "x": 338,
+            "y": 610,
+            "width": 14,
+            "height": 10,
+            "pixels": 61,
+            "confidence": 0.12653708169647773,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ]
+      },
+      "files": {
+        "original_png": "frame_02_194961321.png",
+        "candidate_overlay_png": "frame_02_194961321_candidates.png"
+      },
+      "scientific_status": "Unvalidated experimental contrast candidates; visual review and independent annotations are required."
+    },
+    {
+      "requested_at": "2026-12-18T12:00:00+00:00",
+      "observed_at": "2026-12-18 12:00:17",
+      "image_id": 194968091,
+      "source_id": 13,
+      "source": "SDO/AIA 304 Å via Helioviewer",
+      "image_size": {
+        "width": 1024,
+        "height": 1024
+      },
+      "disk_geometry": {
+        "center_x": 511.875,
+        "center_y": 511.875,
+        "radius": 406.307075,
+        "source": "Helioviewer getClosestImage: refPixelX/Y, rsun; resized ×0.25"
+      },
+      "thresholds": {
+        "bright_residual": 144.5,
+        "dark_residual": 208.06040000000002
+      },
+      "candidate_counts": {
+        "bright_off_limb": 13,
+        "dark_on_disk": 2
+      },
+      "candidates": {
+        "bright_off_limb": [
+          {
+            "kind": "prominence_candidate",
+            "x": 774,
+            "y": 166,
+            "width": 8,
+            "height": 9,
+            "pixels": 27,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 782,
+            "y": 168,
+            "width": 25,
+            "height": 27,
+            "pixels": 250,
+            "confidence": 0.167420814479638,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 181,
+            "y": 228,
+            "width": 7,
+            "height": 7,
+            "pixels": 19,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 165,
+            "y": 239,
+            "width": 11,
+            "height": 14,
+            "pixels": 63,
+            "confidence": 0.058823529411764705,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 159,
+            "y": 255,
+            "width": 8,
+            "height": 9,
+            "pixels": 22,
+            "confidence": 0.04524886877828054,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 149,
+            "y": 266,
+            "width": 10,
+            "height": 12,
+            "pixels": 44,
+            "confidence": 0.03167420814479638,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 144,
+            "y": 275,
+            "width": 4,
+            "height": 4,
+            "pixels": 10,
+            "confidence": 0.03167420814479638,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 124,
+            "y": 319,
+            "width": 3,
+            "height": 6,
+            "pixels": 7,
+            "confidence": 0.03167420814479638,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 941,
+            "y": 472,
+            "width": 3,
+            "height": 4,
+            "pixels": 8,
+            "confidence": 0.00904977375565611,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 938,
+            "y": 573,
+            "width": 4,
+            "height": 8,
+            "pixels": 13,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 943,
+            "y": 587,
+            "width": 4,
+            "height": 7,
+            "pixels": 13,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 932,
+            "y": 603,
+            "width": 5,
+            "height": 6,
+            "pixels": 15,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 930,
+            "y": 616,
+            "width": 4,
+            "height": 4,
+            "pixels": 12,
+            "confidence": 0.05429864253393665,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ],
+        "dark_on_disk": [
+          {
+            "kind": "filament_candidate",
+            "x": 307,
+            "y": 629,
+            "width": 6,
+            "height": 9,
+            "pixels": 33,
+            "confidence": 0.0626251608450005,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "filament_candidate",
+            "x": 326,
+            "y": 661,
+            "width": 5,
+            "height": 5,
+            "pixels": 10,
+            "confidence": 0.1478410553136368,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ]
+      },
+      "files": {
+        "original_png": "frame_03_194968091.png",
+        "candidate_overlay_png": "frame_03_194968091_candidates.png"
+      },
+      "scientific_status": "Unvalidated experimental contrast candidates; visual review and independent annotations are required."
+    },
+    {
+      "requested_at": "2026-12-18T18:00:00+00:00",
+      "observed_at": "2026-12-18 18:00:05",
+      "image_id": 194974545,
+      "source_id": 13,
+      "source": "SDO/AIA 304 Å via Helioviewer",
+      "image_size": {
+        "width": 1024,
+        "height": 1024
+      },
+      "disk_geometry": {
+        "center_x": 511.875,
+        "center_y": 511.875,
+        "radius": 406.463325,
+        "source": "Helioviewer getClosestImage: refPixelX/Y, rsun; resized ×0.25"
+      },
+      "thresholds": {
+        "bright_residual": 144.5,
+        "dark_residual": 208.06040000000002
+      },
+      "candidate_counts": {
+        "bright_off_limb": 8,
+        "dark_on_disk": 1
+      },
+      "candidates": {
+        "bright_off_limb": [
+          {
+            "kind": "prominence_candidate",
+            "x": 771,
+            "y": 166,
+            "width": 28,
+            "height": 22,
+            "pixels": 224,
+            "confidence": 0.07692307692307693,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 180,
+            "y": 228,
+            "width": 8,
+            "height": 10,
+            "pixels": 21,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 142,
+            "y": 249,
+            "width": 28,
+            "height": 33,
+            "pixels": 115,
+            "confidence": 0.049773755656108594,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 129,
+            "y": 289,
+            "width": 15,
+            "height": 26,
+            "pixels": 57,
+            "confidence": 0.04072398190045249,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 941,
+            "y": 468,
+            "width": 2,
+            "height": 6,
+            "pixels": 7,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 80,
+            "y": 501,
+            "width": 2,
+            "height": 6,
+            "pixels": 7,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 951,
+            "y": 588,
+            "width": 8,
+            "height": 9,
+            "pixels": 23,
+            "confidence": 0.013574660633484163,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 929,
+            "y": 609,
+            "width": 9,
+            "height": 13,
+            "pixels": 46,
+            "confidence": 0.04072398190045249,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ],
+        "dark_on_disk": [
+          {
+            "kind": "filament_candidate",
+            "x": 400,
+            "y": 610,
+            "width": 11,
+            "height": 10,
+            "pixels": 65,
+            "confidence": 0.21175297616511404,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ]
+      },
+      "files": {
+        "original_png": "frame_04_194974545.png",
+        "candidate_overlay_png": "frame_04_194974545_candidates.png"
+      },
+      "scientific_status": "Unvalidated experimental contrast candidates; visual review and independent annotations are required."
+    },
+    {
+      "requested_at": "2026-12-19T00:00:00+00:00",
+      "observed_at": "2026-12-19 00:00:05",
+      "image_id": 194986589,
+      "source_id": 13,
+      "source": "SDO/AIA 304 Å via Helioviewer",
+      "image_size": {
+        "width": 1024,
+        "height": 1024
+      },
+      "disk_geometry": {
+        "center_x": 511.875,
+        "center_y": 511.875,
+        "radius": 406.417025,
+        "source": "Helioviewer getClosestImage: refPixelX/Y, rsun; resized ×0.25"
+      },
+      "thresholds": {
+        "bright_residual": 144.5,
+        "dark_residual": 208.06040000000002
+      },
+      "candidate_counts": {
+        "bright_off_limb": 6,
+        "dark_on_disk": 1
+      },
+      "candidates": {
+        "bright_off_limb": [
+          {
+            "kind": "prominence_candidate",
+            "x": 200,
+            "y": 210,
+            "width": 5,
+            "height": 3,
+            "pixels": 6,
+            "confidence": 0.004524886877828055,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 186,
+            "y": 220,
+            "width": 10,
+            "height": 6,
+            "pixels": 19,
+            "confidence": 0.02262443438914027,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 141,
+            "y": 237,
+            "width": 40,
+            "height": 56,
+            "pixels": 232,
+            "confidence": 0.049773755656108594,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 80,
+            "y": 503,
+            "width": 2,
+            "height": 24,
+            "pixels": 29,
+            "confidence": 0.07692307692307693,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 928,
+            "y": 598,
+            "width": 32,
+            "height": 28,
+            "pixels": 338,
+            "confidence": 0.13122171945701358,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          },
+          {
+            "kind": "prominence_candidate",
+            "x": 924,
+            "y": 631,
+            "width": 5,
+            "height": 9,
+            "pixels": 17,
+            "confidence": 0.049773755656108594,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ],
+        "dark_on_disk": [
+          {
+            "kind": "filament_candidate",
+            "x": 397,
+            "y": 605,
+            "width": 11,
+            "height": 8,
+            "pixels": 42,
+            "confidence": 0.2969688706337504,
+            "confidence_interpretation": "normalized contrast score; not a probability"
+          }
+        ]
+      },
+      "files": {
+        "original_png": "frame_05_194986589.png",
+        "candidate_overlay_png": "frame_05_194986589_candidates.png"
+      },
+      "scientific_status": "Unvalidated experimental contrast candidates; visual review and independent annotations are required."
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Candidate counts are not detection accuracy metrics.",
+    "No ground-truth labels or confirmed event catalogue is used.",
+    "Confidence is a normalized contrast score, not a probability.",
+    "Frames may resolve to the same nearest Helioviewer image; inspect image IDs."
+  ]
+}
