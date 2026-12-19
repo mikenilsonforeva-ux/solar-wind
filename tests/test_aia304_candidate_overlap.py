@@ -79,3 +79,19 @@ def test_reports_nearby_centroids_even_when_masks_do_not_overlap():
         "helioviewer_candidate_index": 0,
         "centroid_distance_rsun": pytest.approx(0.01),
     }]
+
+
+def test_iou_threshold_sensitivity_recomputes_one_to_one_pairs():
+    native = [candidate([[1, 1, 10]])]
+    helioviewer = [
+        candidate([[1, 1, 1]]),
+        candidate([[1, 1, 5]]),
+    ]
+    result = compare_candidates(native, helioviewer)
+    sensitivity = result["iou_threshold_sensitivity"]
+    assert sensitivity["0.10"]["overlap_edges"] == 2
+    assert sensitivity["0.10"]["one_to_one_pairs"] == 1
+    assert sensitivity["0.25"]["overlap_edges"] == 1
+    assert sensitivity["0.25"]["one_to_one_pairs"] == 1
+    assert sensitivity["0.50"]["overlap_edges"] == 1
+    assert sensitivity["0.50"]["one_to_one_pairs"] == 1
