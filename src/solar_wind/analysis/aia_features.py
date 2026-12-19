@@ -7,7 +7,7 @@ Disk geometry must be supplied by the caller; no WCS or limb is inferred here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import isfinite
+from math import atan2, isfinite, pi
 from statistics import median
 from typing import Callable
 
@@ -156,49 +156,98 @@ def detect_aia304_candidates(
     annulus = bytearray(width * height)
     disk = bytearray(width * height)
     radial_bands = 8
-    bright_bins: list[list[int]] = [[] for _ in range(radial_bands)]
-    dark_bins: list[list[int]] = [[] for _ in range(radial_bands)]
-    band_index = [0] * (width * height)
+    angular_sectors = 72
+    bright_bins: list[list[int]] = [
+        [] for _ in range(radial_bands * angular_sectors)
+    ]
+    dark_bins: list[list[int]] = [
+        [] for _ in range(radial_bands * angular_sectors)
+    ]
+    radial_bright_bins: list[list[int]] = [[] for _ in range(radial_bands)]
+    radial_dark_bins: list[list[int]] = [[] for _ in range(radial_bands)]
+    bright_bin_index = [-1] * (width * height)
+    dark_bin_index = [-1] * (width * height)
 
     for y in range(height):
-        dy2 = (y - center_y) ** 2
+        dy = y - center_y
+        dy2 = dy * dy
         row = y * width
         for x in range(width):
             index = row + x
-            distance = ((x - center_x) ** 2 + dy2) ** 0.5
-            if inner2 <= distance * distance <= outer2:
+            dx = x - center_x
+            distance2 = dx * dx + dy2
+            distance = distance2 ** 0.5
+            if inner2 <= distance2 <= outer2:
                 annulus[index] = 1
                 fraction = (distance / radius - 1.02) / 0.36
-                band = min(radial_bands - 1, max(0, int(fraction * radial_bands)))
-                band_index[index] = band
-                bright_bins[band].append(pixels[index])
-            elif distance * distance <= disk2:
+                radial_band = min(
+                    radial_bands - 1,
+                    max(0, int(fraction * radial_bands)),
+                )
+                angle = (atan2(dy, dx) + pi) / (2.0 * pi)
+                sector = min(
+                    angular_sectors - 1,
+                    max(0, int(angle * angular_sectors)),
+                )
+                bin_index = radial_band * angular_sectors + sector
+                bright_bin_index[index] = bin_index
+                bright_bins[bin_index].append(pixels[index])
+                radial_bright_bins[radial_band].append(pixels[index])
+            elif distance2 <= disk2:
                 disk[index] = 1
                 fraction = distance / (radius * 0.94)
-                band = min(radial_bands - 1, max(0, int(fraction * radial_bands)))
-                band_index[index] = band
-                dark_bins[band].append(pixels[index])
+                radial_band = min(
+                    radial_bands - 1,
+                    max(0, int(fraction * radial_bands)),
+                )
+                angle = (atan2(dy, dx) + pi) / (2.0 * pi)
+                sector = min(
+                    angular_sectors - 1,
+                    max(0, int(angle * angular_sectors)),
+                )
+                bin_index = radial_band * angular_sectors + sector
+                dark_bin_index[index] = bin_index
+                dark_bins[bin_index].append(pixels[index])
+                radial_dark_bins[radial_band].append(pixels[index])
 
-    def backgrounds(bins: list[list[int]]) -> list[float]:
-        all_values = [value for group in bins for value in group]
-        fallback = float(median(all_values)) if all_values else 0.0
-        return [
-            float(median(group)) if len(group) >= 16 else fallback
-            for group in bins
+    def backgrounds(
+        bins: list[list[int]],
+        radial_bins: list[list[int]],
+    ) -> list[float]:
+        radial_fallback = [
+            float(median(group)) if group else 0.0
+            for group in radial_bins
         ]
+        result: list[float] = []
+        for index, group in enumerate(bins):
+            radial_band = index // angular_sectors
+            # Local angular/radial background suppresses broad limb glow.
+            # Sparse sectors fall back to the corresponding radial median.
+            result.append(
+                float(median(group))
+                if len(group) >= 16
+                else radial_fallback[radial_band]
+            )
+        return result
 
-    bright_bg = backgrounds(bright_bins)
-    dark_bg = backgrounds(dark_bins)
+    bright_bg = backgrounds(bright_bins, radial_bright_bins)
+    dark_bg = backgrounds(dark_bins, radial_dark_bins)
     bright_residual = bytearray(width * height)
     dark_residual = bytearray(width * height)
     for index, value in enumerate(pixels):
         if annulus[index]:
             bright_residual[index] = max(
-                0, min(255, round(128 + value - bright_bg[band_index[index]]))
+                0,
+                min(255, round(
+                    128 + value - bright_bg[bright_bin_index[index]]
+                )),
             )
         elif disk[index]:
             dark_residual[index] = max(
-                0, min(255, round(128 + dark_bg[band_index[index]] - value))
+                0,
+                min(255, round(
+                    128 + dark_bg[dark_bin_index[index]] - value
+                )),
             )
 
     bright_samples = [bright_residual[i] for i, selected in enumerate(annulus) if selected]
