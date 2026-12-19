@@ -61,3 +61,13 @@ The mean absolute grayscale difference is about 3.253 intensity levels out of 25
 This experiment does **not** prove which 1024 image is more faithful to the native data. The discrepancy may include interpolation kernel, registration, JPEG encoding, and server-side image processing. It also does not provide ground truth for candidate validity. Keep thresholds unchanged; next inspect the per-frame difference maps and candidate-level correspondence before considering a standardized preprocessing path.
 
 The local run completed successfully with exit code 0 and wrote `artifacts/aia304-resampling-comparison/report.json`. Its generated comparison artifacts remain local until explicitly committed to the review branch.
+
+## Follow-up: adaptive-threshold confound in the resampling comparison
+
+Inspection of the committed comparison report shows that the detector's adaptive thresholds are not identical between the two image products. The bright residual threshold is 144.5 in all five pairs, but the dark residual threshold is 221.4038 for every locally resampled native frame and 208.0604 for every Helioviewer 1024 frame. These are thresholds on the detector's locally normalized residual image, not raw AIA intensity values.
+
+Consequently, the observed dark-candidate totals (5 versus 7) cannot be attributed to image resampling alone: the residual distributions and their derived robust thresholds differ. The bright-candidate comparison is cleaner with respect to the final threshold value because both sides use 144.5, although differences in residual maps and connected-component topology still affect counts.
+
+The five pairs have matching reported disk geometry (center 511.875, 511.875 and radii approximately 406.24–406.46 px), so a gross disk-center/radius mismatch is not apparent in this experiment. Mean absolute grayscale difference is approximately 3.253/255; only about 41–43% of pixels are exactly identical, and the 95th-percentile absolute difference is 13 levels.
+
+Next experiment: add an explicit, opt-in threshold override to the detector (default behavior unchanged), then rerun both image products with a shared dark residual threshold for each frame or a documented pooled threshold. Compare candidate locations, sizes, and connected-component correspondence as well as counts. Keep production defaults and thresholds unchanged until this controlled test is reviewed. This remains an image-product comparison without independent physical-event labels.
