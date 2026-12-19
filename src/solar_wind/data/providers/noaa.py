@@ -115,7 +115,11 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
     mag = _latest(mag_rows)
     wind = _latest(wind_rows)
     kp = _latest(kp_rows, active_first=False)
-    xray = _latest(xray_rows, active_first=False)
+    xray_channel = [
+        row for row in xray_rows
+        if isinstance(row, dict) and row.get("energy") == "0.1-0.8nm"
+    ] if isinstance(xray_rows, list) else []
+    xray = _latest(xray_channel or xray_rows, active_first=False)
 
     metrics = {
         "wind_speed": _metric(wind, ("proton_speed", "speed"), "км/с", "NOAA SWPC"),
@@ -135,8 +139,8 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
                     clean_kp.append({"time_tag": _timestamp(row), "kp": value})
     clean_xray = []
     if isinstance(xray_rows, list):
-        for row in xray_rows[-1500:]:
-            if isinstance(row, dict):
+        for row in xray_rows[-3000:]:
+            if isinstance(row, dict) and row.get("energy") in (None, "0.1-0.8nm"):
                 value = _number(row.get("flux"))
                 if value is not None and value > 0:
                     clean_xray.append({"time_tag": _timestamp(row), "flux": value})
