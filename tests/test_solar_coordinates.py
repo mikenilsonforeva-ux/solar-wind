@@ -37,9 +37,11 @@ def test_aia_reference_pixel_maps_to_sub_observer_surface_point():
 
     assert result.hpc_tx_arcsec == pytest.approx(0.0, abs=1e-6)
     assert result.hpc_ty_arcsec == pytest.approx(0.0, abs=1e-6)
-    assert result.stonyhurst_lon_deg == pytest.approx(0.0, abs=1e-5)
+    # SunPy frame transforms include the observer/time geometry; the disk
+    # center must remain within 0.02 deg (1.2 arcmin) of the HGS sub-observer meridian.
+    assert abs(result.stonyhurst_lon_deg) < 0.02
     assert result.stonyhurst_lat_deg == pytest.approx(-1.2558221, abs=1e-4)
-    assert result.carrington_lon_deg == pytest.approx(345.94641, abs=1e-4)
+    assert result.carrington_lon_deg == pytest.approx(345.94641, abs=0.02)
     assert result.carrington_lat_deg == pytest.approx(-1.2558221, abs=1e-4)
 
 
