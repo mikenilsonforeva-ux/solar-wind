@@ -13,6 +13,7 @@ import json
 import sys
 from dataclasses import asdict
 from datetime import datetime, timezone
+from math import pi
 from pathlib import Path
 
 from solar_wind.analysis.aia_features import detect_aia304_candidates
@@ -50,8 +51,13 @@ def image_pixels(image) -> bytes:
     )
 
 
-def candidate_record(candidate) -> dict:
+def candidate_record(candidate, solar_radius_pixels: float) -> dict:
     record = asdict(candidate)
+    record["area_fraction_of_solar_disk"] = (
+        candidate.pixels / (pi * solar_radius_pixels ** 2)
+    )
+    record["bbox_width_solar_radii"] = candidate.width / solar_radius_pixels
+    record["bbox_height_solar_radii"] = candidate.height / solar_radius_pixels
     record["confidence_interpretation"] = (
         "normalized contrast score; not a probability"
     )
@@ -163,10 +169,10 @@ def validate_frame(
         },
         "candidates": {
             "bright_off_limb": [
-                candidate_record(item) for item in detected.prominences
+                candidate_record(item, geometry.radius) for item in detected.prominences
             ],
             "dark_on_disk": [
-                candidate_record(item) for item in detected.filaments
+                candidate_record(item, geometry.radius) for item in detected.filaments
             ],
         },
         "files": {
