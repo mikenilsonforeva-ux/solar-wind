@@ -73,8 +73,8 @@ def _wcs(header: Mapping[str, object]):
         from astropy.io.fits import Header
         fits_header = Header()
         wcs_keyword = re.compile(
-            r"^(?:CTYPE|CUNIT|CRPIX|CRVAL|CDELT|CROTA)\\d+$|"
-            r"^(?:CD|PC|PV|PS)\\d+_\\d+$|^WCSAXES$"
+            r"^(?:CTYPE|CUNIT|CRPIX|CRVAL|CDELT|CROTA)\d+$|"
+            r"^(?:CD|PC|PV|PS)\d+_\d+$"
         )
         for key, value in header.items():
             normalized_key = str(key).upper()
