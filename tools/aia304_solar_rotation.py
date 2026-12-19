@@ -15,13 +15,13 @@ def _dependencies():
         from astropy.coordinates import SkyCoord
         from astropy.time import Time
         from astropy.wcs import WCS
-        from sunpy.coordinates import frames
-        from sunpy.physics.differential_rotation import solar_rotate_coordinate
+        from sunpy.coordinates import frames, transform_with_sun_center
+        from sunpy.sun.models import differential_rotation
     except ImportError as exc:
         raise RuntimeError(
             "Для коррекции вращения нужны дополнительные зависимости astronomy: astropy и sunpy."
         ) from exc
-    return u, SkyCoord, Time, WCS, frames, solar_rotate_coordinate
+    return u, SkyCoord, Time, WCS, frames, transform_with_sun_center, differential_rotation
 
 
 def _header_number(header: Mapping[str, object], key: str) -> float:
@@ -35,7 +35,7 @@ def _header_number(header: Mapping[str, object], key: str) -> float:
 
 
 def _observation_context(header: Mapping[str, object]):
-    u, SkyCoord, Time, _, frames, _ = _dependencies()
+    u, SkyCoord, Time, _, frames, _, _ = _dependencies()
     date_obs = str(header.get("DATE-OBS", "")).strip()
     if not date_obs:
         raise ValueError("В FITS/WCS отсутствует DATE-OBS.")
@@ -62,7 +62,7 @@ def _observation_context(header: Mapping[str, object]):
 
 
 def _wcs(header: Mapping[str, object]):
-    _, _, _, WCS, _, _ = _dependencies()
+    _, _, _, WCS, _, _, _ = _dependencies()
     required = ("CTYPE1", "CTYPE2", "CRPIX1", "CRPIX2", "CRVAL1",
                 "CRVAL2", "CDELT1", "CDELT2")
     missing = [key for key in required if key not in header]
@@ -107,7 +107,7 @@ def rotate_surface_pixel(
     model: str = "snodgrass",
 ) -> tuple[float, float]:
     """Propagate an on-disk pixel to a later AIA image using solar rotation."""
-    u, SkyCoord, _, _, frames, solar_rotate_coordinate = _dependencies()
+    u, SkyCoord, Time, _, frames, transform_with_sun_center, differential_rotation = _dependencies()
     source_wcs = _wcs(source_header)
     target_wcs = _wcs(target_header)
     source_time, source_observer, rsun = _observation_context(source_header)
@@ -128,11 +128,27 @@ def rotate_surface_pixel(
         ).make_3d()
         if not bool(coordinate.is_visible()):
             raise ValueError("Кандидат не находится на видимой поверхности Солнца.")
-        rotated = solar_rotate_coordinate(
-            coordinate,
-            observer=target_observer,
+        heliographic = coordinate.transform_to(frames.HeliographicStonyhurst)
+        duration = (target_time - source_time).to(u.s)
+        longitude_delta = differential_rotation(
+            duration,
+            heliographic.lat.to(u.deg),
             model=model,
+            frame_time="sidereal",
         )
+        rotated_heliographic = SkyCoord(
+            heliographic.lon + longitude_delta,
+            heliographic.lat,
+            heliographic.radius,
+            obstime=source_time,
+            frame=frames.HeliographicStonyhurst,
+        )
+        target_hpc_frame = coordinate.frame.replicate_without_data(
+            observer=target_observer,
+            obstime=target_time,
+        )
+        with transform_with_sun_center():
+            rotated = rotated_heliographic.transform_to(target_hpc_frame)
         target_unit_x = u.Unit(target_wcs.wcs.cunit[0] or "deg")
         target_unit_y = u.Unit(target_wcs.wcs.cunit[1] or "deg")
         px, py = target_wcs.world_to_pixel_values(
