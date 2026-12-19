@@ -112,8 +112,11 @@ def fetch_historical_month(
     GFZ Ap и Fobs передаются как ежедневные ряды. WDC SYM-H загружается
     поминутно, затем агрегируется локально. Пустые ряды остаются пустыми.
     """
-    if not 1 <= month <= 12 or not 1932 <= year <= datetime.now(timezone.utc).year:
+    current = datetime.now(timezone.utc).date()
+    if not 1 <= month <= 12 or not 1932 <= year <= current.year:
         raise ValueError("Месяц или год вне поддерживаемого диапазона")
+    if (year, month) > (current.year, current.month):
+        raise ValueError("Нельзя запрашивать ещё не наступивший календарный месяц")
     start = date(year, month, 1)
     stop = _next_month(year, month)
     if (stop - start).days > MAX_MONTH_DAYS:
