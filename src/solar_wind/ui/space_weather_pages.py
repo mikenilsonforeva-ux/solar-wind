@@ -6,9 +6,8 @@ import csv
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFileDialog, QFormLayout, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+    QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
     QComboBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
