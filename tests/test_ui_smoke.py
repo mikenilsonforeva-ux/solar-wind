@@ -243,3 +243,34 @@ def test_historical_archive_page_shows_empty_archive_and_validates_range(app, tm
     assert "от 1 до 24 месяцев" in page.status.text()
     assert page.start_button.isEnabled()
     page.grab()
+
+
+def test_historical_archive_page_displays_per_index_errors_and_retries(app, tmp_path, monkeypatch):
+    from solar_wind.data.database import Database
+    from solar_wind.ui.historical_archive_page import HistoricalArchivePage
+
+    database = Database(tmp_path / "historical-retry.sqlite3")
+    database.initialize()
+    database.save_historical_month_result(
+        month="2026-11", metric="Ap", source="GFZ Potsdam Ap",
+        summary=None, status="error", attempted_at="2026-12-19T20:00:00+00:00",
+        error="temporary outage",
+    )
+    page = HistoricalArchivePage(database)
+    assert page.table.rowCount() == 1
+    assert page.table.item(0, 3).text() == "Ошибка"
+    assert page.table.item(0, 9).text() == "temporary outage"
+    assert page.retry_button.isEnabled()
+
+    monkeypatch.setattr(
+        "solar_wind.ui.historical_archive_page._ImportWorker",
+        lambda db, months: type("Worker", (), {
+            "progress": type("Signal", (), {"connect": lambda self, cb: None})(),
+            "finished_result": type("Signal", (), {"connect": lambda self, cb: None})(),
+            "start": lambda self: None,
+            "isRunning": lambda self: False,
+        })(),
+    )
+    page.retry_failed()
+    assert page.start_button.isEnabled() is False
+    assert page.cancel_button.isEnabled()
