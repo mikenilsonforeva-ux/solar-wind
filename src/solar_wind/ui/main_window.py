@@ -290,6 +290,7 @@ class MainWindow(QMainWindow):
 
     def _persist_history_series(self, snapshot: dict) -> None:
         received = datetime.now(timezone.utc)
+        observations = []
         series = (
             ("kp", snapshot.get("kp_history", []), "kp", "", "NOAA SWPC"),
             ("xray", snapshot.get("xray_history", []), "flux", "Вт/м²", "GOES"),
@@ -304,13 +305,14 @@ class MainWindow(QMainWindow):
                     timestamp = datetime.fromisoformat(str(observed).replace("Z", "+00:00"))
                     if timestamp.tzinfo is None:
                         timestamp = timestamp.replace(tzinfo=timezone.utc)
-                    self.database.save_observation(Observation(
+                    observations.append(Observation(
                         metric=metric, value=float(value), unit=unit,
                         observed_at=timestamp, received_at=received,
                         source=source, kind=DataKind.OBSERVATION,
                     ))
                 except (TypeError, ValueError):
                     logger.debug("Пропущена некорректная точка %s: %r", metric, point)
+        self.database.save_observations(observations)
 
     def _show_snapshot(self, snapshot: dict) -> None:
         metrics = snapshot.get("metrics", {})
