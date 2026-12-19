@@ -10,7 +10,8 @@ except ImportError as exc:
 
 from solar_wind.ui.charts import SeriesChart  # noqa: E402
 from solar_wind.ui.cme_page import CmePage  # noqa: E402
-from solar_wind.ui.geomagnetic_page import GeomagneticPage  # noqa: E402
+from solar_wind.ui.geomagnetic_page import GeomagneticPage
+from solar_wind.ui.aurora_page import AuroraPage  # noqa: E402
 from solar_wind.ui.solar_wind_page import SolarWindPage  # noqa: E402
 from solar_wind.ui.space_weather_pages import _forecast_g_scale  # noqa: E402
 
@@ -21,10 +22,16 @@ def app():
 
 
 def test_pages_accept_empty_and_partial_snapshots(app):
-    for page in (GeomagneticPage(), SolarWindPage()):
+    for page in (GeomagneticPage(), AuroraPage(), SolarWindPage()):
         page.set_data({})
         page.set_data({"geomagnetic": {"errors": {"dst": "timeout"}}})
         page.grab()
+    aurora = AuroraPage()
+    aurora.set_data({"point_count": 100, "northern_active_count": 3,
+                     "northern_max_probability": 42.0, "northern_points": [],
+                     "observation_time": "2026-12-19T20:00:00+00:00",
+                     "forecast_time": "2026-12-19T20:30:00+00:00"})
+    aurora.grab()
     cme_page = CmePage()
     cme_page.set_events([], "нет сети")
     cme_page.set_lasco_images({}, "нет сети")
