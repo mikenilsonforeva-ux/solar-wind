@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 
 from solar_wind.data.providers.noaa import flare_class
 from solar_wind.ui.live_worker import LiveDataWorker
+from solar_wind.ui.solar_page import SolarPage
 
 
 class MetricCard(QFrame):
@@ -62,6 +63,8 @@ class MainWindow(QMainWindow):
         tabs = QTabWidget()
         tabs.addTab(self._overview_page(), "Обзор")
         tabs.addTab(self._activity_page(), "Активность")
+        self.solar_page = SolarPage()
+        tabs.addTab(self.solar_page, "Солнце")
         tabs.addTab(self._placeholder_page(
             "Скорость, плотность, температура и магнитное поле солнечного ветра"
         ), "Солнечный ветер")
@@ -226,6 +229,10 @@ class MainWindow(QMainWindow):
 
         events = snapshot.get("flare_events", [])
         self._show_flare_events(events)
+        self.solar_page.set_regions(
+            snapshot.get("active_regions", []),
+            snapshot.get("active_regions_error"),
+        )
 
         errors = snapshot.get("errors", {})
         success_count = len(metrics) - sum(

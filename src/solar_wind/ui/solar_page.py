@@ -1,0 +1,281 @@
+"""Просмотр актуальных снимков SDO и активных областей NOAA."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+import httpx
+from PySide6.QtCore import QThread, Qt, Signal
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import (
+    QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton,
+    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QSplitter,
+)
+
+
+from solar_wind.ui.solar_globe import SolarGlobe
+
+
+CHANNELS = {
+    "AIA 171 Å — корона": "0171",
+    "AIA 193 Å — корона": "0193",
+    "AIA 304 Å — хромосфера": "0304",
+    "AIA 211 Å — корона": "0211",
+}
+
+
+class SolarImageWorker(QThread):
+    completed = Signal(bytes, str, str)
+    failed = Signal(str)
+
+    def __init__(self, channel: str, parent=None) -> None:
+        super().__init__(parent)
+        self.channel = channel
+
+    def run(self) -> None:
+        url = (
+            "https://sdo.gsfc.nasa.gov/assets/img/latest/"
+            f"latest_1024_{self.channel}.jpg"
+        )
+        try:
+            with httpx.Client(
+                timeout=30.0,
+                follow_redirects=True,
+                headers={"User-Agent": "SolarWind/0.4"},
+            ) as client:
+                response = client.get(url)
+                response.raise_for_status()
+                content_type = response.headers.get("content-type", "")
+                if "image" not in content_type.lower():
+                    raise ValueError(
+                        f"SDO вернул неожиданный тип содержимого: {content_type}"
+                    )
+                stamp = response.headers.get("last-modified", "")
+                self.completed.emit(response.content, stamp, self.channel)
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class SolarPage(QWidget):
+    """Отдельная страница солнечных наблюдений."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.image_worker: SolarImageWorker | None = None
+        self.current_pixmap = QPixmap()
+
+        layout = QVBoxLayout(self)
+
+        heading = QLabel("Солнце · наблюдения NASA Solar Dynamics Observatory")
+        heading.setObjectName("pageTitle")
+        layout.addWidget(heading)
+
+        controls = QHBoxLayout()
+        self.channel_box = QComboBox()
+        self.channel_box.addItems(CHANNELS.keys())
+        self.channel_box.currentIndexChanged.connect(self.refresh_image)
+        controls.addWidget(QLabel("Канал:"))
+        controls.addWidget(self.channel_box)
+
+        self.refresh_button = QPushButton("Загрузить снимок")
+        self.refresh_button.clicked.connect(self.refresh_image)
+        controls.addWidget(self.refresh_button)
+        controls.addStretch()
+        layout.addLayout(controls)
+
+        # Две независимые визуализации: художественная 3D-модель
+        # и реальное наблюдение NASA SDO.
+        visual_splitter = QSplitter(Qt.Orientation.Horizontal)
+
+        globe_panel = QFrame()
+        globe_layout = QVBoxLayout(globe_panel)
+        globe_title = QLabel("3D-модель Солнца")
+        globe_title.setObjectName("sectionTitle")
+        globe_layout.addWidget(globe_title)
+
+        self.globe = SolarGlobe()
+        self.globe.setMinimumSize(340, 340)
+        globe_layout.addWidget(self.globe, 1)
+        visual_splitter.addWidget(globe_panel)
+
+        self.image_frame = QFrame()
+        self.image_frame.setFrameShape(QFrame.Shape.StyledPanel)
+        image_layout = QVBoxLayout(self.image_frame)
+
+        image_title = QLabel("Реальное наблюдение NASA SDO / AIA")
+        image_title.setObjectName("sectionTitle")
+        image_layout.addWidget(image_title)
+
+        self.image_label = QLabel("Загрузка снимка SDO…")
+        self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.image_label.setMinimumSize(300, 280)
+        self.image_label.setObjectName("solarImage")
+        image_layout.addWidget(self.image_label, 1)
+
+        self.image_info = QLabel(
+            "Источник: NASA SDO / AIA · снимок загружается"
+        )
+        self.image_info.setObjectName("muted")
+        self.image_info.setWordWrap(True)
+        image_layout.addWidget(self.image_info)
+
+        visual_splitter.addWidget(self.image_frame)
+        visual_splitter.setStretchFactor(0, 1)
+        visual_splitter.setStretchFactor(1, 1)
+        visual_splitter.setSizes([520, 520])
+        layout.addWidget(visual_splitter, 3)
+
+        self.region_heading = QLabel("Активные области NOAA SWPC")
+        self.region_heading.setObjectName("sectionTitle")
+        layout.addWidget(self.region_heading)
+
+        self.region_status = QLabel("Ожидание данных NOAA…")
+        self.region_status.setObjectName("muted")
+        layout.addWidget(self.region_status)
+
+        self.region_table = QTableWidget(0, 9)
+        self.region_table.setHorizontalHeaderLabels([
+            "NOAA", "NASA DONKI", "Широта", "Долгота",
+            "Площадь", "Пятна", "Класс пятен", "Магнитный класс",
+            "Вероятность M/X",
+        ])
+        self.region_table.setEditTriggers(
+            QTableWidget.EditTrigger.NoEditTriggers
+        )
+        self.region_table.setSelectionBehavior(
+            QTableWidget.SelectionBehavior.SelectRows
+        )
+        self.region_table.setAlternatingRowColors(True)
+        self.region_table.verticalHeader().setVisible(False)
+        self.region_table.horizontalHeader().setStretchLastSection(True)
+        self.region_table.horizontalHeader().setMinimumSectionSize(75)
+        layout.addWidget(self.region_table, 2)
+
+        note = QLabel(
+            "Снимок — реальное наблюдение видимого диска. Таблица содержит "
+            "сводку NOAA активных областей. Координаты и снимок могут иметь "
+            "разное время наблюдения. Маркеры на 3D-модели показывают "
+            "положение из каталога NOAA, а не распознанные детали снимка. "
+            "Обратная сторона Солнца этим снимком не наблюдается."
+        )
+        note.setWordWrap(True)
+        note.setObjectName("muted")
+        layout.addWidget(note)
+
+        self.setStyleSheet("""
+            QLabel#pageTitle { font-size: 21px; font-weight: 650; padding: 8px 0; }
+            QLabel#sectionTitle { font-size: 16px; font-weight: 600; padding-top: 8px; }
+            QLabel#muted { color: palette(mid); font-size: 10px; }
+            QLabel#solarImage { background: #080b12; color: #cbd5e1; }
+            QFrame { border-radius: 6px; }
+            QPushButton { padding: 7px 12px; }
+        """)
+
+        self.refresh_image()
+
+    def refresh_image(self, *_args) -> None:
+        if self.image_worker is not None and self.image_worker.isRunning():
+            return
+
+        label = self.channel_box.currentText()
+        channel = CHANNELS[label]
+        self.refresh_button.setEnabled(False)
+        self.image_label.setText("Загрузка снимка NASA SDO…")
+
+        self.image_worker = SolarImageWorker(channel, self)
+        self.image_worker.completed.connect(self._show_image)
+        self.image_worker.failed.connect(self._image_failed)
+        self.image_worker.finished.connect(self._image_finished)
+        self.image_worker.start()
+
+    def _show_image(self, data: bytes, modified: str, channel: str) -> None:
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(data, "JPG"):
+            self._image_failed("Не удалось декодировать JPEG-изображение.")
+            return
+
+        self.current_pixmap = pixmap
+        self._fit_image()
+        received = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        stamp = modified or "время файла не предоставлено сервером"
+        self.image_info.setText(
+            f"NASA SDO / AIA · канал {channel} · Last-Modified: {stamp} · "
+            f"получено приложением: {received} UTC"
+        )
+
+    def _fit_image(self) -> None:
+        if self.current_pixmap.isNull():
+            return
+        target = self.image_label.size()
+        self.image_label.setPixmap(
+            self.current_pixmap.scaled(
+                target,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        )
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        super().resizeEvent(event)
+        self._fit_image()
+
+    def _image_failed(self, message: str) -> None:
+        self.image_label.setText("Снимок недоступен")
+        self.image_info.setText(f"Ошибка загрузки SDO: {message[:400]}")
+
+    def _image_finished(self) -> None:
+        if self.image_worker is not None:
+            self.image_worker.deleteLater()
+        self.image_worker = None
+        self.refresh_button.setEnabled(True)
+
+    def set_regions(
+        self, regions: list[dict], error: str | None = None
+    ) -> None:
+        if error:
+            self.region_status.setText(
+                f"Не удалось обновить каталог NOAA: {error[:300]}"
+            )
+            return
+
+        # Передаём каталог NOAA в 3D-модель.
+        self.globe.regions = regions
+        self.globe.update()
+
+        self.region_table.setRowCount(len(regions))
+        for row_index, region in enumerate(regions):
+            probability = (
+                f"M: {self._fmt(region.get('m_flare_probability'))}% / "
+                f"X: {self._fmt(region.get('x_flare_probability'))}%"
+            )
+            values = [
+                region.get("region", "—"),
+                region.get("nasa_region_number", "—"),
+                self._fmt(region.get("latitude")),
+                self._fmt(region.get("longitude")),
+                self._fmt(region.get("area")),
+                region.get("number_spots", "—"),
+                region.get("spot_class", "—"),
+                region.get("magnetic_class", "—"),
+                probability,
+            ]
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(str(value))
+                if column in (0, 1, 2, 3, 4, 5):
+                    item.setTextAlignment(
+                        Qt.AlignmentFlag.AlignCenter
+                    )
+                self.region_table.setItem(row_index, column, item)
+
+        self.region_status.setText(
+            f"Активных областей: {len(regions)} · "
+            "источник: NOAA SWPC solar_regions.json"
+        )
+
+    @staticmethod
+    def _fmt(value) -> str:
+        if value is None:
+            return "—"
+        if isinstance(value, float):
+            return f"{value:.1f}"
+        return str(value)

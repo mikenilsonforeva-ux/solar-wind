@@ -14,3 +14,24 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local environment
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.idea/
+.vscode/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+dist/
+build/
+*.egg-info/
