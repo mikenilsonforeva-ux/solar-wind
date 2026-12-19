@@ -317,3 +317,33 @@ def test_historical_archive_cycle_selector_includes_smoothed_silso(app, tmp_path
     assert page.cycle_table.rowCount() == 48
     assert "заполнено 0 из 48" in page.cycle_status.text()
     page.grab()
+
+
+
+def test_historical_archive_exports_cycle_comparison_csv(app, tmp_path, monkeypatch):
+    from solar_wind.data.database import Database
+    from solar_wind.ui.historical_archive_page import HistoricalArchivePage
+    from PySide6.QtWidgets import QFileDialog
+
+    database = Database(tmp_path / "cycle-export.sqlite3")
+    database.initialize()
+    database.save_historical_month_result(
+        month="2019-12", metric="F10.7", source="GFZ Potsdam Fobs",
+        summary={"count": 31, "minimum": 68.0, "average": 72.0, "maximum": 80.0},
+        status="imported", attempted_at="2026-12-19T20:00:00+00:00",
+    )
+    destination = tmp_path / "solar-cycle.csv"
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName",
+        lambda *args, **kwargs: (str(destination), "CSV (*.csv)"),
+    )
+    page = HistoricalArchivePage(database)
+    page.cycle_metric.setCurrentIndex(page.cycle_metric.findData("F10.7"))
+    page.cycle_horizon.setCurrentIndex(page.cycle_horizon.findData(12))
+    page.export_cycle_comparison()
+    content = destination.read_text(encoding="utf-8-sig")
+    assert "calendar_month_utc" in content
+    assert "2019-12" in content
+    assert "72.0" in content
+    assert "missing" in content
+    assert "Экспортировано 48 строк" in page.cycle_status.text()
