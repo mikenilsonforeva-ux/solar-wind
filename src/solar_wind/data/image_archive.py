@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from solar_wind.config import app_data_dir
 
@@ -24,7 +25,7 @@ def save_image(channel: str, data: bytes, modified: str = ""):
     directory = _archive_dir()
     directory.mkdir(parents=True, exist_ok=True)
     saved_at = datetime.now(timezone.utc)
-    stem = f"aia_{channel}_{saved_at.strftime('%Y%m%dT%H%M%S_%fZ')}"
+    stem = f"aia_{channel}_{saved_at.strftime('%Y%m%dT%H%M%S_%fZ')}_{uuid4().hex[:8]}"
     image_path = directory / f"{stem}.jpg"
     metadata_path = directory / f"{stem}.json"
     temporary = image_path.with_suffix(".jpg.tmp")
