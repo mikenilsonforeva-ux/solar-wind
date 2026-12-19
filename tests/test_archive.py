@@ -38,8 +38,8 @@ def test_json_archive_round_trip_preserves_provenance(tmp_path):
 def test_csv_archive_accepts_exported_history_and_missing_received_at(tmp_path):
     path = tmp_path / "history.csv"
     path.write_text(
-        "observed_at,metric,value,unit,source,kind,quality\\n"
-        "2026-12-19T00:00:00+00:00,kp,5,,NOAA SWPC,observation,\\n",
+        "observed_at,metric,value,unit,source,kind,quality\n"
+        "2026-12-19T00:00:00+00:00,kp,5,,NOAA SWPC,observation,\n",
         encoding="utf-8",
     )
 
