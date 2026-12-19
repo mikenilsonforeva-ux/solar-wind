@@ -109,11 +109,11 @@ def solar_disk_geometry_from_helioviewer(
     coordinates and rsun directly in source-image pixels. This adapter does
     not mix metadata from a different image or infer missing values.
     """
-    ref_x = _number(metadata, "refPixelX")
-    ref_y = _number(metadata, "refPixelY")
-    radius = _number(metadata, "rsun")
-    width = _number(metadata, "width")
-    height = _number(metadata, "height")
+    ref_x = _number(metadata, "REFPIXELX")
+    ref_y = _number(metadata, "REFPIXELY")
+    radius = _number(metadata, "RSUN")
+    width = _number(metadata, "WIDTH")
+    height = _number(metadata, "HEIGHT")
     if any(value is None for value in (ref_x, ref_y, radius, width, height)):
         raise ValueError(
             "Метаданные Helioviewer должны содержать refPixelX, refPixelY, "
