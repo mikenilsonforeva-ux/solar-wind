@@ -11,3 +11,77 @@ def test_leave_http_proxy_unchanged(monkeypatch):
     monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:2080")
     normalize_proxy_environment()
     assert __import__("os").environ["HTTPS_PROXY"] == "http://127.0.0.1:2080"
+
+
+def test_get_json_with_retry_recovers_from_transient_server_error():
+    import httpx
+
+    from solar_wind.data.providers.network import get_json_with_retry
+
+    class Response:
+        def __init__(self, status, payload):
+            self.status_code = status
+            self.payload = payload
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                request = httpx.Request("GET", "https://example.test/data")
+                response = httpx.Response(self.status_code, request=request)
+                raise httpx.HTTPStatusError("temporary failure", request=request, response=response)
+
+        def json(self):
+            return self.payload
+
+    class Client:
+        def __init__(self):
+            self.responses = [Response(503, None), Response(200, [{"value": 7}])]
+            self.calls = 0
+
+        def get(self, _url):
+            self.calls += 1
+            return self.responses.pop(0)
+
+    client = Client()
+    assert get_json_with_retry(client, "https://example.test/data", retry_delay=0) == [{"value": 7}]
+    assert client.calls == 2
+
+
+def test_get_json_with_retry_does_not_retry_client_errors():
+    import httpx
+    import pytest
+
+    from solar_wind.data.providers.network import get_json_with_retry
+
+    class Client:
+        calls = 0
+
+        def get(self, _url):
+            self.calls += 1
+            request = httpx.Request("GET", "https://example.test/data")
+            response = httpx.Response(404, request=request)
+            raise httpx.HTTPStatusError("not found", request=request, response=response)
+
+    client = Client()
+    with pytest.raises(httpx.HTTPStatusError):
+        get_json_with_retry(client, "https://example.test/data", retry_delay=0)
+    assert client.calls == 1
+
+
+def test_get_json_with_retry_retries_transport_errors():
+    import httpx
+
+    from solar_wind.data.providers.network import get_json_with_retry
+
+    class Client:
+        calls = 0
+
+        def get(self, _url):
+            self.calls += 1
+            if self.calls == 1:
+                raise httpx.ConnectError("connection reset")
+            return type("Response", (), {"raise_for_status": lambda self: None,
+                                         "json": lambda self: {"ok": True}})()
+
+    client = Client()
+    assert get_json_with_retry(client, "https://example.test/data", retry_delay=0) == {"ok": True}
+    assert client.calls == 2
