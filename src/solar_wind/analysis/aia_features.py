@@ -21,6 +21,7 @@ class FeatureCandidate:
     height: int
     pixels: int
     confidence: float
+    pixel_indices: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +138,7 @@ def _components(
             height=max_y - min_y + 1,
             pixels=count,
             confidence=max(0.0, min(1.0, confidence)),
+            pixel_indices=tuple(component_indices),
         ))
 
     return found
