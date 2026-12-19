@@ -7,9 +7,8 @@ SYM-H исходно запрашивается с минутным разреш
 
 from __future__ import annotations
 
-from calendar import monthrange
 from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 import math
 from typing import Any
@@ -142,7 +141,7 @@ def fetch_historical_month(
             try:
                 response = client.get(GFZ_URL, params={
                     "start": start.isoformat(),
-                    "end": (stop.replace(day=1) - __import__("datetime").timedelta(seconds=1)).isoformat(),
+                    "end": (stop - timedelta(days=1)).isoformat(),
                     "index": field,
                 })
                 response.raise_for_status()
