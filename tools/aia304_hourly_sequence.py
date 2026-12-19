@@ -11,8 +11,6 @@ import json
 from pathlib import Path
 import time
 
-from PySide6.QtGui import QImage
-
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
 from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
 try:
@@ -33,6 +31,8 @@ def hourly_schedule(start: datetime, hours: int = 24) -> list[datetime]:
 
 
 def _save_jpeg(data: bytes, path: Path) -> None:
+    from PySide6.QtGui import QImage
+
     image = QImage.fromData(data, "JPG")
     if image.isNull() or image.width() != image.height():
         raise ValueError(f"Invalid square JPEG returned for {path.name}")
