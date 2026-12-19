@@ -1,5 +1,8 @@
 import pytest
 
+pytest.importorskip("astropy")
+pytest.importorskip("sunpy")
+
 from tools.aia304_solar_rotation import (
     mask_centroid,
     match_rotated_adjacent,
