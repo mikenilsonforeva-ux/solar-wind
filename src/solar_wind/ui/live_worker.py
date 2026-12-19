@@ -11,6 +11,7 @@ from solar_wind.data.providers.donki import fetch_cme, fetch_flr
 from solar_wind.data.providers.lasco import fetch_lasco_images
 from solar_wind.data.providers.aurora import fetch_ovation
 from solar_wind.data.providers.aurora_conditions import fetch_local_conditions
+from solar_wind.config import load_observing_location
 from solar_wind.data.providers.geomagnetic import fetch_geomagnetic
 from solar_wind.data.providers.noaa import fetch_live_snapshot
 from solar_wind.data.providers.solar_regions import (
@@ -77,7 +78,11 @@ class LiveDataWorker(QThread):
 
             try:
                 forecast_time = (snapshot.get("aurora") or {}).get("forecast_time")
-                snapshot["aurora_conditions"] = fetch_local_conditions(forecast_time=forecast_time)
+                location = load_observing_location()
+                snapshot["aurora_conditions"] = fetch_local_conditions(
+                    latitude=location["latitude"], longitude=location["longitude"],
+                    location_name=location["name"], forecast_time=forecast_time,
+                )
                 snapshot["aurora_conditions_error"] = None
             except Exception as exc:  # noqa: BLE001 - местная погода не должна ломать NOAA
                 logger.exception("Не удалось получить местные условия наблюдения сияния")
