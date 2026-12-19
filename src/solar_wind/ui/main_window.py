@@ -16,9 +16,11 @@ from solar_wind.data.providers.noaa import flare_class
 from solar_wind.data.database import Database
 from solar_wind.config import app_data_dir
 from solar_wind.models.observation import DataKind, Observation
-from solar_wind.ui.space_weather_pages import (
-    AnalyticsPage, GeomagneticPage, HistoryPage, SolarWindPage,
-)
+from solar_wind.data.persistence import persist_snapshot
+from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
+from solar_wind.ui.geomagnetic_page import GeomagneticPage
+from solar_wind.ui.solar_wind_page import SolarWindPage
+from solar_wind.ui.cme_page import CmePage
 from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
 
@@ -89,6 +91,8 @@ class MainWindow(QMainWindow):
         tabs.addTab(self.wind_page, "Солнечный ветер")
         self.geomagnetic_page = GeomagneticPage()
         tabs.addTab(self.geomagnetic_page, "Геомагнетизм")
+        self.cme_page = CmePage()
+        tabs.addTab(self.cme_page, "CME")
         self.history_page = HistoryPage(self.database)
         tabs.addTab(self.history_page, "История")
         self.analytics_page = AnalyticsPage(self.database)
@@ -276,8 +280,28 @@ class MainWindow(QMainWindow):
                 if row["value"] is not None
             ],
         }
-        self.wind_page.update_snapshot(snapshot)
-        self.geomagnetic_page.update_snapshot(snapshot)
+        wind_rows = []
+        mag_rows = []
+        for metric, field in (("wind_speed", "speed"), ("density", "density"),
+                              ("temperature", "temperature")):
+            for row in wind_history.get(metric, []):
+                wind_rows.append({"time_tag": row["observed_at"], field: row["value"]})
+        for metric, field in (("bt", "bt"), ("bz", "bz")):
+            for row in wind_history.get(metric, []):
+                mag_rows.append({"time_tag": row["observed_at"], field: row["value"]})
+        snapshot["wind_history"] = self._merge_series_rows(wind_rows)
+        snapshot["mag_history"] = self._merge_series_rows(mag_rows)
+        snapshot["geomagnetic"] = {
+            "dst_history": [
+                {"time_tag": row["observed_at"], "dst": row["value"]}
+                for row in self.database.list_observations(metric="dst", since=cutoff, limit=1440)
+                if row["value"] is not None
+            ]
+        }
+        snapshot["g_scale_estimate"] = None
+        self.wind_page.set_data(snapshot)
+        self.geomagnetic_page.set_data(snapshot)
+        self.cme_page.set_events([], "CME ещё не сохранены в локальном архиве")
         self.analytics_page.update_assessment(snapshot)
         self.analytics_page.update_forecast(snapshot)
         for key, card in self.cards.items():
@@ -290,6 +314,18 @@ class MainWindow(QMainWindow):
             "Локальный архив · показаны сохранённые измерения (не оперативные данные)"
         )
         self.updated_label.setText("Время загрузки: локальная база данных")
+
+    @staticmethod
+    def _merge_series_rows(rows: list[dict]) -> list[dict]:
+        merged: dict[str, dict] = {}
+        for row in rows:
+            stamp = row.get("time_tag")
+            if not stamp:
+                continue
+            merged.setdefault(stamp, {"time_tag": stamp}).update(
+                {key: value for key, value in row.items() if key != "time_tag"}
+            )
+        return [merged[key] for key in sorted(merged)]
 
     def _set_offline_mode(self, enabled: bool) -> None:
         self.offline_mode = enabled
@@ -435,12 +471,32 @@ class MainWindow(QMainWindow):
         self._persist_history_series(snapshot)
         self._persist_forecast(snapshot.get("kp_forecast", []), snapshot.get("fetched_at"))
         cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
-        snapshot["wind_history"] = {
+        wind_history = {
             key: self.database.list_observations(metric=key, since=cutoff, limit=1440)
             for key in ("wind_speed", "density", "temperature", "bt", "bz")
         }
-        self.wind_page.update_snapshot(snapshot)
-        self.geomagnetic_page.update_snapshot(snapshot)
+        wind_rows = []
+        mag_rows = []
+        for metric, field in (("wind_speed", "speed"), ("density", "density"),
+                              ("temperature", "temperature")):
+            wind_rows.extend(
+                {"time_tag": row["observed_at"], field: row["value"]}
+                for row in wind_history[metric] if row["value"] is not None
+            )
+        for metric, field in (("bt", "bt"), ("bz", "bz")):
+            mag_rows.extend(
+                {"time_tag": row["observed_at"], field: row["value"]}
+                for row in wind_history[metric] if row["value"] is not None
+            )
+        snapshot["wind_history"] = self._merge_series_rows(wind_rows)
+        snapshot["mag_history"] = self._merge_series_rows(mag_rows)
+        try:
+            persist_snapshot(self.database, snapshot)
+        except Exception:  # noqa: BLE001 - ошибка архива не должна ломать интерфейс
+            logger.exception("Не удалось сохранить дополнительные ряды снимка")
+        self.wind_page.set_data(snapshot)
+        self.geomagnetic_page.set_data(snapshot)
+        self.cme_page.set_events(snapshot.get("cme", []), snapshot.get("cme_error"))
         self.history_page.refresh()
         self.analytics_page.refresh()
         self.analytics_page.update_assessment(snapshot)
