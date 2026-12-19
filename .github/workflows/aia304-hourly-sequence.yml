@@ -1,0 +1,54 @@
+name: AIA 304 hourly temporal continuity
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["experiment/aia304-component-grouping"]
+    paths:
+      - ".github/workflows/aia304-hourly-sequence.yml"
+      - "tools/aia304_hourly_sequence.py"
+      - "tools/aia304_temporal_continuity.py"
+      - "tools/aia304_solar_rotation.py"
+      - "tools/compare_aia304_resolutions.py"
+      - "src/solar_wind/data/providers/helioviewer.py"
+      - "src/solar_wind/analysis/aia_features.py"
+      - "pyproject.toml"
+      - "tests/test_aia304_hourly_sequence.py"
+
+permissions:
+  contents: read
+
+jobs:
+  hourly-continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Qt runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+      - name: Install project and astronomy dependencies
+        run: python -m pip install -e ".[dev,astronomy]"
+      - name: Run hourly sequence unit tests
+        run: python -m pytest -q tests/test_aia304_hourly_sequence.py tests/test_aia304_temporal_continuity.py tests/test_aia304_solar_rotation.py tests/test_compare_aia304_resolutions.py
+      - name: Acquire 25 hourly AIA 304 observations and track candidates
+        run: |
+          python tools/aia304_hourly_sequence.py \
+            --start 2026-12-18T00:00:00+00:00 \
+            --shared-bright-threshold 144.5 \
+            --shared-dark-threshold 214.7321 \
+            --output artifacts/aia304-hourly
+      - name: Upload hourly sequence and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: aia304-hourly-temporal-continuity
+          path: artifacts/aia304-hourly/
+          if-no-files-found: error
+          retention-days: 30
