@@ -319,6 +319,7 @@ class AnalyticsPage(QScrollArea):
             ("particle_radiation_effect", "Порог NOAA S"),
             ("solar_wind", "Условия солнечного ветра"),
             ("flares", "Вспышки"),
+            ("active_regions", "Активные области и магнитная сложность"),
             ("health", "Оценка влияния на здоровье"),
             ("source", "Достоверность и источники"),
         ):
