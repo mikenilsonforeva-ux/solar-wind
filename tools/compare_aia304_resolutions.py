@@ -55,7 +55,7 @@ def _geometry(record: dict) -> SolarDiskGeometry:
     )
 
 
-def _candidate_summary(result) -> dict:
+def _candidate_summary(result, solar_radius_pixels: float) -> dict:
     def summarize(items):
         return {
             "count": len(items),
@@ -64,11 +64,11 @@ def _candidate_summary(result) -> dict:
                 if items else None
             ),
             "median_bbox_width_rsun": (
-                sorted(item.width for item in items)[len(items) // 2]
+                sorted(item.width / solar_radius_pixels for item in items)[len(items) // 2]
                 if items else None
             ),
             "median_bbox_height_rsun": (
-                sorted(item.height for item in items)[len(items) // 2]
+                sorted(item.height / solar_radius_pixels for item in items)[len(items) // 2]
                 if items else None
             ),
         }
@@ -166,8 +166,8 @@ def compare_frame(
         },
         "pixel_difference": image_difference_stats(native_pixels, low_pixels),
         "detector": {
-            "native_locally_resampled": _candidate_summary(native_result),
-            "helioviewer_download_1024": _candidate_summary(low_result),
+            "native_locally_resampled": _candidate_summary(native_result, native_geometry.radius),
+            "helioviewer_download_1024": _candidate_summary(low_result, low_geometry.radius),
         },
         "resampled_image": resampled_path.name,
     }
