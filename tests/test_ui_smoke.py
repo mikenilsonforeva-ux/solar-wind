@@ -218,7 +218,7 @@ def test_analytics_page_shows_monthly_observation_statistics(app, tmp_path):
     stamp = datetime(2026, 12, 1, tzinfo=timezone.utc)
     db.save_observation(Observation("kp", 3.0, "", stamp, stamp, "NOAA"))
     page = AnalyticsPage(db)
-    page.metric.setCurrentIndex(page.metric.findData("kp"))
+    page.metric_selector.setCurrentIndex(page.metric_selector.findData("kp"))
     page.period.setCurrentIndex(page.period.findData(0))
     page.refresh()
     assert page.monthly_table.rowCount() == 1
