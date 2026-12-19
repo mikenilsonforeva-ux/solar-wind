@@ -21,7 +21,6 @@ class MetricCard(QFrame):
         if description:
             self.setToolTip(description)
             self.setToolTipDuration(15000)
-            self.setCursor(Qt.CursorShape.WhatsThisCursor)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 15, 18, 15)
         self.title = QLabel(title)
