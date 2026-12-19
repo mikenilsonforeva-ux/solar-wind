@@ -34,6 +34,22 @@ def test_incomplete_header_reports_missing_fields_without_guessing():
     assert not parsed.ready_for_heliographic_projection
 
 
+def test_crlt_obs_is_accepted_as_aia_observer_latitude_alias():
+    parsed = parse_helioviewer_jp2_header(_xml("""
+      <CTYPE1>HPLN-TAN</CTYPE1><CTYPE2>HPLT-TAN</CTYPE2>
+      <CRPIX1>2048.5</CRPIX1><CRPIX2>2048.5</CRPIX2>
+      <CRVAL1>0</CRVAL1><CRVAL2>0</CRVAL2>
+      <CDELT1>0.6</CDELT2><CDELT2>0.6</CDELT2>
+      <DATE-OBS>2026-12-19T00:00:00.000</DATE-OBS>
+      <DSUN_OBS>147100000000</DSUN_OBS><CRLT_OBS>-1.25</CRLT_OBS>
+      <CRLN_OBS>345.9</CRLN_OBS><CROTA2>0</CROTA2>
+    """))
+    assert parsed.has_complete_wcs
+    assert parsed.has_observer_geometry
+    assert parsed.ready_for_heliographic_projection
+    assert parsed.fits_header["CRLT_OBS"] == "-1.25"
+
+
 def test_pc_matrix_is_accepted_as_orientation_metadata():
     parsed = parse_helioviewer_jp2_header(_xml("""
       <CTYPE1>HPLN-TAN</CTYPE1><CTYPE2>HPLT-TAN</CTYPE2>
