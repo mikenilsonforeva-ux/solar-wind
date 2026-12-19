@@ -35,4 +35,4 @@ def test_flare_class_boundaries():
     assert flare_class(2e-5) == "M2.0"
     assert flare_class(3e-6) == "C3.0"
     assert flare_class(2e-7) == "B2.0"
-    assert flare_class(None) == "Нет данных"
+    assert flare_class(1e-9) == "<A1"\n    assert flare_class(None) == "Нет данных"
