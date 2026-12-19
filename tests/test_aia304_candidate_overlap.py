@@ -65,3 +65,17 @@ def test_detects_merge_and_keeps_nearest_centroid_for_nonoverlap():
     assert result["helioviewer_merge_candidates"][0]["overlapping_native_indices"] == [0, 1]
     assert result["helioviewer_without_overlap"] == [1]
     assert result["nearest_centroid_without_overlap_filter"]["helioviewer_to_native"][1]["candidate_index"] == 1
+
+
+def test_reports_nearby_centroids_even_when_masks_do_not_overlap():
+    result = compare_candidates(
+        [candidate([[1, 1, 2]], x=0.0)],
+        [candidate([[1, 20, 21]], x=0.01)],
+        max_centroid_distance_rsun=0.02,
+    )
+    assert result["overlap_edges"] == 0
+    assert result["nearby_nonoverlap_pairs"] == [{
+        "native_candidate_index": 0,
+        "helioviewer_candidate_index": 0,
+        "centroid_distance_rsun": pytest.approx(0.01),
+    }]
