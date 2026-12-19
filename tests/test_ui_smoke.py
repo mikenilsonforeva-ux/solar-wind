@@ -226,3 +226,20 @@ def test_analytics_page_shows_monthly_observation_statistics(app, tmp_path):
     assert page.monthly_table.item(0, 1).text() == "1"
     assert "2026-12" in page.monthly_status.text()
     page.grab()
+
+
+def test_historical_archive_page_shows_empty_archive_and_validates_range(app, tmp_path):
+    from solar_wind.data.database import Database
+    from solar_wind.ui.historical_archive_page import HistoricalArchivePage
+
+    database = Database(tmp_path / "historical-ui.sqlite3")
+    database.initialize()
+    page = HistoricalArchivePage(database)
+    assert page.table.rowCount() == 0
+    assert page.start_year.value() == 2025
+    assert page.end_year.value() == 2026
+    page.start_year.setValue(2020)
+    page.start_import()
+    assert "от 1 до 24 месяцев" in page.status.text()
+    assert page.start_button.isEnabled()
+    page.grab()
