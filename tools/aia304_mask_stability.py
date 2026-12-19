@@ -50,6 +50,10 @@ def group_mask_candidates(candidates: list[dict], gap_threshold_rsun: float,
         y0 = min(item["center_dy_rsun"] - item["bbox_height_rsun"] / 2 for item in members)
         y1 = max(item["center_dy_rsun"] + item["bbox_height_rsun"] / 2 for item in members)
         groups.append({
+            "candidate_indices": [
+                index for index, candidate in enumerate(candidates)
+                if candidate in members
+            ],
             "component_count": len(members),
             "center_dx_rsun": (x0 + x1) / 2,
             "center_dy_rsun": (y0 + y1) / 2,
@@ -87,6 +91,8 @@ def match_groups(left: list[dict], right: list[dict],
             "native_component_count": left[i]["component_count"],
             "helioviewer_component_count": right[j]["component_count"],
             "component_count_delta": right[j]["component_count"] - left[i]["component_count"],
+            "native_candidate_indices": left[i].get("candidate_indices", []),
+            "helioviewer_candidate_indices": right[j].get("candidate_indices", []),
         })
     distances = sorted(pair["center_distance_rsun"] for pair in pairs)
     return {
