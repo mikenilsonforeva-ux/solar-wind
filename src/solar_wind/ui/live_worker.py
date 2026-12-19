@@ -7,6 +7,7 @@ from PySide6.QtCore import QThread, Signal
 from solar_wind.analysis.geomagnetic import kp_to_g_scale
 from solar_wind.analysis.event_linking import link_flares
 from solar_wind.data.providers.donki import fetch_cme, fetch_flr
+from solar_wind.data.providers.lasco import fetch_lasco_images
 from solar_wind.data.providers.geomagnetic import fetch_geomagnetic
 from solar_wind.data.providers.noaa import fetch_live_snapshot
 from solar_wind.data.providers.solar_regions import (
@@ -53,6 +54,24 @@ class LiveDataWorker(QThread):
                 logger.exception("Не удалось получить каталог CME NASA DONKI")
                 snapshot["cme"] = []
                 snapshot["cme_error"] = str(exc)
+
+            # Quick-look изображения короны загружаются независимо от каталога CME.
+            try:
+                lasco = fetch_lasco_images()
+                snapshot["lasco"] = {
+                    name: {
+                        "image": item.image,
+                        "http_modified_at": item.http_modified_at,
+                        "retrieved_at": item.retrieved_at,
+                        "source_url": item.source_url,
+                    }
+                    for name, item in lasco.items()
+                }
+                snapshot["lasco_error"] = None
+            except Exception as exc:  # noqa: BLE001 - LASCO не должен скрывать остальные данные
+                logger.exception("Не удалось получить оперативные изображения SOHO/LASCO")
+                snapshot["lasco"] = {}
+                snapshot["lasco_error"] = str(exc)
 
             # Связь вспышек GOES с каталогом DONKI; сбой DONKI не скрывает сами вспышки.
             try:
