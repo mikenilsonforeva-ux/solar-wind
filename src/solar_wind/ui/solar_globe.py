@@ -217,14 +217,15 @@ class SolarGlobe(QOpenGLWidget):
                 point_size = 8.0
             visible.append((x, y, z, point_size))
 
-        # Тёмное ядро пятна и небольшой бирюзовый контур-маркер.
-        glPointSize(15.0)
+        # Размер тёмного ядра зависит от площади области в каталоге NOAA.
         glColor4f(0.10, 0.025, 0.008, 0.95)
-        glBegin(GL_POINTS)
         for x, y, z, point_size in visible:
+            glPointSize(point_size)
+            glBegin(GL_POINTS)
             glVertex3f(x, y, z)
-        glEnd()
+            glEnd()
 
+        # Бирюзовая точка — условная подсветка координаты каталога.
         glPointSize(4.0)
         glColor4f(0.25, 0.95, 1.0, 0.95)
         glBegin(GL_POINTS)
