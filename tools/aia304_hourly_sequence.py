@@ -84,7 +84,7 @@ def _fetch_pair(moment: datetime, attempts: int = 3):
                     )
                     image_response.raise_for_status()
                     data = image_response.content
-                    if not data or len(data) > MAX_IMAGE_BYTES or not data.startswith(b'\\xff\\xd8\\xff'):
+                    if not data or len(data) > MAX_IMAGE_BYTES or not data.startswith(b'\xff\xd8\xff'):
                         raise ValueError(f"Invalid JPEG payload for image {image_id} at width {width}")
                     return data
 
