@@ -37,6 +37,8 @@ def test_associates_same_candidate_across_adjacent_frames():
     assert tracks[0]["frame_count"] == 2
     assert tracks[0]["association_status"] == "repeated_image_plane_candidate"
     assert [item["image_id"] for item in tracks[0]["observations"]] == [1, 2]
+    assert tracks[0]["radial_summary_rsun"]["span"] >= 0
+    assert tracks[0]["angular_span_deg"] >= 0
 
 
 def test_does_not_associate_candidates_outside_angular_tolerance():
