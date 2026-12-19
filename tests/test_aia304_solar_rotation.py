@@ -92,3 +92,16 @@ def test_comparison_header_rescales_reference_pixel_and_plate_scale():
     assert float(scaled["CRPIX2"]) == pytest.approx(512.5)
     assert float(scaled["CDELT1"]) == pytest.approx(2.4)
     assert scaled["NAXIS1"] == "1024"
+
+def test_wcs_parser_ignores_non_wcs_metadata_strings():
+    from tools.aia304_solar_rotation import _wcs
+
+    noisy = header("2026-12-17T00:00:00.000")
+    noisy.update({
+        "SIMPLE": "1", "BITPIX": "16", "NAXIS": "2",
+        "ORIGIN": "SDO", "INSTRUME": "AIA_4",
+        "QUALITY": "1073741824", "HISTORY": "instrument metadata",
+    })
+    parsed = _wcs(noisy)
+    assert parsed.pixel_n_dim == 2
+    assert parsed.world_n_dim == 2
