@@ -75,6 +75,30 @@ class Database:
                 ),
             )
 
+    def list_observations(
+        self, *, metric: str | None = None, since: str | None = None,
+        limit: int = 10000,
+    ) -> list[dict]:
+        """Возвращает наблюдения для архива и аналитики в хронологическом порядке."""
+        clauses = []
+        parameters: list[object] = []
+        if metric:
+            clauses.append("metric = ?")
+            parameters.append(metric)
+        if since:
+            clauses.append("observed_at >= ?")
+            parameters.append(since)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        parameters.append(max(1, min(int(limit), 100000)))
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT metric, value, unit, observed_at, received_at, source, kind, quality "
+                "FROM observations" + where +
+                " ORDER BY observed_at ASC LIMIT ?",
+                parameters,
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def save_payload(self, provider: str, received_at: str, endpoint: str, payload: object) -> None:
         with self.connect() as connection:
             connection.execute(
