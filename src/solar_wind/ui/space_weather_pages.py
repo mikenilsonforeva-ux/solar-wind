@@ -96,15 +96,24 @@ class SolarWindPage(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table, 1)
-        self.chart = _Chart("Солнечный ветер и IMF", "Измеренное значение")
+        selector = QHBoxLayout()
+        selector.addWidget(QLabel("График показателя:"))
+        self.chart_metric = QComboBox()
+        for key in ("wind_speed", "density", "temperature", "bt", "bz"):
+            self.chart_metric.addItem(METRICS[key][0], key)
+        self.chart_metric.currentIndexChanged.connect(self._update_chart)
+        selector.addWidget(self.chart_metric)
+        selector.addStretch()
+        layout.addLayout(selector)
+        self.chart = _Chart("История измерений", "Значение")
         layout.addWidget(self.chart, 2)
-        self._metrics = {}
+        self._history = {}
 
     def update_snapshot(self, snapshot: dict) -> None:
         metrics = snapshot.get("metrics", {})
         keys = ("wind_speed", "density", "temperature", "bt", "bz")
         self.table.setRowCount(len(keys))
-        chart_series = []
+        self._history = snapshot.get("wind_history", {})
         for row, key in enumerate(keys):
             metric = metrics.get(key, {})
             value = metric.get("value")
@@ -113,15 +122,18 @@ class SolarWindPage(QWidget):
                      unit, metric.get("observed_at") or "—")
             for col, text in enumerate(cells):
                 self.table.setItem(row, col, QTableWidgetItem(str(text)))
-            history = snapshot.get("wind_history", {}).get(key, [])
-            if history:
-                chart_series.append((label, [p["value"] for p in history if p.get("value") is not None]))
-        self.chart.set_series(chart_series)
+        self._update_chart()
         errors = snapshot.get("errors", {})
         self.status.setText(
             "NOAA SWPC · актуальные измерения получены" if not errors
             else "Частичные данные NOAA · " + "; ".join(errors.values())[:260]
         )
+
+    def _update_chart(self, *_args) -> None:
+        key = self.chart_metric.currentData()
+        points = self._history.get(key, [])
+        values = [point["value"] for point in points if point.get("value") is not None]
+        self.chart.set_series([(METRICS[key][0], values)] if values else [])
 
 
 class GeomagneticPage(QWidget):
