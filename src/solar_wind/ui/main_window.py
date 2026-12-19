@@ -1,27 +1,69 @@
 """Главное окно русскоязычной солнечной обсерватории."""
 
-from PySide6.QtCore import Qt
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
-    QLabel,
-    QMainWindow,
-    QTabWidget,
-    QVBoxLayout,
-    QWidget,
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow, QPushButton,
+    QTabWidget, QVBoxLayout, QWidget,
 )
+
+from solar_wind.data.providers.noaa import flare_class
+from solar_wind.ui.live_worker import LiveDataWorker
+
+
+class MetricCard(QFrame):
+    def __init__(self, title: str, unit: str = "") -> None:
+        super().__init__()
+        self.setObjectName("metricCard")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 15, 18, 15)
+        self.title = QLabel(title)
+        self.title.setObjectName("cardTitle")
+        self.value = QLabel("—")
+        self.value.setObjectName("cardValue")
+        self.unit = QLabel(unit)
+        self.unit.setObjectName("cardUnit")
+        self.meta = QLabel("Ожидание данных NOAA")
+        self.meta.setObjectName("cardMeta")
+        self.meta.setWordWrap(True)
+        layout.addWidget(self.title)
+        row = QHBoxLayout()
+        row.addWidget(self.value)
+        row.addWidget(self.unit)
+        row.addStretch()
+        layout.addLayout(row)
+        layout.addWidget(self.meta)
+
+    def set_metric(self, metric: dict, *, precision: int = 1) -> None:
+        value = metric.get("value")
+        if value is None:
+            self.value.setText("—")
+            self.meta.setText("Нет актуальных данных")
+            return
+        self.value.setText(f"{value:.{precision}f}")
+        timestamp = metric.get("observed_at") or "время не указано"
+        source = metric.get("source") or "NOAA SWPC"
+        self.meta.setText(f"{source} · измерение: {timestamp} UTC")
 
 
 class MainWindow(QMainWindow):
+    REFRESH_INTERVAL_MS = 60_000
+
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Solar Wind — солнечная обсерватория")
-        self.resize(1180, 760)
-        self.setMinimumSize(900, 600)
+        self.resize(1240, 820)
+        self.setMinimumSize(940, 640)
+        self.worker: LiveDataWorker | None = None
 
         tabs = QTabWidget()
         tabs.addTab(self._overview_page(), "Обзор")
-        tabs.addTab(self._placeholder_page("Активные области, солнечные пятна и вспышки"),
+        tabs.addTab(self._placeholder_page("Активные области, солнечные пятна и каталог вспышек GOES"),
                     "Активность")
-        tabs.addTab(self._placeholder_page("Скорость, плотность и магнитное поле солнечного ветра"),
+        tabs.addTab(self._placeholder_page("Скорость, плотность, температура и магнитное поле солнечного ветра"),
                     "Солнечный ветер")
         tabs.addTab(self._placeholder_page("Kp, Ap, Dst и шкала геомагнитных бурь NOAA"),
                     "Геомагнетизм")
@@ -30,26 +72,126 @@ class MainWindow(QMainWindow):
         tabs.addTab(self._placeholder_page("Графики, сравнение циклов и экспорт результатов"),
                     "Аналитика")
         self.setCentralWidget(tabs)
-        self.statusBar().showMessage("Готово · Источники данных подключаются на следующих этапах")
+        self.statusBar().showMessage("Подключение к NOAA SWPC…")
+
+        self.refresh_timer = QTimer(self)
+        self.refresh_timer.setInterval(self.REFRESH_INTERVAL_MS)
+        self.refresh_timer.timeout.connect(self.refresh_data)
+        self.refresh_timer.start()
+        QTimer.singleShot(250, self.refresh_data)
 
     def _overview_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
-        title = QLabel("Солнечная обсерватория")
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 26px; font-weight: 600; padding: 24px;")
-        subtitle = QLabel(
-            "Единая панель наблюдений Солнца и космической погоды.\n"
-            "На следующем этапе здесь появятся оперативные данные NOAA и GOES."
+        header = QHBoxLayout()
+        title = QLabel("Космическая погода · оперативная сводка")
+        title.setObjectName("pageTitle")
+        header.addWidget(title)
+        header.addStretch()
+        self.refresh_button = QPushButton("Обновить сейчас")
+        self.refresh_button.clicked.connect(self.refresh_data)
+        header.addWidget(self.refresh_button)
+        layout.addLayout(header)
+
+        self.connection_label = QLabel("NOAA SWPC · проверка соединения…")
+        self.connection_label.setObjectName("connection")
+        layout.addWidget(self.connection_label)
+
+        grid = QGridLayout()
+        grid.setSpacing(12)
+        self.cards = {
+            "wind_speed": MetricCard("СКОРОСТЬ СОЛНЕЧНОГО ВЕТРА", "км/с"),
+            "density": MetricCard("ПЛОТНОСТЬ ПРОТОНОВ", "см⁻³"),
+            "temperature": MetricCard("ТЕМПЕРАТУРА ПРОТОНОВ", "K"),
+            "bt": MetricCard("МАГНИТНОЕ ПОЛЕ Bt", "нТл"),
+            "bz": MetricCard("КОМПОНЕНТА Bz (GSM)", "нТл"),
+            "kp": MetricCard("ПЛАНЕТАРНЫЙ ИНДЕКС Kp", ""),
+            "xray": MetricCard("РЕНТГЕНОВСКИЙ ПОТОК GOES", "Вт/м²"),
+        }
+        positions = [
+            ("wind_speed", 0, 0), ("density", 0, 1), ("temperature", 0, 2),
+            ("bt", 1, 0), ("bz", 1, 1), ("kp", 1, 2), ("xray", 2, 0),
+        ]
+        for key, row, column in positions:
+            grid.addWidget(self.cards[key], row, column)
+        layout.addLayout(grid)
+
+        self.flare_label = QLabel("Класс текущего рентгеновского потока: —")
+        self.flare_label.setObjectName("flareLabel")
+        layout.addWidget(self.flare_label)
+        self.updated_label = QLabel("Время получения: —")
+        self.updated_label.setObjectName("muted")
+        layout.addWidget(self.updated_label)
+        note = QLabel(
+            "Данные NOAA SWPC и GOES. Значения являются оперативными измерениями; "
+            "поток GOES и его буквенный класс не заменяют официальный каталог вспышек."
         )
-        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet("font-size: 15px; color: palette(mid); padding: 12px;")
+        note.setWordWrap(True)
+        note.setObjectName("muted")
+        layout.addWidget(note)
         layout.addStretch()
-        layout.addWidget(title)
-        layout.addWidget(subtitle)
-        layout.addStretch()
+        self.setStyleSheet(self.styleSheet() + """
+            QLabel#pageTitle { font-size: 21px; font-weight: 650; padding: 8px 0; }
+            QLabel#connection { color: palette(highlight); padding: 4px 0 10px 0; }
+            QFrame#metricCard { background: palette(alternate-base); border: 1px solid palette(mid);
+                                border-radius: 10px; }
+            QLabel#cardTitle { color: palette(mid); font-size: 10px; font-weight: 700; }
+            QLabel#cardValue { font-size: 27px; font-weight: 650; }
+            QLabel#cardUnit { color: palette(mid); padding-bottom: 4px; }
+            QLabel#cardMeta, QLabel#muted { color: palette(mid); font-size: 10px; }
+            QLabel#flareLabel { font-size: 15px; font-weight: 600; padding: 10px 0; }
+            QPushButton { padding: 8px 14px; }
+        """)
         return page
+
+    def refresh_data(self) -> None:
+        if self.worker is not None and self.worker.isRunning():
+            return
+        self.refresh_button.setEnabled(False)
+        self.connection_label.setText("NOAA SWPC · получение оперативных данных…")
+        self.worker = LiveDataWorker(self)
+        self.worker.completed.connect(self._show_snapshot)
+        self.worker.failed.connect(self._show_error)
+        self.worker.finished.connect(self._worker_finished)
+        self.worker.start()
+
+    def _worker_finished(self) -> None:
+        if self.worker is not None:
+            self.worker.deleteLater()
+        self.worker = None
+        self.refresh_button.setEnabled(True)
+
+    def _show_snapshot(self, snapshot: dict) -> None:
+        metrics = snapshot.get("metrics", {})
+        for key, card in self.cards.items():
+            metric = metrics.get(key, {})
+            precision = 3 if key == "kp" else 2 if key == "xray" else 1
+            card.set_metric(metric, precision=precision)
+
+        errors = snapshot.get("errors", {})
+        success_count = len(metrics) - sum(
+            1 for key in ("wind_speed", "density", "temperature", "bt", "bz", "kp", "xray")
+            if metrics.get(key, {}).get("value") is None
+        )
+        if errors:
+            self.connection_label.setText(
+                f"NOAA SWPC · частичные данные ({success_count}/7 показателей); "
+                f"ошибок источников: {len(errors)}"
+            )
+            self.statusBar().showMessage("Не все продукты NOAA доступны. Сохранены успешные ответы.")
+        else:
+            self.connection_label.setText("NOAA SWPC · оперативные данные получены")
+            self.statusBar().showMessage("Обновление данных завершено")
+        xray = metrics.get("xray", {}).get("value")
+        self.flare_label.setText(f"Класс текущего рентгеновского потока: {flare_class(xray)}")
+        fetched = snapshot.get("fetched_at")
+        self.updated_label.setText(f"Время получения ответа: {fetched or 'неизвестно'}")
+        if errors:
+            self.statusBar().showMessage("Ошибки: " + "; ".join(errors.values())[:300])
+
+    def _show_error(self, message: str) -> None:
+        self.connection_label.setText("NOAA SWPC · ошибка получения данных")
+        self.statusBar().showMessage(message[:300])
 
     @staticmethod
     def _placeholder_page(description: str) -> QWidget:
@@ -60,3 +202,9 @@ class MainWindow(QMainWindow):
         label.setWordWrap(True)
         layout.addWidget(label)
         return page
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        self.refresh_timer.stop()
+        if self.worker is not None and self.worker.isRunning():
+            self.worker.wait(15_000)
+        super().closeEvent(event)
