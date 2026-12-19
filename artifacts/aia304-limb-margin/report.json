@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-19T10:19:14.936284+00:00",
+  "created_at": "2026-12-19T10:21:55.671162+00:00",
   "frames_requested": 5,
   "frames_succeeded": 5,
   "duplicate_image_ids": [],
@@ -1789,6 +1789,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 18:00:05",
         "max_contrast_score": 0.07692,
+        "radial_summary_rsun": {
+          "min": 1.06315,
+          "max": 1.06796,
+          "span": 0.00481
+        },
+        "angular_span_deg": 1.924,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -1848,6 +1854,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 12:00:17",
         "max_contrast_score": 0.16742,
+        "radial_summary_rsun": {
+          "min": 1.0632,
+          "max": 1.07129,
+          "span": 0.00809
+        },
+        "angular_span_deg": 0.216,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -1907,6 +1919,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 12:00:17",
         "max_contrast_score": 0.04977,
+        "radial_summary_rsun": {
+          "min": 1.059,
+          "max": 1.06693,
+          "span": 0.00793
+        },
+        "angular_span_deg": 3.555,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -1998,6 +2016,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-19 00:00:05",
         "max_contrast_score": 0.05882,
+        "radial_summary_rsun": {
+          "min": 1.05562,
+          "max": 1.06489,
+          "span": 0.00927
+        },
+        "angular_span_deg": 2.552,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2025,6 +2049,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-17 23:59:53",
         "max_contrast_score": 0.01357,
+        "radial_summary_rsun": {
+          "min": 1.0625,
+          "max": 1.0625,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       },
       {
@@ -2068,6 +2098,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 06:00:05",
         "max_contrast_score": 0.01357,
+        "radial_summary_rsun": {
+          "min": 1.06234,
+          "max": 1.06528,
+          "span": 0.00294
+        },
+        "angular_span_deg": 0.16,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2111,6 +2147,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 06:00:05",
         "max_contrast_score": 0.01357,
+        "radial_summary_rsun": {
+          "min": 1.06327,
+          "max": 1.06419,
+          "span": 0.00092
+        },
+        "angular_span_deg": 0.129,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2186,6 +2228,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 18:00:05",
         "max_contrast_score": 0.02262,
+        "radial_summary_rsun": {
+          "min": 1.06298,
+          "max": 1.06442,
+          "span": 0.00144
+        },
+        "angular_span_deg": 0.601,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2229,6 +2277,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 06:00:05",
         "max_contrast_score": 0.02262,
+        "radial_summary_rsun": {
+          "min": 1.06327,
+          "max": 1.06347,
+          "span": 0.0002
+        },
+        "angular_span_deg": 0.133,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2288,6 +2342,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 12:00:17",
         "max_contrast_score": 0.08597,
+        "radial_summary_rsun": {
+          "min": 1.06582,
+          "max": 1.06984,
+          "span": 0.00402
+        },
+        "angular_span_deg": 2.065,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2347,6 +2407,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 12:00:17",
         "max_contrast_score": 0.13122,
+        "radial_summary_rsun": {
+          "min": 1.06238,
+          "max": 1.06565,
+          "span": 0.00327
+        },
+        "angular_span_deg": 4.777,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2374,6 +2440,12 @@
         "first_observed_at": "2026-12-18 06:00:05",
         "last_observed_at": "2026-12-18 06:00:05",
         "max_contrast_score": 0.01357,
+        "radial_summary_rsun": {
+          "min": 1.08158,
+          "max": 1.08158,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       },
       {
@@ -2401,6 +2473,12 @@
         "first_observed_at": "2026-12-18 06:00:05",
         "last_observed_at": "2026-12-18 06:00:05",
         "max_contrast_score": 0.14027,
+        "radial_summary_rsun": {
+          "min": 1.06421,
+          "max": 1.06421,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       },
       {
@@ -2460,6 +2538,12 @@
         "first_observed_at": "2026-12-18 06:00:05",
         "last_observed_at": "2026-12-18 18:00:05",
         "max_contrast_score": 0.04072,
+        "radial_summary_rsun": {
+          "min": 1.05806,
+          "max": 1.05957,
+          "span": 0.00151
+        },
+        "angular_span_deg": 3.248,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2519,6 +2603,12 @@
         "first_observed_at": "2026-12-18 12:00:17",
         "last_observed_at": "2026-12-19 00:00:05",
         "max_contrast_score": 0.02262,
+        "radial_summary_rsun": {
+          "min": 1.05897,
+          "max": 1.06234,
+          "span": 0.00337
+        },
+        "angular_span_deg": 1.613,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2546,6 +2636,12 @@
         "first_observed_at": "2026-12-18 12:00:17",
         "last_observed_at": "2026-12-18 12:00:17",
         "max_contrast_score": 0.05882,
+        "radial_summary_rsun": {
+          "min": 1.06495,
+          "max": 1.06495,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       },
       {
@@ -2573,6 +2669,12 @@
         "first_observed_at": "2026-12-18 12:00:17",
         "last_observed_at": "2026-12-18 12:00:17",
         "max_contrast_score": 0.03167,
+        "radial_summary_rsun": {
+          "min": 1.07007,
+          "max": 1.07007,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       },
       {
@@ -2632,6 +2734,12 @@
         "first_observed_at": "2026-12-18 12:00:17",
         "last_observed_at": "2026-12-19 00:00:05",
         "max_contrast_score": 0.13122,
+        "radial_summary_rsun": {
+          "min": 1.08343,
+          "max": 1.1081,
+          "span": 0.02467
+        },
+        "angular_span_deg": 2.756,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2691,6 +2799,12 @@
         "first_observed_at": "2026-12-18 12:00:17",
         "last_observed_at": "2026-12-19 00:00:05",
         "max_contrast_score": 0.0543,
+        "radial_summary_rsun": {
+          "min": 1.06458,
+          "max": 1.06817,
+          "span": 0.00359
+        },
+        "angular_span_deg": 2.795,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2734,6 +2848,12 @@
         "first_observed_at": "2026-12-18 18:00:05",
         "last_observed_at": "2026-12-19 00:00:05",
         "max_contrast_score": 0.07692,
+        "radial_summary_rsun": {
+          "min": 1.06021,
+          "max": 1.06024,
+          "span": 3e-05
+        },
+        "angular_span_deg": 1.463,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2761,6 +2881,12 @@
         "first_observed_at": "2026-12-19 00:00:05",
         "last_observed_at": "2026-12-19 00:00:05",
         "max_contrast_score": 0.00452,
+        "radial_summary_rsun": {
+          "min": 1.06099,
+          "max": 1.06099,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       }
     ],
@@ -2806,6 +2932,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-18 06:00:05",
         "max_contrast_score": 0.12654,
+        "radial_summary_rsun": {
+          "min": 0.47296,
+          "max": 0.48288,
+          "span": 0.00992
+        },
+        "angular_span_deg": 0.911,
         "association_status": "repeated_image_plane_candidate"
       },
       {
@@ -2833,6 +2965,12 @@
         "first_observed_at": "2026-12-17 23:59:53",
         "last_observed_at": "2026-12-17 23:59:53",
         "max_contrast_score": 0.02002,
+        "radial_summary_rsun": {
+          "min": 0.48961,
+          "max": 0.48961,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       },
       {
@@ -2860,6 +2998,12 @@
         "first_observed_at": "2026-12-18 12:00:17",
         "last_observed_at": "2026-12-18 12:00:17",
         "max_contrast_score": 0.06263,
+        "radial_summary_rsun": {
+          "min": 0.58006,
+          "max": 0.58006,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       },
       {
@@ -2887,6 +3031,12 @@
         "first_observed_at": "2026-12-18 12:00:17",
         "last_observed_at": "2026-12-18 12:00:17",
         "max_contrast_score": 0.14784,
+        "radial_summary_rsun": {
+          "min": 0.58562,
+          "max": 0.58562,
+          "span": 0.0
+        },
+        "angular_span_deg": 0.0,
         "association_status": "single_frame_candidate"
       },
       {
@@ -2930,6 +3080,12 @@
         "first_observed_at": "2026-12-18 18:00:05",
         "last_observed_at": "2026-12-19 00:00:05",
         "max_contrast_score": 0.29697,
+        "radial_summary_rsun": {
+          "min": 0.35991,
+          "max": 0.3645,
+          "span": 0.00459
+        },
+        "angular_span_deg": 2.506,
         "association_status": "repeated_image_plane_candidate"
       }
     ],
