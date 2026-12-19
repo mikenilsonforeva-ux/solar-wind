@@ -27,3 +27,40 @@ def test_parse_cme_uses_most_accurate_analysis_and_enlil_arrival():
 
 def test_parse_cme_rejects_non_list():
     assert parse_cme({"error": "rate limit"}) == []
+
+
+def test_donki_cache_returns_last_successful_value_after_refresh_failure(monkeypatch):
+    import solar_wind.data.providers.donki as donki
+
+    now = [100.0]
+    monkeypatch.setattr(donki, "_clock", lambda: now[0])
+    donki._cache.clear()
+    donki._cache_errors.clear()
+
+    assert donki._cached("test:7", 5.0, lambda: [{"id": "known-good"}]) == [
+        {"id": "known-good"}
+    ]
+    now[0] = 110.0
+
+    def unavailable():
+        raise RuntimeError("service unavailable")
+
+    assert donki._cached("test:7", 5.0, unavailable) == [{"id": "known-good"}]
+    status = donki.cache_status("test:7")
+    assert status["stale"] is True
+    assert status["age_seconds"] == 10.0
+    assert status["error"] == "RuntimeError: service unavailable"
+
+
+def test_donki_cache_still_raises_when_no_successful_value_exists(monkeypatch):
+    import pytest
+    import solar_wind.data.providers.donki as donki
+
+    donki._cache.clear()
+    donki._cache_errors.clear()
+
+    def unavailable():
+        raise RuntimeError("service unavailable")
+
+    with pytest.raises(RuntimeError, match="service unavailable"):
+        donki._cached("empty:7", 5.0, unavailable)
