@@ -1,8 +1,4 @@
-"""Адаптер оперативных продуктов NOAA SWPC.
-
-Используются новые RTSW JSON-ленты с метаданными active/source, а не
-устаревшие продукты solar-wind/*, выведенные из эксплуатации в 2026 году.
-"""
+"""Адаптер оперативных продуктов NOAA SWPC."""
 
 from __future__ import annotations
 
@@ -19,6 +15,7 @@ ENDPOINTS = {
     "wind": "/json/rtsw/rtsw_wind_1m.json",
     "kp": "/products/noaa-planetary-k-index.json",
     "xray": "/json/goes/primary/xrays-1-day.json",
+    "flares": "/json/goes/primary/xray-flares-7-day.json",
 }
 
 
@@ -38,6 +35,7 @@ class LiveSnapshot:
     errors: dict[str, str]
     kp_history: list[dict[str, Any]]
     xray_history: list[dict[str, Any]]
+    flare_events: list[dict[str, Any]]
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -46,6 +44,7 @@ class LiveSnapshot:
             "errors": self.errors,
             "kp_history": self.kp_history,
             "xray_history": self.xray_history,
+            "flare_events": self.flare_events,
         }
 
 
@@ -59,9 +58,7 @@ def _number(value: Any) -> float | None:
 
 def _timestamp(row: dict[str, Any]) -> str | None:
     value = row.get("time_tag") or row.get("time_tag_utc") or row.get("timestamp")
-    if not isinstance(value, str) or not value:
-        return None
-    return value
+    return value if isinstance(value, str) and value else None
 
 
 def _latest(rows: Any, *, active_first: bool = True) -> dict[str, Any] | None:
@@ -71,7 +68,7 @@ def _latest(rows: Any, *, active_first: bool = True) -> dict[str, Any] | None:
     if not valid:
         return None
     active = [row for row in valid if row.get("active") is True]
-    candidates = active or valid if active_first else valid
+    candidates = (active or valid) if active_first else valid
     return max(candidates, key=lambda row: _timestamp(row) or "")
 
 
@@ -86,7 +83,7 @@ def _metric(row: dict[str, Any] | None, fields: tuple[str, ...], unit: str,
 
 
 def flare_class(flux: float | None) -> str:
-    """Оценка класса по пиковому диапазону GOES 0.1–0.8 нм."""
+    """Оценка класса по потоку GOES 0.1–0.8 нм."""
     if flux is None or flux <= 0:
         return "Нет данных"
     if flux < 1e-8:
@@ -102,6 +99,33 @@ def flare_class(flux: float | None) -> str:
     else:
         letter, threshold = "A", 1e-8
     return f"{letter}{flux / threshold:.1f}"
+
+
+def parse_flare_events(rows: Any) -> list[dict[str, Any]]:
+    """Нормализует официальный семидневный каталог вспышек GOES."""
+    if not isinstance(rows, list):
+        return []
+    events = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        begin = row.get("begin_time")
+        peak = row.get("max_time")
+        end = row.get("end_time")
+        peak_flux = _number(row.get("max_xrlong"))
+        if not all(isinstance(value, str) and value for value in (begin, peak, end)):
+            continue
+        events.append({
+            "begin_time": begin,
+            "begin_class": str(row.get("begin_class") or "—"),
+            "max_time": peak,
+            "max_class": str(row.get("max_class") or "—"),
+            "max_xrlong": peak_flux,
+            "end_time": end,
+            "end_class": str(row.get("end_class") or "—"),
+            "satellite": str(row.get("satellite") or "—"),
+        })
+    return sorted(events, key=lambda event: event["max_time"], reverse=True)
 
 
 def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None = None,
@@ -146,17 +170,17 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
                 value = _number(row.get("flux"))
                 if value is not None and value > 0:
                     clean_xray.append({"time_tag": _timestamp(row), "flux": value})
-    return LiveSnapshot(stamp, metrics, errors or {}, clean_kp, clean_xray)
+    return LiveSnapshot(
+        stamp, metrics, errors or {}, clean_kp, clean_xray,
+        parse_flare_events(payloads.get("flares", [])),
+    )
 
 
 def fetch_live_snapshot(timeout: float = 12.0) -> LiveSnapshot:
-    """Получает четыре независимых оперативных продукта NOAA.
-
-    Ошибка одного продукта не отменяет успешно полученные остальные.
-    """
+    """Получает пять независимых продуктов NOAA; сбой одного не отменяет остальные."""
     payloads: dict[str, Any] = {}
     errors: dict[str, str] = {}
-    with httpx.Client(timeout=timeout, headers={"User-Agent": "SolarWind/0.2"}) as client:
+    with httpx.Client(timeout=timeout, headers={"User-Agent": "SolarWind/0.3"}) as client:
         for name, path in ENDPOINTS.items():
             try:
                 response = client.get(BASE + path)
