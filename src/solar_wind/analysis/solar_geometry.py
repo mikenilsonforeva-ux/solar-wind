@@ -98,3 +98,40 @@ def solar_disk_geometry_from_header(
         radius=radius,
         source=f"{center_source}; {radius_source}",
     )
+
+
+def solar_disk_geometry_from_helioviewer(
+    metadata: Mapping[str, object],
+) -> SolarDiskGeometry:
+    """Convert Helioviewer getClosestImage metadata to detector coordinates.
+
+    Helioviewer reports refPixelX/refPixelY in FITS-style one-based
+    coordinates and rsun directly in source-image pixels. This adapter does
+    not mix metadata from a different image or infer missing values.
+    """
+    ref_x = _number(metadata, "refPixelX")
+    ref_y = _number(metadata, "refPixelY")
+    radius = _number(metadata, "rsun")
+    width = _number(metadata, "width")
+    height = _number(metadata, "height")
+    if any(value is None for value in (ref_x, ref_y, radius, width, height)):
+        raise ValueError(
+            "Метаданные Helioviewer должны содержать refPixelX, refPixelY, "
+            "rsun, width и height."
+        )
+
+    center_x = ref_x - 1.0
+    center_y = ref_y - 1.0
+    if (
+        radius <= 0 or width <= 0 or height <= 0
+        or not (0 <= center_x < width and 0 <= center_y < height)
+    ):
+        raise ValueError("Метаданные Helioviewer содержат некорректную геометрию.")
+
+    return SolarDiskGeometry(
+        center_x=center_x,
+        center_y=center_y,
+        radius=radius,
+        source="Helioviewer getClosestImage: refPixelX/Y, rsun",
+    )
+
