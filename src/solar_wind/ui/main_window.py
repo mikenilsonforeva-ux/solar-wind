@@ -32,6 +32,7 @@ from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.cme_page import CmePage
 from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
+from solar_wind.ui.solar_region_history_page import SolarRegionHistoryPage
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,8 @@ class MainWindow(QMainWindow):
         tabs.addTab(self.solar_indices_page, "Солнечные индексы")
         self.historical_archive_page = HistoricalArchivePage(self.database)
         tabs.addTab(self.historical_archive_page, "Исторический архив")
+        self.solar_region_history_page = SolarRegionHistoryPage(self.database)
+        tabs.addTab(self.solar_region_history_page, "История активных областей")
         self.aurora_page = AuroraPage()
         tabs.addTab(self.aurora_page, "Полярные сияния")
         self.cme_page = CmePage()
@@ -604,6 +607,17 @@ class MainWindow(QMainWindow):
             persist_snapshot(self.database, snapshot)
         except Exception:  # noqa: BLE001 - ошибка архива не должна ломать интерфейс
             logger.exception("Не удалось сохранить дополнительные ряды снимка")
+        try:
+            regions = snapshot.get("active_regions", [])
+            if regions:
+                self.database.save_solar_region_history(
+                    regions, retrieved_at=snapshot.get("fetched_at") or
+                    datetime.now(timezone.utc).isoformat(),
+                )
+                if hasattr(self, "solar_region_history_page"):
+                    self.solar_region_history_page.refresh()
+        except Exception:  # noqa: BLE001 - история регионов не должна ломать обновление
+            logger.exception("Не удалось сохранить историю NOAA SRS")
         cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
         wind_history = {
             key: self.database.list_observations(metric=key, since=cutoff, limit=1440)
