@@ -127,8 +127,8 @@ def test_rejects_components_touching_image_crop_edge():
 
     result = detect_aia304_candidates(
         bytes(pixels), width, height,
-        center_x=32, center_y=32, radius=18,
+        center_x=18, center_y=32, radius=18,
         min_component_pixels=4,
     )
 
-    assert all(candidate.x > 0 for candidate in result.prominences)
+    assert result.prominences == ()
