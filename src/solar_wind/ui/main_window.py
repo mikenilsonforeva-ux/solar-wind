@@ -21,6 +21,7 @@ from solar_wind.config import app_data_dir
 from solar_wind.models.observation import DataKind, Observation
 from solar_wind.data.persistence import persist_snapshot
 from solar_wind.analysis.geomagnetic import kp_to_g_scale
+from solar_wind.analysis.event_timeline import build_event_timeline
 from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
 from solar_wind.ui.geomagnetic_page import GeomagneticPage
 from solar_wind.ui.solar_wind_page import SolarWindPage
@@ -330,6 +331,7 @@ class MainWindow(QMainWindow):
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
         self.cme_page.set_events([], "CME ещё не сохранены в локальном архиве")
+        self.cme_page.set_event_timeline([], "локальная история связей пока не сохраняется")
         self.analytics_page.update_assessment(snapshot)
         self.analytics_page.update_forecast(snapshot)
         for key, card in self.cards.items():
@@ -564,6 +566,10 @@ class MainWindow(QMainWindow):
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
         self.cme_page.set_events(snapshot.get("cme", []), snapshot.get("cme_error"))
+        self.cme_page.set_event_timeline(
+            build_event_timeline(snapshot.get("flare_events", []), snapshot.get("cme", [])),
+            snapshot.get("cme_error"),
+        )
         self.cme_page.set_lasco_images(snapshot.get("lasco", {}), snapshot.get("lasco_error"))
         self.history_page.refresh()
         self.analytics_page.refresh()
