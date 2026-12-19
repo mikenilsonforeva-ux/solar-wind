@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from solar_wind.analysis.aia_features import detect_aia304_candidates
 from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
+from solar_wind.data.image_archive import load_latest_image, save_image
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
 from solar_wind.ui.solar_globe import SolarGlobe
 
@@ -243,8 +244,10 @@ class SolarPage(QWidget):
 
         label = self.channel_box.currentText()
         channel = CHANNELS[label]
+        has_cached_image = self._show_cached_image(channel)
         self.refresh_button.setEnabled(False)
-        self.image_label.setText("Загрузка снимка SDO / Helioviewer…")
+        if not has_cached_image:
+            self.image_label.setText("Загрузка снимка SDO / Helioviewer…")
 
         self.image_worker = SolarImageWorker(channel, self)
         self.image_worker.completed.connect(self._show_image)
@@ -260,6 +263,10 @@ class SolarPage(QWidget):
             self._image_failed("Не удалось декодировать JPEG-изображение.")
             return
 
+        try:
+            save_image(channel, data, modified)
+        except (OSError, ValueError) as exc:
+            self.image_info.setText(f"Снимок получен, но не сохранён в архив: {exc}")
         self.current_pixmap = pixmap
         self.current_image_size = (pixmap.width(), pixmap.height())
         self.current_candidates = ()
@@ -290,6 +297,37 @@ class SolarPage(QWidget):
                 "Экспериментальный анализ структур включён только для AIA 304 Å."
             )
         self._fit_image()
+
+    def _show_cached_image(self, channel: str) -> bool:
+        """Мгновенно показывает последний локальный кадр до сетевого обновления."""
+        try:
+            cached = load_latest_image(channel)
+        except (OSError, ValueError):
+            cached = None
+        if cached is None:
+            self.current_pixmap = QPixmap()
+            self.current_candidates = ()
+            self.current_image_size = (0, 0)
+            return False
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(cached["data"], "JPG"):
+            return False
+        self.current_pixmap = pixmap
+        self.current_image_size = (pixmap.width(), pixmap.height())
+        self.current_candidates = ()
+        saved_at = cached.get("saved_at") or "время сохранения неизвестно"
+        stamp = cached.get("modified") or "время наблюдения не предоставлено"
+        self.image_info.setText(
+            f"Локальный архив · AIA {channel} · Last-Modified: {stamp} · "
+            f"сохранено: {saved_at} UTC · ожидается обновление"
+        )
+        self.feature_summary.setText(
+            "Показан последний сохранённый кадр. После загрузки нового снимка "
+            "он автоматически заменит архивный; анализ для архивного кадра "
+            "не пересчитывается."
+        )
+        self._fit_image()
+        return True
 
     def _fit_image(self) -> None:
         if self.current_pixmap.isNull():
@@ -326,6 +364,15 @@ class SolarPage(QWidget):
         self._fit_image()
 
     def _image_failed(self, message: str) -> None:
+        if not self.current_pixmap.isNull():
+            self.image_info.setText(
+                f"Не удалось обновить снимок: {message[:300]} · "
+                "показан последний кадр из локального архива."
+            )
+            self.feature_summary.setText(
+                "Сетевое обновление не удалось. Архивный снимок оставлен на экране."
+            )
+            return
         self.image_label.setText("Снимок недоступен")
         self.image_info.setText(f"Ошибка загрузки снимка: {message[:400]}")
         self.feature_summary.setText("Анализ недоступен: снимок или метаданные не получены.")
