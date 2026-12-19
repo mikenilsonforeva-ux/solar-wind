@@ -20,7 +20,7 @@ class FakeResponse:
 
 
 class FakeClient:
-    def __init__(self, image=b"GIF89a-frame", timestamps="continuum: 20261219_120000 magnetogram: 20261219_121038 dopplergram: 20261219_121038"):
+    def __init__(self, image=b"GIF89a-frame", timestamps="continuum:\\t20261219_120000\\nmagnetogram:\\t20261219_121038\\ndopplergram:\\t20261219_121038"):
         self.calls = []
         self.image = image
         self.timestamps = timestamps
