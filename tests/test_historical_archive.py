@@ -121,3 +121,30 @@ def test_historical_archive_persists_silso_sunspot_metadata(tmp_path):
     assert rows[0]["count"] == 184
     assert rows[0]["metadata"]["standard_deviation"] == 12.3
     assert rows[0]["metadata"]["provisional"] is True
+
+
+
+def test_historical_archive_persists_smoothed_silso_series_separately(tmp_path):
+    db = Database(tmp_path / "silso-smoothed.sqlite3")
+    db.initialize()
+    archive = HistoricalIndexArchive(
+        db,
+        fetcher=lambda *_: {"month": "2024-06", "errors": {}},
+        sunspot_fetcher=lambda *_: {"month": "2024-06", "summary": None, "error": None},
+        smoothed_sunspot_fetcher=lambda *_: {
+            "month": "2024-06",
+            "retrieved_at": "2026-12-19T20:00:00+00:00",
+            "summary": {
+                "count": 30, "minimum": 82.1, "average": 82.1,
+                "maximum": 82.1, "standard_deviation": 7.4,
+                "provisional": False, "data_marker": "definitive",
+            },
+            "error": None,
+        },
+    )
+    outcomes = archive.import_month(2024, 6)
+    assert outcomes["smoothed_sunspots"]["status"] == "imported"
+    rows = db.list_historical_months("Sunspot Number (13-month smoothed)")
+    assert len(rows) == 1
+    assert rows[0]["average"] == 82.1
+    assert rows[0]["metadata"]["standard_deviation"] == 7.4
