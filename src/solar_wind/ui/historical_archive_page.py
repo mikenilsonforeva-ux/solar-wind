@@ -17,6 +17,7 @@ _INDEX_INFO = {
     "F10.7": "GFZ Potsdam Fobs",
     "Ap": "GFZ Potsdam Ap",
     "SYM-H": "WDC Kyoto SYM-H",
+    "Sunspot Number": "WDC-SILSO SN V2.0",
 }
 _STATUS_TEXT = {"imported": "Импортирован", "empty": "Нет данных", "error": "Ошибка"}
 
@@ -67,7 +68,7 @@ class HistoricalArchivePage(QWidget):
         self.worker: _ImportWorker | None = None
 
         layout = QVBoxLayout(self)
-        title = QLabel("Исторический архив F10.7, Ap и SYM-H")
+        title = QLabel("Исторический архив солнечных и геомагнитных индексов")
         title.setObjectName("pageTitle")
         layout.addWidget(title)
         note = QLabel(
@@ -141,7 +142,7 @@ class HistoricalArchivePage(QWidget):
         layout.addWidget(cycle_note)
         cycle_controls = QHBoxLayout()
         self.cycle_metric = QComboBox()
-        for metric in ("F10.7", "Ap", "SYM-H"):
+        for metric in ("F10.7", "Ap", "SYM-H", "Sunspot Number"):
             self.cycle_metric.addItem(metric, metric)
         self.cycle_horizon = QComboBox()
         for months in (12, 24, 36, 60, 120):

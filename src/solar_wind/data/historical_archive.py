@@ -7,6 +7,7 @@ from typing import Any, Callable
 
 from solar_wind.data.database import Database
 from solar_wind.data.providers.historical_indices import fetch_historical_month
+from solar_wind.data.providers.silso import fetch_sunspot_month
 
 _INDEXES = {
     "f107": ("F10.7", "GFZ Potsdam Fobs"),
@@ -21,9 +22,11 @@ class HistoricalIndexArchive:
     def __init__(
         self, database: Database, *,
         fetcher: Callable[[int, int], dict[str, Any]] | None = None,
+        sunspot_fetcher: Callable[[int, int], dict[str, Any]] | None = None,
     ) -> None:
         self.database = database
         self.fetcher = fetcher or fetch_historical_month
+        self.sunspot_fetcher = sunspot_fetcher or fetch_sunspot_month
 
     def import_month(self, year: int, month: int) -> dict[str, dict[str, Any]]:
         payload = self.fetcher(year, month)
@@ -47,6 +50,38 @@ class HistoricalIndexArchive:
                 error=str(error) if error else None,
             )
             outcomes[key] = {"status": status, "summary": summary, "error": error}
+        try:
+            sunspots = self.sunspot_fetcher(year, month)
+            sunspot_summary = sunspots.get("summary")
+            sunspot_error = sunspots.get("error")
+            sunspot_status = (
+                "imported" if sunspot_summary
+                else "error" if sunspot_error else "empty"
+            )
+            self.database.save_historical_month_result(
+                month=str(sunspots.get("month") or month_key),
+                metric="Sunspot Number",
+                source="WDC-SILSO International Sunspot Number V2.0",
+                summary=sunspot_summary,
+                status=sunspot_status,
+                attempted_at=str(sunspots.get("retrieved_at") or attempted_at),
+                error=str(sunspot_error) if sunspot_error else None,
+            )
+            outcomes["sunspots"] = {
+                "status": sunspot_status, "summary": sunspot_summary,
+                "error": sunspot_error,
+            }
+        except Exception as exc:
+            message = f"{type(exc).__name__}: {exc}"
+            self.database.save_historical_month_result(
+                month=month_key, metric="Sunspot Number",
+                source="WDC-SILSO International Sunspot Number V2.0",
+                summary=None, status="error", attempted_at=attempted_at,
+                error=message,
+            )
+            outcomes["sunspots"] = {
+                "status": "error", "summary": None, "error": message,
+            }
         return outcomes
 
     def import_range(
