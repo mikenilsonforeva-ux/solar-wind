@@ -1,0 +1,63 @@
+{
+  "mag": [
+    {
+      "time_tag": "2026-12-19T10:01:00Z",
+      "active": true,
+      "source": "DSCOVR",
+      "bt": 8.2,
+      "bz_gsm": -6.1
+    }
+  ],
+  "wind": [
+    {
+      "time_tag": "2026-12-19T10:01:00Z",
+      "active": true,
+      "source": "DSCOVR",
+      "proton_speed": 510,
+      "proton_density": 4.2,
+      "proton_temperature": 120000
+    }
+  ],
+  "kp": [
+    {
+      "time_tag": "2026-12-19T09:00:00Z",
+      "Kp": 4.33
+    }
+  ],
+  "kp_forecast": [
+    {
+      "time_tag": "2026-12-20T21:00:00Z",
+      "kp": 5,
+      "observed": "predicted",
+      "noaa_scale": "G1"
+    }
+  ],
+  "xray": [
+    {
+      "time_tag": "2026-12-19T10:01:00Z",
+      "energy": "0.1-0.8nm",
+      "flux": 0.000025,
+      "satellite": 19
+    }
+  ],
+  "protons": [
+    {
+      "time_tag": "2026-12-19T10:01:00Z",
+      "energy": ">=10 MeV",
+      "flux": 12.5,
+      "satellite": 19
+    }
+  ],
+  "flares": [
+    {
+      "begin_time": "2026-12-19T09:55:00Z",
+      "begin_class": "C1.0",
+      "max_time": "2026-12-19T10:00:00Z",
+      "max_class": "M2.5",
+      "max_xrlong": 0.000025,
+      "end_time": "2026-12-19T10:05:00Z",
+      "end_class": "C2.0",
+      "satellite": 19
+    }
+  ]
+}

@@ -120,3 +120,43 @@ def test_live_snapshot_contains_noaa_forecast_series():
     }, fetched_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc))
     assert result.kp_forecast[0]["kp"] == 5.0
     assert result.as_dict()["kp_forecast"][0]["noaa_scale"] == "G1"
+
+
+def test_saved_noaa_goes_endpoint_fixture_covers_all_products():
+    import json
+    from pathlib import Path
+
+    fixture_path = Path(__file__).parent / "fixtures" / "noaa" / "products.json"
+    payloads = json.loads(fixture_path.read_text(encoding="utf-8"))
+    expected_products = {"mag", "wind", "kp", "kp_forecast", "xray", "protons", "flares"}
+    assert set(payloads) == expected_products
+
+    result = parse_live_payloads(
+        payloads, fetched_at=datetime(2026, 12, 19, 10, 2, tzinfo=timezone.utc)
+    )
+    assert result.metrics["wind_speed"].value == 510
+    assert result.metrics["bt"].value == 8.2
+    assert result.metrics["bz"].value == -6.1
+    assert result.metrics["kp"].value == 4.33
+    assert result.metrics["xray"].value == 2.5e-5
+    assert result.metrics["proton_flux"].value == 12.5
+    assert result.kp_forecast[0]["status"] == "predicted"
+    assert result.flare_events[0]["max_class"] == "M2.5"
+
+
+def test_noaa_parser_handles_empty_and_changed_endpoint_schemas():
+    result = parse_live_payloads({
+        "mag": [],
+        "wind": {"unexpected": "object"},
+        "kp": [{"timestamp": None, "Kp": "not-a-number"}],
+        "kp_forecast": {"data": []},
+        "xray": [{"time_tag": "bad", "flux": "NaN"}],
+        "protons": None,
+        "flares": [{"begin_time": "bad", "max_time": None, "end_time": "bad"}],
+    })
+    assert all(metric.value is None for metric in result.metrics.values())
+    assert result.kp_history == []
+    assert result.kp_forecast == []
+    assert result.xray_history == []
+    assert result.proton_history == []
+    assert result.flare_events == []
