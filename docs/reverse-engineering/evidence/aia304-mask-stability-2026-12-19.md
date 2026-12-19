@@ -193,3 +193,61 @@ Dark on-disk detections are sparse in this five-frame sample. At the 0.060 R☉ 
 - [Temporal continuity diagnostic workflow — run 23](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50486322867) — all steps succeeded, including the new unit tests, recomputation of five frames, temporal continuity analysis, sensitivity sweep, and artifact upload.
 - [Full test matrix — run 222](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50486322850) — Ubuntu, Windows, and Astronomy jobs all succeeded.
 - Artifact: `aia304-pixel-mask-diagnostics` (ID 17309147471), including `temporal-continuity.json`; retention through 2027-01-18.
+
+
+## Solar-rotation-corrected surface continuity — 2026-12-19
+
+The temporal experiment was extended with the per-image FITS/WCS headers returned for each exact AIA 304 image ID. The observation timestamps are now read from `DATE-OBS`, rather than inferred from the image IDs or requested times:
+
+| Image ID | FITS DATE-OBS (UTC) |
+|---:|---|
+| 194951987 | 2026-12-17T23:59:53.129 |
+| 194961321 | 2026-12-18T06:00:05.131 |
+| 194968091 | 2026-12-18T12:00:17.129 |
+| 194974545 | 2026-12-18T18:00:05.129 |
+| 194986589 | 2026-12-19T00:00:05.129 |
+
+The native AIA WCS describes the 4096×4096 image. Before projecting detector candidates on the 1024×1024 comparison grid, the reference pixels and plate scale are rescaled with a pixel-center-preserving transform. The observer position is reconstructed from `DSUN_OBS` and `CRLT_OBS` (the supplied headers do not contain `HGLT_OBS`); the solar radius uses `RSUN_REF`. Candidate positions are computed from the exact mask row spans.
+
+For dark on-disk candidates, the experiment:
+1. Converts the mask centroid from the source image's helioprojective WCS to a 3D solar-surface coordinate.
+2. Propagates that coordinate to the next observation using SunPy's `solar_rotate_coordinate` and its Snodgrass differential-rotation model.
+3. Projects the propagated coordinate through the target image's helioprojective WCS.
+4. Compares the predicted position to the target candidates, normalized by the target solar-disk radius.
+
+The five-frame sample contains very few dark candidates: Native counts are [0, 1, 2, 1, 1], and Helioviewer counts are [0, 2, 2, 1, 1]. No surface-projection failures occurred after restricting WCS construction to coordinate keywords only.
+
+### Rotation-corrected matching results
+
+| Source | Gate (R☉) | One-to-one links over four transitions | Tracks in ≥2 snapshots | Tracks in ≥3 snapshots | Tracks across all 5 |
+|---|---:|---:|---:|---:|---:|
+| Native-resampled | 0.020 | 0 | 0 | 0 | 0 |
+| Native-resampled | 0.040 | 0 | 0 | 0 | 0 |
+| Native-resampled | 0.060 | 0 | 0 | 0 | 0 |
+| Native-resampled | 0.100 | 1 | 1 | 0 | 0 |
+| Native-resampled | 0.150 | 2 | 2 | 0 | 0 |
+| Helioviewer | 0.020 | 0 | 0 | 0 | 0 |
+| Helioviewer | 0.040 | 0 | 0 | 0 | 0 |
+| Helioviewer | 0.060 | 0 | 0 | 0 | 0 |
+| Helioviewer | 0.100 | 1 | 1 | 0 | 0 |
+| Helioviewer | 0.150 | 2 | 2 | 0 | 0 |
+
+At the 0.100 R☉ gate, the single link in both sources is between image IDs 194974545 and 194986589; rotation-corrected separations are 0.06266 R☉ (Native) and 0.06339 R☉ (Helioviewer). At 0.150 R☉, an additional link appears between 194961321 and 194968091, with separations 0.14661 R☉ and 0.14569 R☉ respectively. No candidate track spans three snapshots.
+
+For comparison, the earlier uncorrected image-plane centroid experiment at 0.060 R☉ produced one two-snapshot dark-candidate track in each source. With solar rotation and WCS projection applied, that link disappears at 0.060 R☉. This is a useful warning: apparent proximity in image coordinates can create a correspondence that is not supported after accounting for solar rotation.
+
+### Interpretation limits
+
+- This five-frame set has only five Native and six Helioviewer dark candidates in total, so the result is statistically sparse.
+- No tracks persist through three snapshots, even at the loosest tested gate. This does **not** prove that no physical filament persisted; the detector may miss, split, merge, or shift the same structure between frames.
+- The 0.150 R☉ gate is permissive: the additional 194961321→194968091 links are near its upper limit and are weak candidate correspondences, not confirmed identities.
+- Surface propagation assumes that the mask centroid lies on the solar surface. AIA 304 structures may extend above it; the assumption is approximate even for on-disk features.
+- The Snodgrass law is a differential-rotation model, not a measured velocity for each feature. No magnetic connectivity, feature deformation model, or gap bridging is used.
+- Off-limb bright candidates remain on the separate image-plane diagnostic; they are not propagated as surface points because their heights are unknown.
+- The results are continuity-screening diagnostics, not physical event labels or ground truth.
+
+### Reproducibility
+
+- [AIA 304 pixel-mask diagnostics — run 2dbdd46](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50489006803) — all steps succeeded, including WCS-based rotation-corrected temporal analysis and artifact upload.
+- [Full test matrix — run 2dbdd46](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50489006840) — Ubuntu, Windows, and Astronomy jobs all succeeded.
+- Artifact: `aia304-pixel-mask-diagnostics` (ID 17309882428), containing `temporal-continuity.json`; retained through 2027-01-18.
