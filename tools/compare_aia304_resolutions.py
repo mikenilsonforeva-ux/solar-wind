@@ -227,8 +227,21 @@ def compare_frame(
     if not locally_resampled.save(str(resampled_path), "PNG"):
         raise OSError(f"Не удалось сохранить {resampled_path}")
 
+    from solar_wind.data.providers.helioviewer import fetch_aia304_wcs_metadata
+
+    wcs_metadata = fetch_aia304_wcs_metadata(image_id)
+    if not wcs_metadata.ready_for_heliographic_projection:
+        raise ValueError(
+            f"Кадр {image_id}: WCS/observer metadata недостаточны для проекции: "
+            f"WCS={wcs_metadata.missing_wcs_fields}, "
+            f"observer={wcs_metadata.missing_observer_fields}, "
+            f"orientation={wcs_metadata.missing_orientation_fields}"
+        )
+
     return {
         "image_id": image_id,
+        "wcs": dict(wcs_metadata.fits_header),
+        "observed_at": wcs_metadata.fits_header.get("DATE-OBS"),
         "native_size": [native.width(), native.height()],
         "comparison_size": [target_width, target_width],
         "resampling": "Qt SmoothTransformation",
