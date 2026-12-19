@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow, QPushButton,
-    QTabWidget, QVBoxLayout, QWidget,
+    QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+    QMainWindow, QPushButton, QTabWidget, QTableWidget, QTableWidgetItem,
+    QVBoxLayout, QWidget,
 )
 
 from solar_wind.data.providers.noaa import flare_class
@@ -62,16 +61,19 @@ class MainWindow(QMainWindow):
 
         tabs = QTabWidget()
         tabs.addTab(self._overview_page(), "Обзор")
-        tabs.addTab(self._placeholder_page("Активные области, солнечные пятна и каталог вспышек GOES"),
-                    "Активность")
-        tabs.addTab(self._placeholder_page("Скорость, плотность, температура и магнитное поле солнечного ветра"),
-                    "Солнечный ветер")
-        tabs.addTab(self._placeholder_page("Kp, Ap, Dst и шкала геомагнитных бурь NOAA"),
-                    "Геомагнетизм")
-        tabs.addTab(self._placeholder_page("Архивы, диапазоны дат и импорт исторических рядов"),
-                    "История")
-        tabs.addTab(self._placeholder_page("Графики, сравнение циклов и экспорт результатов"),
-                    "Аналитика")
+        tabs.addTab(self._activity_page(), "Активность")
+        tabs.addTab(self._placeholder_page(
+            "Скорость, плотность, температура и магнитное поле солнечного ветра"
+        ), "Солнечный ветер")
+        tabs.addTab(self._placeholder_page(
+            "Kp, Ap, Dst и шкала геомагнитных бурь NOAA"
+        ), "Геомагнетизм")
+        tabs.addTab(self._placeholder_page(
+            "Архивы, диапазоны дат и импорт исторических рядов"
+        ), "История")
+        tabs.addTab(self._placeholder_page(
+            "Графики, сравнение циклов и экспорт результатов"
+        ), "Аналитика")
         self.setCentralWidget(tabs)
         self.statusBar().showMessage("Подключение к NOAA SWPC…")
 
@@ -124,8 +126,8 @@ class MainWindow(QMainWindow):
         self.updated_label.setObjectName("muted")
         layout.addWidget(self.updated_label)
         note = QLabel(
-            "Данные NOAA SWPC и GOES. Значения являются оперативными измерениями; "
-            "поток GOES и его буквенный класс не заменяют официальный каталог вспышек."
+            "Данные NOAA SWPC и GOES. Текущий поток и его буквенный класс "
+            "не заменяют официальный каталог зарегистрированных вспышек."
         )
         note.setWordWrap(True)
         note.setObjectName("muted")
@@ -145,6 +147,38 @@ class MainWindow(QMainWindow):
         """)
         return page
 
+    def _activity_page(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        title = QLabel("Каталог рентгеновских вспышек GOES · 7 дней")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
+        self.flare_catalog_status = QLabel("Ожидание данных NOAA SWPC…")
+        self.flare_catalog_status.setObjectName("muted")
+        layout.addWidget(self.flare_catalog_status)
+        self.flare_table = QTableWidget(0, 6)
+        self.flare_table.setHorizontalHeaderLabels([
+            "Пик (UTC)", "Класс", "Начало (UTC)", "Окончание (UTC)",
+            "Пиковый поток, Вт/м²", "Спутник",
+        ])
+        self.flare_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.flare_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.flare_table.setAlternatingRowColors(True)
+        self.flare_table.verticalHeader().setVisible(False)
+        self.flare_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.flare_table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.flare_table)
+        source = QLabel(
+            "Источник: NOAA SWPC / GOES primary. В каталоге отображаются события "
+            "с началом, максимумом и окончанием; значения времени указаны в UTC."
+        )
+        source.setWordWrap(True)
+        source.setObjectName("muted")
+        layout.addWidget(source)
+        return page
+
     def refresh_data(self) -> None:
         if self.worker is not None and self.worker.isRunning():
             return
@@ -162,12 +196,36 @@ class MainWindow(QMainWindow):
         self.worker = None
         self.refresh_button.setEnabled(True)
 
+    def _show_flare_events(self, events: list[dict]) -> None:
+        self.flare_table.setRowCount(len(events))
+        for row_index, event in enumerate(events):
+            peak_flux = event.get("max_xrlong")
+            values = [
+                event.get("max_time", "—").replace("T", " ").replace("Z", ""),
+                event.get("max_class", "—"),
+                event.get("begin_time", "—").replace("T", " ").replace("Z", ""),
+                event.get("end_time", "—").replace("T", " ").replace("Z", ""),
+                f"{peak_flux:.3e}" if isinstance(peak_flux, (int, float)) else "—",
+                f"GOES-{event.get('satellite', '—')}",
+            ]
+            for column, value in enumerate(values):
+                self.flare_table.setItem(
+                    row_index, column, QTableWidgetItem(str(value))
+                )
+        self.flare_catalog_status.setText(
+            f"Событий в каталоге: {len(events)} · обновление выполняется вместе "
+            "с оперативной сводкой"
+        )
+
     def _show_snapshot(self, snapshot: dict) -> None:
         metrics = snapshot.get("metrics", {})
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
             card.set_metric(metric, precision=precision, scientific=(key == "xray"))
+
+        events = snapshot.get("flare_events", [])
+        self._show_flare_events(events)
 
         errors = snapshot.get("errors", {})
         success_count = len(metrics) - sum(
@@ -179,7 +237,7 @@ class MainWindow(QMainWindow):
                 f"NOAA SWPC · частичные данные ({success_count}/7 показателей); "
                 f"ошибок источников: {len(errors)}"
             )
-            self.statusBar().showMessage("Не все продукты NOAA доступны. Сохранены успешные ответы.")
+            self.statusBar().showMessage("Не все продукты NOAA доступны.")
         else:
             self.connection_label.setText("NOAA SWPC · оперативные данные получены")
             self.statusBar().showMessage("Обновление данных завершено")
