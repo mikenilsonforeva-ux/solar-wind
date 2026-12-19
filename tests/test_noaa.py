@@ -79,3 +79,18 @@ def test_fetch_snapshot_reports_client_initialization_error(monkeypatch):
     assert result.metrics["wind_speed"].value is None
     assert "connection" in result.errors
     assert "proxy configuration is invalid" in result.errors["connection"]
+
+
+
+def test_parse_goes_integral_proton_flux_for_s_scale():
+    result = parse_live_payloads({
+        "protons": [
+            {"time_tag": "2026-12-19T10:00:00Z", "energy": ">=10 MeV", "flux": 12.5},
+            {"time_tag": "2026-12-19T10:01:00Z", "energy": ">=50 MeV", "flux": 1.2},
+        ]
+    })
+    assert result.metrics["proton_flux"].value == 12.5
+    assert result.metrics["proton_flux"].unit == "pfu"
+    assert result.proton_history == [
+        {"time_tag": "2026-12-19T10:00:00Z", "flux": 12.5}
+    ]
