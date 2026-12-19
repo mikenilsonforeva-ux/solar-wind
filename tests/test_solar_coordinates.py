@@ -101,3 +101,34 @@ def test_non_finite_pixel_is_rejected():
             source_width=4096, source_height=4096,
             image_width=1024, image_height=1024,
         )
+
+
+
+def test_aia_rsun_ref_is_used_for_surface_intersection():
+    header = _aia_header()
+    other_radius_header = dict(header)
+    other_radius_header["RSUN_REF"] = "6.957e+08"
+
+    kwargs = dict(
+        source_width=4096, source_height=4096,
+        image_width=1024, image_height=1024,
+    )
+    source_radius = pixel_to_heliographic_surface(620, 560, header, **kwargs)
+    other_radius = pixel_to_heliographic_surface(620, 560, other_radius_header, **kwargs)
+
+    assert (
+        source_radius.stonyhurst_lon_deg,
+        source_radius.stonyhurst_lat_deg,
+    ) != pytest.approx(
+        (other_radius.stonyhurst_lon_deg, other_radius.stonyhurst_lat_deg),
+        abs=1e-10,
+    )
+
+
+@pytest.mark.parametrize("invalid_radius", ["0", "-1", "nan", "inf"])
+def test_invalid_aia_rsun_ref_is_rejected(invalid_radius):
+    header = _aia_header()
+    header["RSUN_REF"] = invalid_radius
+
+    with pytest.raises(ValueError, match="RSUN_REF"):
+        _project_disk_center(header)
