@@ -288,9 +288,34 @@ class MainWindow(QMainWindow):
             except (TypeError, ValueError):
                 logger.exception("Не удалось сохранить наблюдение %s", key)
 
+    def _persist_history_series(self, snapshot: dict) -> None:
+        received = datetime.now(timezone.utc)
+        series = (
+            ("kp", snapshot.get("kp_history", []), "kp", "", "NOAA SWPC"),
+            ("xray", snapshot.get("xray_history", []), "flux", "Вт/м²", "GOES"),
+        )
+        for metric, points, field, unit, source in series:
+            for point in points:
+                value = point.get(field)
+                observed = point.get("time_tag")
+                if value is None or not observed:
+                    continue
+                try:
+                    timestamp = datetime.fromisoformat(str(observed).replace("Z", "+00:00"))
+                    if timestamp.tzinfo is None:
+                        timestamp = timestamp.replace(tzinfo=timezone.utc)
+                    self.database.save_observation(Observation(
+                        metric=metric, value=float(value), unit=unit,
+                        observed_at=timestamp, received_at=received,
+                        source=source, kind=DataKind.OBSERVATION,
+                    ))
+                except (TypeError, ValueError):
+                    logger.debug("Пропущена некорректная точка %s: %r", metric, point)
+
     def _show_snapshot(self, snapshot: dict) -> None:
         metrics = snapshot.get("metrics", {})
         self._persist_metrics(metrics)
+        self._persist_history_series(snapshot)
         cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
         snapshot["wind_history"] = {
             key: self.database.list_observations(metric=key, since=cutoff, limit=1440)
