@@ -334,6 +334,9 @@ class MainWindow(QMainWindow):
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
         self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
+        self.aurora_page.set_conditions(
+            snapshot.get("aurora_conditions"), snapshot.get("aurora_conditions_error")
+        )
         self.cme_page.set_events([], "CME ещё не сохранены в локальном архиве")
         self.cme_page.set_event_timeline([], "локальная история связей пока не сохраняется")
         self.analytics_page.update_assessment(snapshot)
