@@ -74,3 +74,27 @@ def test_replace_forecast_observations_replaces_only_forecast_rows(tmp_path):
     assert forecasts[0]["value"] == 4.0
     assert forecasts[0]["kind"] == "forecast"
     assert observations[0]["value"] == 3.0
+
+
+def test_monthly_statistics_uses_observations_only_and_groups_in_utc(tmp_path):
+    db = Database(tmp_path / "solar.sqlite3")
+    db.initialize()
+    received = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    db.save_observations([
+        Observation("f107", 100.0, "sfu", datetime(2026, 11, 30, 23, tzinfo=timezone.utc),
+                    received, "NOAA"),
+        Observation("f107", 120.0, "sfu", datetime(2026, 12, 1, 0, tzinfo=timezone.utc),
+                    received, "NOAA"),
+        Observation("f107", 140.0, "sfu", datetime(2026, 12, 20, 0, tzinfo=timezone.utc),
+                    received, "NOAA"),
+        Observation("f107", 999.0, "sfu", datetime(2026, 12, 21, 0, tzinfo=timezone.utc),
+                    received, "NOAA", kind=DataKind.FORECAST),
+    ])
+
+    rows = db.monthly_statistics("f107")
+
+    assert rows == [
+        {"month": "2026-11", "count": 1, "minimum": 100.0, "average": 100.0, "maximum": 100.0},
+        {"month": "2026-12", "count": 2, "minimum": 120.0, "average": 130.0, "maximum": 140.0},
+    ]
+    assert db.monthly_statistics("f107", since="2026-12-01T00:00:00+00:00")[0]["count"] == 2

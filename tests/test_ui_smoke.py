@@ -204,3 +204,25 @@ def test_solar_indices_page_accepts_empty_and_partial_data(app):
     assert "18" in page.ap_status.text()
     assert "-45" in page.symh_status.text()
     page.grab()
+
+
+def test_analytics_page_shows_monthly_observation_statistics(app, tmp_path):
+    from datetime import datetime, timezone
+
+    from solar_wind.data.database import Database
+    from solar_wind.models.observation import Observation
+    from solar_wind.ui.space_weather_pages import AnalyticsPage
+
+    db = Database(tmp_path / "analytics.sqlite3")
+    db.initialize()
+    stamp = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    db.save_observation(Observation("kp", 3.0, "", stamp, stamp, "NOAA"))
+    page = AnalyticsPage(db)
+    page.metric_selector.setCurrentIndex(page.metric_selector.findData("kp"))
+    page.period.setCurrentIndex(page.period.findData(0))
+    page.refresh()
+    assert page.monthly_table.rowCount() == 1
+    assert page.monthly_table.item(0, 0).text() == "2026-12"
+    assert page.monthly_table.item(0, 1).text() == "1"
+    assert "2026-12" in page.monthly_status.text()
+    page.grab()

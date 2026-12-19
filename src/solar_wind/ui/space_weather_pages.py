@@ -31,6 +31,10 @@ METRICS = {
     "kp": ("Индекс Kp", ""),
     "xray": ("Рентгеновский поток GOES", "Вт/м²"),
     "proton_flux": ("Протоны GOES >10 MeV", "pfu"),
+    "f107": ("Поток F10.7", "sfu"),
+    "ap": ("Индекс Ap", ""),
+    "symh": ("Индекс SYM-H", "нТл"),
+    "dst": ("Индекс Dst", "нТл"),
 }
 
 
@@ -360,17 +364,19 @@ class AnalyticsPage(QScrollArea):
         layout.addWidget(self.forecast_table)
 
         controls = QHBoxLayout()
-        self.metric = QComboBox()
+        self.metric_selector = QComboBox()
         for key, (label, unit) in METRICS.items():
-            self.metric.addItem(f"{label} ({unit})" if unit else label, key)
+            self.metric_selector.addItem(f"{label} ({unit})" if unit else label, key)
         controls.addWidget(QLabel("Показатель:"))
-        controls.addWidget(self.metric)
+        controls.addWidget(self.metric_selector)
         self.period = QComboBox()
         self.period.addItem("24 часа", 1)
         self.period.addItem("7 дней", 7)
         self.period.addItem("30 дней", 30)
+        self.period.addItem("365 дней", 365)
+        self.period.addItem("Всё время", 0)
         self.period.currentIndexChanged.connect(self.refresh)
-        self.metric.currentIndexChanged.connect(self.refresh)
+        self.metric_selector.currentIndexChanged.connect(self.refresh)
         controls.addWidget(self.period)
         button = QPushButton("Построить")
         button.clicked.connect(self.refresh)
@@ -382,6 +388,30 @@ class AnalyticsPage(QScrollArea):
         self.summary = QLabel("График строится по сохранённым измерениям; прогнозы не смешиваются с наблюдениями.")
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
+
+        monthly_title = QLabel("Долгосрочная статистика по месяцам (UTC)")
+        monthly_title.setObjectName("pageTitle")
+        layout.addWidget(monthly_title)
+        self.monthly_status = QLabel(
+            "Сводка использует только фактические наблюдения, уже находящиеся в локальном архиве. "
+            "Пустые месяцы не интерполируются."
+        )
+        self.monthly_status.setWordWrap(True)
+        self.monthly_status.setObjectName("muted")
+        layout.addWidget(self.monthly_status)
+        self.monthly_table = QTableWidget(0, 5)
+        self.monthly_table.setHorizontalHeaderLabels(
+            ["Месяц UTC", "Измерений", "Минимум", "Среднее", "Максимум"]
+        )
+        self.monthly_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.monthly_table.setAlternatingRowColors(True)
+        self.monthly_table.verticalHeader().setVisible(False)
+        self.monthly_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.monthly_table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.monthly_table)
+        self.refresh()
 
 
     def update_assessment(self, snapshot: dict) -> None:
@@ -436,17 +466,44 @@ class AnalyticsPage(QScrollArea):
             )
 
     def refresh(self, *_args) -> None:
-        key = self.metric.currentData()
+        key = self.metric_selector.currentData()
         days = self.period.currentData()
-        since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-        rows = self.database.list_observations(metric=key, since=since, limit=5000)
-        values = [row["value"] for row in rows if row["value"] is not None]
+        since = (
+            (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+            if days else None
+        )
+        rows = self.database.list_observations(metric=key, since=since, limit=100000)
+        values = [row["value"] for row in rows
+                  if row["value"] is not None and row["kind"] == "observation"]
         self.chart.set_series([(METRICS[key][0], values)])
         if values:
             self.summary.setText(
-                f"{METRICS[key][0]}: {len(values)} измерений · минимум {min(values):.4g} · "
+                f"{METRICS[key][0]}: {len(values)} фактических измерений · минимум {min(values):.4g} · "
                 f"максимум {max(values):.4g} · среднее {sum(values) / len(values):.4g}. "
-                "Источник и время каждого наблюдения доступны во вкладке «История»."
+                "Прогнозы и расчётные ряды исключены. Источник и время доступны во вкладке «История»."
             )
         else:
-            self.summary.setText("В выбранном периоде пока нет сохранённых измерений. Дождитесь обновления NOAA.")
+            self.summary.setText(
+                "В выбранном периоде нет фактических измерений. Дождитесь обновления или импортируйте архив."
+            )
+
+        monthly = self.database.monthly_statistics(key, since=since, limit=240)
+        self.monthly_table.setRowCount(len(monthly))
+        for row_index, item in enumerate(monthly):
+            row_values = (
+                item["month"], item["count"], item["minimum"],
+                item["average"], item["maximum"],
+            )
+            for column, value in enumerate(row_values):
+                display = str(value) if column < 2 else f"{value:.4g}"
+                self.monthly_table.setItem(row_index, column, QTableWidgetItem(display))
+        if monthly:
+            self.monthly_status.setText(
+                f"Показано месяцев: {len(monthly)} · период архива: {monthly[0]['month']} — "
+                f"{monthly[-1]['month']} UTC. Средние значения рассчитаны только по имеющимся "
+                "наблюдениям; различная полнота данных по месяцам может влиять на сравнение."
+            )
+        else:
+            self.monthly_status.setText(
+                "В архиве пока нет фактических наблюдений для этого показателя."
+            )
