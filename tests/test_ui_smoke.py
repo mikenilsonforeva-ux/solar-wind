@@ -12,6 +12,7 @@ from solar_wind.ui.charts import SeriesChart  # noqa: E402
 from solar_wind.ui.cme_page import CmePage  # noqa: E402
 from solar_wind.ui.geomagnetic_page import GeomagneticPage  # noqa: E402
 from solar_wind.ui.solar_wind_page import SolarWindPage  # noqa: E402
+from solar_wind.ui.space_weather_pages import _forecast_g_scale  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -34,3 +35,8 @@ def test_chart_ignores_bad_timestamps_and_gaps(app):
     assert chart.point_count == 3
     chart.resize(400, 200)
     chart.grab()
+
+
+def test_forecast_g_scale_maps_kp_9_minus_to_g4():
+    assert _forecast_g_scale({"kp": 8.67}) == "G4"
+    assert _forecast_g_scale({"kp": 9.0}) == "G5"
