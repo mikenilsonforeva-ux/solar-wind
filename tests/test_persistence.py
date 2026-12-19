@@ -58,3 +58,20 @@ def test_history_series_prefers_active_satellite_and_keeps_gaps():
     }
     result = parse_live_payloads(payloads)
     assert [p["speed"] for p in result.wind_history] == [400, None]
+
+
+def test_wind_and_imf_history_are_persistable():
+    snapshot = {
+        "wind_history": [{
+            "time_tag": "2026-12-19 10:00:00",
+            "speed": 450, "density": 7.5, "temperature": 120000,
+        }],
+        "mag_history": [{
+            "time_tag": "2026-12-19 10:00:00", "bt": 12.0, "bz": -8.0,
+        }],
+    }
+    rows = snapshot_to_observations(snapshot)
+    assert {row.metric for row in rows} == {
+        "wind_speed", "density", "temperature", "bt", "bz",
+    }
+    assert all(row.observed_at.tzinfo == timezone.utc for row in rows)
