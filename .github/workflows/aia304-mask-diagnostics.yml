@@ -8,7 +8,9 @@ on:
       - ".github/workflows/aia304-mask-diagnostics.yml"
       - "src/solar_wind/analysis/aia_features.py"
       - "tools/compare_aia304_resolutions.py"
-      - "tools/aia304_chain_diagnostics.py"\n      - "tools/aia304_mask_stability.py"\n      - "tests/test_aia304_mask_stability.py"
+      - "tools/aia304_chain_diagnostics.py"
+      - "tools/aia304_mask_stability.py"
+      - "tests/test_aia304_mask_stability.py"
 
 permissions:
   contents: read
@@ -48,7 +50,14 @@ jobs:
             artifacts/aia304-mask-level/report.json \
             --thresholds 0.005,0.01,0.015,0.02,0.03 \
             --output artifacts/aia304-mask-level/chain-diagnostics.json
-      - name: Match exact-mask groups across resolutions\n        run: |\n          python tools/aia304_mask_stability.py \\\n            artifacts/aia304-mask-level/report.json \\\n            --gap-threshold-rsun 0.015 \\\n            --match-distance-rsun 0.03 \\\n            --output artifacts/aia304-mask-level/mask-stability.json\n      - name: Upload reproducible diagnostic reports
+      - name: Match exact-mask groups across resolutions
+        run: |
+          python tools/aia304_mask_stability.py \
+            artifacts/aia304-mask-level/report.json \
+            --gap-threshold-rsun 0.015 \
+            --match-distance-rsun 0.03 \
+            --output artifacts/aia304-mask-level/mask-stability.json
+      - name: Upload reproducible diagnostic reports
         uses: actions/upload-artifact@v4
         with:
           name: aia304-pixel-mask-diagnostics
