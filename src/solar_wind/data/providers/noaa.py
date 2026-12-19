@@ -89,6 +89,8 @@ def flare_class(flux: float | None) -> str:
     """Оценка класса по пиковому диапазону GOES 0.1–0.8 нм."""
     if flux is None or flux <= 0:
         return "Нет данных"
+    if flux < 1e-8:
+        return "<A1"
     if flux >= 1e-4:
         letter, threshold = "X", 1e-4
     elif flux >= 1e-5:
