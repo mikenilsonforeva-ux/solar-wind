@@ -4,7 +4,7 @@ import pytest
 
 from solar_wind.data.providers.lasco import (
     LASCO_IMAGE_URLS,
-    _observation_time,
+    _http_modified_time,
     fetch_lasco_images,
 )
 
@@ -30,15 +30,15 @@ class FakeClient:
         return self.response
 
 
-def test_lasco_observation_time_is_parsed_as_utc():
-    assert _observation_time({"Last-Modified": "Sat, 19 Dec 2026 12:34:56 GMT"}) == (
+def test_lasco_http_modified_time_is_parsed_as_utc():
+    assert _http_modified_time({"Last-Modified": "Sat, 19 Dec 2026 12:34:56 GMT"}) == (
         datetime(2026, 12, 19, 12, 34, 56, tzinfo=timezone.utc)
     )
 
 
-def test_lasco_missing_or_invalid_observation_time_is_unknown():
-    assert _observation_time({}) is None
-    assert _observation_time({"Last-Modified": "not a date"}) is None
+def test_lasco_missing_or_invalid_http_modified_time_is_unknown():
+    assert _http_modified_time({}) is None
+    assert _http_modified_time({"Last-Modified": "not a date"}) is None
 
 
 def test_fetch_lasco_images_uses_official_c2_and_c3_jpeg_endpoints():
@@ -46,7 +46,7 @@ def test_fetch_lasco_images_uses_official_c2_and_c3_jpeg_endpoints():
     images = fetch_lasco_images(client=client)
     assert set(images) == {"C2", "C3"}
     assert images["C2"].image.startswith(b"\\xff\\xd8\\xff")
-    assert images["C2"].observed_at == datetime(
+    assert images["C2"].http_modified_at == datetime(
         2026, 12, 19, 12, 34, 56, tzinfo=timezone.utc
     )
     assert client.calls == list(LASCO_IMAGE_URLS.values())
