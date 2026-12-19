@@ -97,11 +97,27 @@ def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict
         freshness = f"Kp получен {age:.0f} мин назад; показатель может не отражать текущую обстановку."
     else:
         freshness = f"Возраст измерения Kp: {age:.0f} мин."
+    if age is None:
+        g_label = "Время неизвестно · " + g_label
+    elif age > 180:
+        g_label = "Устаревшие данные · " + g_label
+
+    proton_age = _age_minutes(metrics.get("proton_flux", {}), now)
+    if proton_age is None:
+        proton_freshness = "Время измерения протонов неизвестно."
+    elif proton_age > 180:
+        proton_freshness = f"Протонный поток устарел ({proton_age:.0f} мин); уровень S не считать текущим."
+    else:
+        proton_freshness = f"Возраст измерения протонов: {proton_age:.0f} мин."
 
     xray = _value(metrics, "xray")
     r_label, r_effect = xray_level(xray)
     proton_flux = _value(metrics, "proton_flux")
     s_label, s_effect = solar_radiation_level(proton_flux)
+    if proton_age is None:
+        s_label = "Время неизвестно · " + s_label
+    elif proton_age > 180:
+        s_label = "Устаревшие данные · " + s_label
     bz = _value(metrics, "bz")
     bt = _value(metrics, "bt")
     wind = _value(metrics, "wind_speed")
@@ -146,7 +162,7 @@ def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict
             "на поверхности Земли он сам по себе не доказывает серьёзный "
             "медицинский риск. Программа не диагностирует самочувствие."
         )
-    source = "Источники: NOAA SWPC Kp, GOES X-ray и каталог вспышек. " + freshness
+    source = "Источники: NOAA SWPC Kp, GOES X-ray, GOES >10 MeV и каталог вспышек. " + freshness + " " + proton_freshness
     return {
         "geomagnetic": g_label,
         "geomagnetic_effect": g_effect,
