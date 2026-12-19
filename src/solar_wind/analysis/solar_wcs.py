@@ -88,7 +88,9 @@ def parse_helioviewer_jp2_header(xml_header: str | bytes) -> AIAWCSMetadata:
     missing_wcs = tuple(key for key in _WCS_REQUIRED if key not in values)
     missing_observer = tuple(key for key in _OBSERVER_REQUIRED if key not in values)
     has_crota = "CROTA2" in values
-    has_matrix = all(key in values for key in _ORIENTATION_KEYS[1:])
+    has_pc_matrix = all(key in values for key in ("PC1_1", "PC1_2", "PC2_1", "PC2_2"))
+    has_cd_matrix = all(key in values for key in ("CD1_1", "CD1_2", "CD2_1", "CD2_2"))
+    has_matrix = has_pc_matrix or has_cd_matrix
     missing_orientation = () if has_crota or has_matrix else ("CROTA2 or PC/CD matrix",)
 
     # Reject non-finite numeric values early without coercing the stored header.
