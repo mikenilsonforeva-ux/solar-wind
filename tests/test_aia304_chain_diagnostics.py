@@ -11,12 +11,12 @@ def candidate(x, y, w=0.01, h=0.01):
 
 
 def test_summarize_flags_long_single_linkage_chain():
-    items = [candidate(0.0, 0.0), candidate(0.025, 0.0), candidate(0.05, 0.0)]
+    items = [candidate(0.0, 0.0), candidate(0.024, 0.0), candidate(0.048, 0.0)]
     result = summarize(items, 0.015)
     assert result["group_count"] == 1
     assert result["largest_group_components"] == 3
     assert result["extended_chain_groups"] == 1
-    assert result["max_member_center_diameter_rsun"] == pytest.approx(0.05)
+    assert result["max_member_center_diameter_rsun"] == pytest.approx(0.048)
 
 
 def test_summarize_does_not_flag_compact_group():
