@@ -258,6 +258,7 @@ class HistoricalArchivePage(QWidget):
         self.retry_button.setEnabled(bool(failed) and (
             self.worker is None or not self.worker.isRunning()
         ))
+        self.refresh_cycle_comparison()
 
     def closeEvent(self, event) -> None:
         if self.worker is not None and self.worker.isRunning():
