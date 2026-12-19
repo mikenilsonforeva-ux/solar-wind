@@ -1,0 +1,72 @@
+"""NOAA OVATION aurora nowcast: northern hemisphere grid summary."""
+from __future__ import annotations
+
+from PySide6.QtWidgets import (
+    QAbstractItemView, QHeaderView, QLabel, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+)
+
+
+class AuroraPage(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        layout = QVBoxLayout(self)
+        title = QLabel("Полярные сияния · NOAA OVATION")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
+        self.summary = QLabel("Ожидание прогноза NOAA…")
+        self.summary.setWordWrap(True)
+        self.summary.setObjectName("flareLabel")
+        layout.addWidget(self.summary)
+        self.status = QLabel("Модельный продукт, не фактическое наблюдение сияния.")
+        self.status.setObjectName("muted")
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        self.table = QTableWidget(0, 3)
+        self.table.setHorizontalHeaderLabels(["Широта, °", "Долгота, °", "Вероятность, %"])
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setVisible(False)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.table, 1)
+        note = QLabel(
+            "OVATION Prime — краткосрочная модель NOAA SWPC на основе солнечного ветра "
+            "у L1; горизонт обычно около 30–90 минут. Проценты относятся к модельной "
+            "вероятности сияния в узлах глобальной сетки, а не к гарантии видимости "
+            "из конкретного города. Облачность, засветка, сумерки и горизонт здесь не учтены. "
+            "Координаты сетки приведены в географических широте/долготе; северное полушарие."
+        )
+        note.setWordWrap(True)
+        note.setObjectName("muted")
+        layout.addWidget(note)
+
+    def set_data(self, data: dict | None, error: str | None = None) -> None:
+        if not data:
+            self.summary.setText("Прогноз сияния NOAA недоступен.")
+            self.status.setText(error or "Нет проверенных данных OVATION.")
+            self.table.setRowCount(0)
+            return
+        maximum = data.get("northern_max_probability")
+        maximum_text = f"{maximum:.1f}%" if isinstance(maximum, (int, float)) else "нет данных"
+        self.summary.setText(
+            f"Северное полушарие · максимум в сетке: {maximum_text} · "
+            f"активных узлов: {data.get('northern_active_count', 0)}"
+        )
+        self.status.setText(
+            f"Время наблюдений модели: {data.get('observation_time', '—')} UTC · "
+            f"прогноз действителен: {data.get('forecast_time', '—')} UTC · "
+            f"получено: {data.get('retrieved_at', '—')} UTC · "
+            f"узлов сетки: {data.get('point_count', 0)}"
+            + (f" · предупреждение: {error}" if error else "")
+        )
+        points = data.get("northern_points", [])
+        self.table.setRowCount(len(points))
+        for index, point in enumerate(points):
+            values = (
+                f"{point['latitude']:.1f}",
+                f"{point['longitude']:.1f}",
+                f"{point['probability']:.1f}",
+            )
+            for column, value in enumerate(values):
+                self.table.setItem(index, column, QTableWidgetItem(value))
