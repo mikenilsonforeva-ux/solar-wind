@@ -10,7 +10,7 @@ from solar_wind.data.providers.lasco import (
 
 
 class FakeResponse:
-    def __init__(self, content=b"\\xff\\xd8\\xffimage", headers=None):
+    def __init__(self, content=bytes((255, 216, 255)) + b"image", headers=None):
         self.content = content
         self.headers = headers or {}
 
@@ -45,7 +45,7 @@ def test_fetch_lasco_images_uses_official_c2_and_c3_jpeg_endpoints():
     client = FakeClient()
     images = fetch_lasco_images(client=client)
     assert set(images) == {"C2", "C3"}
-    assert images["C2"].image.startswith(b"\\xff\\xd8\\xff")
+    assert images["C2"].image.startswith(bytes((255, 216, 255)))
     assert images["C2"].http_modified_at == datetime(
         2026, 12, 19, 12, 34, 56, tzinfo=timezone.utc
     )
