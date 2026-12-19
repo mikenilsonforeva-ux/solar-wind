@@ -11,8 +11,10 @@ on:
       - "tools/aia304_chain_diagnostics.py"
       - "tools/aia304_mask_stability.py"
       - "tools/aia304_mask_sensitivity.py"
+      - "tools/aia304_candidate_overlap.py"
       - "tests/test_aia304_mask_stability.py"
       - "tests/test_aia304_mask_sensitivity.py"
+      - "tests/test_aia304_candidate_overlap.py"
 
 permissions:
   contents: read
@@ -59,6 +61,11 @@ jobs:
             --gap-threshold-rsun 0.015 \
             --match-distance-rsun 0.03 \
             --output artifacts/aia304-mask-level/mask-stability.json
+      - name: Compare individual candidate pixel masks
+        run: |
+          python tools/aia304_candidate_overlap.py \
+            artifacts/aia304-mask-level/report.json \
+            --output artifacts/aia304-mask-level/candidate-overlap.json
       - name: Sweep grouping and matching tolerances
         run: |
           python tools/aia304_mask_sensitivity.py \
