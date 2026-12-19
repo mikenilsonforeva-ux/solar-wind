@@ -30,3 +30,12 @@ def test_silso_parser_preserves_missing_month_and_rejects_bad_month():
         assert "1–12" in str(exc)
     else:
         raise AssertionError("invalid month was accepted")
+
+
+def test_smoothed_silso_provider_uses_dedicated_official_series():
+    from solar_wind.data.providers.silso import SILSO_SMOOTHED_MONTHLY_URL
+
+    assert SILSO_SMOOTHED_MONTHLY_URL.endswith("/SN_ms_tot_V2.0.txt")
+    assert SILSO_SMOOTHED_MONTHLY_URL != (
+        "https://www.sidc.be/SILSO/DATA/SN_m_tot_V2.0.txt"
+    )

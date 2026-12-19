@@ -18,6 +18,7 @@ _INDEX_INFO = {
     "Ap": "GFZ Potsdam Ap",
     "SYM-H": "WDC Kyoto SYM-H",
     "Sunspot Number": "WDC-SILSO SN V2.0",
+    "Sunspot Number (13-month smoothed)": "WDC-SILSO SN MS V2.0",
 }
 _STATUS_TEXT = {"imported": "Импортирован", "empty": "Нет данных", "error": "Ошибка"}
 
@@ -134,15 +135,19 @@ class HistoricalArchivePage(QWidget):
         cycle_title.setObjectName("pageTitle")
         layout.addWidget(cycle_title)
         cycle_note = QLabel(
-            "Месяц 0 — официальный месяц минимума WDC-SILSO. Сравниваются месячные "
-            "средние одного и того же индекса; отсутствующие месяцы показаны как пропуски, "
-            "без интерполяции. Это сравнение фаз, а не прогноз."
+            "Месяц 0 — официальный месяц минимума WDC-SILSO. Для сглаженного числа пятен "
+            "используется отдельный 13-месячный центрированный ряд; последние шесть "
+            "месяцев закономерно отсутствуют из-за необходимости будущих значений. "
+            "Пропуски не интерполируются. Это сравнение фаз, а не прогноз."
         )
         cycle_note.setWordWrap(True)
         layout.addWidget(cycle_note)
         cycle_controls = QHBoxLayout()
         self.cycle_metric = QComboBox()
-        for metric in ("F10.7", "Ap", "SYM-H", "Sunspot Number"):
+        for metric in (
+            "F10.7", "Ap", "SYM-H", "Sunspot Number",
+            "Sunspot Number (13-month smoothed)",
+        ):
             self.cycle_metric.addItem(metric, metric)
         self.cycle_horizon = QComboBox()
         for months in (12, 24, 36, 60, 120):
