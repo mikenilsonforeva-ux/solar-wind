@@ -34,6 +34,19 @@ METRICS = {
 }
 
 
+def _forecast_g_scale(point: dict) -> str:
+    official = str(point.get("noaa_scale") or "").strip()
+    if official:
+        return official
+    try:
+        kp = float(point.get("kp"))
+    except (TypeError, ValueError):
+        return "—"
+    thresholds = ((8.67, "G5"), (7.67, "G4"), (6.67, "G3"),
+                  (5.67, "G2"), (4.67, "G1"))
+    return next((label for threshold, label in thresholds if kp >= threshold), "—")
+
+
 def _parse_time(value: str | None) -> datetime | None:
     if not value:
         return None
@@ -328,7 +341,7 @@ class AnalyticsPage(QScrollArea):
             label.setTextInteractionFlags(label.textInteractionFlags() | Qt.TextInteractionFlag.TextSelectableByMouse)
             self.assessment_details[key] = label
             layout.addWidget(label)
-        forecast_title = QLabel("Прогноз геомагнитной активности NOAA · до 72 часов")
+        forecast_title = QLabel("Прогноз геомагнитной активности NOAA · до 72 часов (3-часовые интервалы)")
         forecast_title.setObjectName("pageTitle")
         layout.addWidget(forecast_title)
         self.forecast_status = QLabel("Ожидание прогноза NOAA или архивных данных…")
@@ -391,7 +404,7 @@ class AnalyticsPage(QScrollArea):
             values = [
                 local_stamp.strftime("%d.%m %H:%M") if local_stamp else "—",
                 f"{float(point.get('kp')):.2f}" if point.get("kp") is not None else "—",
-                point.get("noaa_scale") or ("G1+" if float(point.get("kp") or 0) >= 5 else "—"),
+                _forecast_g_scale(point),
                 "Прогноз" if point.get("status") == "predicted" else "Оценка NOAA",
             ]
             for column, value in enumerate(values):
