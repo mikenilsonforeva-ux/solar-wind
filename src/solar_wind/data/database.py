@@ -99,6 +99,32 @@ class Database:
                 records,
             )
 
+    def import_observations(self, items: list[Observation]) -> int:
+        """Импортирует архивные записи, пропуская дубликаты; возвращает число новых строк."""
+        records = [
+            (
+                item.metric, item.value, item.unit,
+                item.observed_at.astimezone(timezone.utc).isoformat(),
+                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.source, item.kind.value, item.quality,
+            )
+            for item in items
+        ]
+        if not records:
+            return 0
+        with self.connect() as connection:
+            before = connection.total_changes
+            connection.executemany(
+                """
+                INSERT INTO observations
+                    (metric, value, unit, observed_at, received_at, source, kind, quality)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(metric, observed_at, source, kind) DO NOTHING
+                """,
+                records,
+            )
+            return connection.total_changes - before
+
     def list_observations(
         self, *, metric: str | None = None, since: str | None = None,
         limit: int = 10000,
