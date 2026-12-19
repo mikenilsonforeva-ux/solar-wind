@@ -33,6 +33,7 @@ from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.cme_page import CmePage
 from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
+from solar_wind.ui.metric_display import metric_for_display
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ LIVE_METRIC_STALE_LIMITS = {
     "kp": 14_400,
     "xray": 900,
 }
+
 
 
 class MetricCard(QFrame):
@@ -678,11 +680,22 @@ class MainWindow(QMainWindow):
         self.analytics_page.refresh()
         self.analytics_page.update_assessment(snapshot)
         self.analytics_page.update_forecast(snapshot)
+        archived_fallback_count = 0
+        archive_cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
+            display_metric = metric
+            if metric.get("value") is None:
+                archived_rows = self.database.list_observations(
+                    metric=key, since=archive_cutoff, limit=10000,
+                )
+                if archived_rows:
+                    display_metric = metric_for_display(metric, archived_rows[-1])
+                    if display_metric.get("value") is not None:
+                        archived_fallback_count += 1
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
             card.set_metric(
-                metric, precision=precision, scientific=(key == "xray"),
+                display_metric, precision=precision, scientific=(key == "xray"),
                 stale_after_seconds=LIVE_METRIC_STALE_LIMITS.get(key, 1200),
             )
 
@@ -704,11 +717,20 @@ class MainWindow(QMainWindow):
             if metrics.get(key, {}).get("value") is None
         )
         if errors:
+            archive_note = (
+                f"; из локального архива показано: {archived_fallback_count}"
+                if archived_fallback_count else ""
+            )
             self.connection_label.setText(
                 f"NOAA SWPC · частичные данные ({success_count}/7 показателей); "
-                f"ошибок источников: {len(errors)}"
+                f"ошибок источников: {len(errors)}{archive_note}"
             )
             self.statusBar().showMessage("Не все продукты NOAA доступны.")
+        elif archived_fallback_count:
+            self.connection_label.setText(
+                f"NOAA SWPC · обновлено; архивные значения для {archived_fallback_count} показателей"
+            )
+            self.statusBar().showMessage("Часть показателей показана из локального архива.")
         else:
             self.connection_label.setText("NOAA SWPC · оперативные данные получены")
             self.statusBar().showMessage("Обновление данных завершено")
