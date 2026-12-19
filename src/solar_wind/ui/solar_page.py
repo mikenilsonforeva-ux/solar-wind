@@ -28,6 +28,16 @@ CHANNELS = {
 }
 
 
+class _ResizableImageLabel(QLabel):
+    """Сообщает после изменения фактического размера области изображения."""
+
+    resized = Signal()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        super().resizeEvent(event)
+        self.resized.emit()
+
+
 class SolarImageWorker(QThread):
     completed = Signal(bytes, str, str, object)
     failed = Signal(str)
@@ -167,8 +177,9 @@ class SolarPage(QWidget):
         image_title.setObjectName("sectionTitle")
         image_layout.addWidget(image_title)
 
-        self.image_label = QLabel("Загрузка снимка SDO…")
+        self.image_label = _ResizableImageLabel("Загрузка снимка SDO…")
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.image_label.resized.connect(self._fit_image)
         self.image_label.setMinimumSize(300, 280)
         self.image_label.setObjectName("solarImage")
         image_layout.addWidget(self.image_label, 1)
@@ -225,8 +236,11 @@ class SolarPage(QWidget):
         self.hmi_refresh_button.clicked.connect(self.refresh_hmi_magnetogram)
         hmi_header.addWidget(self.hmi_refresh_button)
         hmi_layout.addLayout(hmi_header)
-        self.hmi_image_label = QLabel("Нажмите «Обновить магнитограмму» для загрузки данных HMI.")
+        self.hmi_image_label = _ResizableImageLabel(
+            "Нажмите «Обновить магнитограмму» для загрузки данных HMI."
+        )
         self.hmi_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.hmi_image_label.resized.connect(self._fit_hmi_image)
         self.hmi_image_label.setMinimumHeight(220)
         self.hmi_image_label.setObjectName("solarImage")
         hmi_layout.addWidget(self.hmi_image_label)
