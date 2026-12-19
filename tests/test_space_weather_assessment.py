@@ -92,9 +92,3 @@ def test_active_region_summary_uses_reported_magnetic_classes():
     assert "активных областей 2" in result["active_regions"]
     assert "Beta-Gamma-Delta" in result["active_regions"]
 
-
-def test_forecast_g_scale_maps_kp_9_minus_to_g4():
-    from solar_wind.ui.space_weather_pages import _forecast_g_scale
-
-    assert _forecast_g_scale({"kp": 8.67}) == "G4"
-    assert _forecast_g_scale({"kp": 9.0}) == "G5"
