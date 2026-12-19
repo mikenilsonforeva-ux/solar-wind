@@ -174,3 +174,38 @@ def test_localized_off_limb_bright_structure_survives_angular_background():
 
     assert result.prominences
     assert any(item.x >= 100 for item in result.prominences)
+
+
+
+def test_rejects_broad_tangential_limb_arc():
+    width = height = 192
+    center = 96
+    radius = 52
+    pixels = bytearray([90] * (width * height))
+    # Bright vertical arc at the east limb: tangentially broad, radially thin.
+    _paint(pixels, width, 151, 48, 158, 145, 245)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+        min_component_pixels=5,
+    )
+
+    assert result.prominences == ()
+
+
+def test_keeps_compact_radial_prominence_candidate():
+    width = height = 192
+    center = 96
+    radius = 52
+    pixels = bytearray([90] * (width * height))
+    # Compact feature extending outward from the east limb.
+    _paint(pixels, width, 148, 91, 166, 99, 245)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+        min_component_pixels=5,
+    )
+
+    assert result.prominences
