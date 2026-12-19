@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from calendar import monthrange
 from datetime import timezone
 from pathlib import Path
 
@@ -234,13 +235,16 @@ class Database:
         if not fetched_at:
             raise ValueError("Не указано время получения")
         definitions = (
-            ("f107", "GFZ Potsdam Fobs", 31),
-            ("ap", "GFZ Potsdam Ap", 31),
-            ("symh", "WDC Kyoto SYM-H", 31 * 24 * 60),
+            ("f107", "GFZ Potsdam Fobs", 0),
+            ("ap", "GFZ Potsdam Ap", 0),
+            ("symh", "WDC Kyoto SYM-H", 0),
         )
         saved = 0
         with self.connect() as connection:
-            for metric, source, expected in definitions:
+            year, month_number = (int(part) for part in month.split("-"))
+            days_in_month = monthrange(year, month_number)[1]
+            for metric, source, _ in definitions:
+                expected = days_in_month if metric in ("f107", "ap") else days_in_month * 24 * 60
                 error = (result.get("errors") or {}).get(metric)
                 summary = result.get(metric)
                 if error:
