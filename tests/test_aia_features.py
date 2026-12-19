@@ -132,3 +132,45 @@ def test_rejects_components_touching_image_crop_edge():
     )
 
     assert result.prominences == ()
+
+
+
+def test_angular_background_gradient_does_not_create_candidates():
+    from math import atan2, pi
+
+    width = height = 128
+    center = 64
+    radius = 34
+    pixels = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            angle = (atan2(y - center, x - center) + pi) / (2 * pi)
+            distance = ((x - center) ** 2 + (y - center) ** 2) ** 0.5
+            # Smooth angular and radial coronal glow, without local structures.
+            value = int(65 + 25 * angle + min(45, distance * 0.45))
+            pixels[y * width + x] = min(255, value)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+    )
+
+    assert result.prominences == ()
+
+
+def test_localized_off_limb_bright_structure_survives_angular_background():
+    width = height = 128
+    center = 64
+    radius = 34
+    pixels = bytearray([90] * (width * height))
+    # A compact bright structure just outside the east limb.
+    _paint(pixels, width, 101, 59, 107, 66, 245)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+        min_component_pixels=5,
+    )
+
+    assert result.prominences
+    assert any(item.x >= 100 for item in result.prominences)
