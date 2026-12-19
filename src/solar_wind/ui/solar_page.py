@@ -353,7 +353,7 @@ class SolarPage(QWidget):
         self._refresh_archive_frames(select_latest=True)
         return True
 
-    def _refresh_archive_frames(self, select_latest: bool = True) -> None:
+    def _refresh_archive_frames(\n        self, select_latest: bool = True, display_frame: bool = True\n    ) -> None:
         """Обновляет шкалу времени и загружает список кадров выбранного канала."""
         channel = CHANNELS[self.channel_box.currentText()]
         try:
@@ -374,7 +374,12 @@ class SolarPage(QWidget):
         if not self.archive_frames:
             self.archive_status.setText("Архив: кадров пока нет")
             return
-        self._show_archive_frame(self.archive_slider.value())
+        if display_frame:
+            self._show_archive_frame(self.archive_slider.value())
+        else:
+            self.archive_status.setText(
+                f"В архиве {len(self.archive_frames)} кадров · выберите кадр на шкале"
+            )
 
     def _show_archive_frame(self, index: int) -> None:
         if not self.archive_frames or not 0 <= index < len(self.archive_frames):
