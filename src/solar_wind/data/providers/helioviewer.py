@@ -17,7 +17,8 @@ from solar_wind.analysis.solar_geometry import (
 API_BASE = "https://api.helioviewer.org/v2"
 AIA_304_SOURCE_ID = 13
 IMAGE_WIDTH = 1024
-MAX_IMAGE_BYTES = 12 * 1024 * 1024
+MAX_IMAGE_WIDTH = 4096
+MAX_IMAGE_BYTES = 64 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,19 +30,25 @@ class HelioviewerAIAImage:
     geometry: SolarDiskGeometry
     observed_at: str
     image_id: int
+    requested_width: int
 
 
 def fetch_aia304_image(
     *,
     requested_at: datetime | None = None,
+    image_width: int = IMAGE_WIDTH,
     client: httpx.Client | None = None,
 ) -> HelioviewerAIAImage:
-    """Fetch the closest AIA 304 frame and its rendered image by the same ID.
+    """Fetch a rendered AIA 304 frame by its exact Helioviewer image ID.
 
-    Helioviewer getClosestImage supplies source-frame geometry. downloadImage
-    is then called with that exact frame ID; no independently-timed image or
-    geometry is combined with it.
+    The default 1024-pixel output preserves the lightweight UI path. Pass
+    image_width=4096 to request the native AIA dimensions for WCS-based
+    validation and analysis, avoiding any WCS resize in that path. The API
+    does not upscale sources smaller than the requested width.
     """
+    if isinstance(image_width, bool) or not isinstance(image_width, int) or not 1 <= image_width <= MAX_IMAGE_WIDTH:
+        raise ValueError(f"image_width должен быть целым числом от 1 до {MAX_IMAGE_WIDTH}.")
+
     moment = requested_at or datetime.now(timezone.utc)
     if moment.tzinfo is None:
         raise ValueError("requested_at должен содержать часовой пояс.")
@@ -78,7 +85,7 @@ def fetch_aia304_image(
 
         image_response = session.get(
             f"{API_BASE}/downloadImage/",
-            params={"id": image_id, "width": IMAGE_WIDTH, "type": "jpg"},
+            params={"id": image_id, "width": image_width, "type": "jpg"},
         )
         image_response.raise_for_status()
         content_type = image_response.headers.get("content-type", "").lower()
@@ -104,6 +111,7 @@ def fetch_aia304_image(
             geometry=geometry,
             observed_at=observed_at,
             image_id=image_id,
+            requested_width=image_width,
         )
     finally:
         if owns_client:
