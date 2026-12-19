@@ -271,9 +271,7 @@ def fetch_live_snapshot(timeout: float = 12.0) -> LiveSnapshot:
         ) as client:
             for name, path in ENDPOINTS.items():
                 try:
-                    response = client.get(BASE + path)
-                    response.raise_for_status()
-                    payloads[name] = response.json()
+                    payloads[name] = get_json_with_retry(client, BASE + path)
                 except Exception as exc:  # noqa: BLE001 - изолируем сбой отдельного продукта
                     errors[name] = f"{type(exc).__name__}: {exc}"
     except Exception as exc:  # noqa: BLE001 - включая ошибки proxy/DNS при создании клиента
