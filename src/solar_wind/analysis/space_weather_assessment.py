@@ -97,9 +97,9 @@ def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict
         freshness = f"Kp получен {age:.0f} мин назад; показатель может не отражать текущую обстановку."
     else:
         freshness = f"Возраст измерения Kp: {age:.0f} мин."
-    if age is None:
+    if kp is not None and age is None:
         g_label = "Время неизвестно · " + g_label
-    elif age > 180:
+    elif kp is not None and age > 180:
         g_label = "Устаревшие данные · " + g_label
 
     proton_age = _age_minutes(metrics.get("proton_flux", {}), now)
