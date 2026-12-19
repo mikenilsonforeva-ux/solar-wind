@@ -35,3 +35,24 @@ def test_rejects_non_jpeg(tmp_path, monkeypatch):
     monkeypatch.setattr(image_archive, "_archive_dir", lambda: tmp_path)
     with pytest.raises(ValueError, match="JPEG"):
         image_archive.save_image("0171", b"not an image")
+
+
+def test_list_images_returns_frames_newest_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(image_archive, "_archive_dir", lambda: tmp_path)
+    payloads = [bytes((255, 216, 255, index)) for index in range(3)]
+    for payload in payloads:
+        image_archive.save_image("0171", payload)
+    frames = image_archive.list_images("0171")
+    assert [frame["data"] for frame in frames] == list(reversed(payloads))
+    assert len(frames) == 3
+
+
+def test_list_images_returns_empty_for_valid_empty_channel(tmp_path, monkeypatch):
+    monkeypatch.setattr(image_archive, "_archive_dir", lambda: tmp_path)
+    assert image_archive.list_images("0211") == []
+
+
+def test_list_images_rejects_unknown_channel(tmp_path, monkeypatch):
+    monkeypatch.setattr(image_archive, "_archive_dir", lambda: tmp_path)
+    with pytest.raises(ValueError, match="Неизвестный канал"):
+        image_archive.list_images("304")
