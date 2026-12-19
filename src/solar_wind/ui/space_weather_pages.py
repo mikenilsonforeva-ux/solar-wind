@@ -328,9 +328,25 @@ class AnalyticsPage(QScrollArea):
             label.setTextInteractionFlags(label.textInteractionFlags() | Qt.TextInteractionFlag.TextSelectableByMouse)
             self.assessment_details[key] = label
             layout.addWidget(label)
+        forecast_title = QLabel("Прогноз геомагнитной активности NOAA · до 72 часов")
+        forecast_title.setObjectName("pageTitle")
+        layout.addWidget(forecast_title)
+        self.forecast_status = QLabel("Ожидание прогноза NOAA или архивных данных…")
+        self.forecast_status.setWordWrap(True)
+        self.forecast_status.setObjectName("muted")
+        layout.addWidget(self.forecast_status)
+        self.forecast_table = QTableWidget(0, 4)
+        self.forecast_table.setHorizontalHeaderLabels(["Время (местное)", "Kp", "Шкала G", "Тип данных"])
+        self.forecast_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.forecast_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.forecast_table.setAlternatingRowColors(True)
+        self.forecast_table.verticalHeader().setVisible(False)
+        self.forecast_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.forecast_table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.forecast_table)
+
         controls = QHBoxLayout()
-        self.metric = QComboBox()
-        for key, (label, unit) in METRICS.items():
+        self.metric = QComboBox()        for key, (label, unit) in METRICS.items():
             self.metric.addItem(f"{label} ({unit})" if unit else label, key)
         controls.addWidget(QLabel("Показатель:"))
         controls.addWidget(self.metric)
@@ -362,6 +378,34 @@ class AnalyticsPage(QScrollArea):
         )
         for key, label in self.assessment_details.items():
             label.setText(label.text().split(": ", 1)[0] + ": " + assessment[key])
+
+    def update_forecast(self, snapshot: dict) -> None:
+        points = snapshot.get("kp_forecast", [])
+        fetched = _parse_time(snapshot.get("forecast_fetched_at") or snapshot.get("fetched_at"))
+        now = datetime.now(timezone.utc)
+        self.forecast_table.setRowCount(len(points))
+        for row_index, point in enumerate(points):
+            stamp = _parse_time(point.get("time_tag"))
+            local_stamp = stamp.astimezone() if stamp else None
+            values = [
+                local_stamp.strftime("%d.%m %H:%M") if local_stamp else "—",
+                f"{float(point.get('kp')):.2f}" if point.get("kp") is not None else "—",
+                point.get("noaa_scale") or ("G1+" if float(point.get("kp") or 0) >= 5 else "—"),
+                "Прогноз" if point.get("status") == "predicted" else "Оценка NOAA",
+            ]
+            for column, value in enumerate(values):
+                self.forecast_table.setItem(row_index, column, QTableWidgetItem(str(value)))
+        if not points:
+            self.forecast_status.setText("Прогноз NOAA недоступен и отсутствует в локальном архиве.")
+        elif fetched is None:
+            self.forecast_status.setText(f"Точек прогноза: {len(points)} · время выпуска неизвестно; актуальность не подтверждена.")
+        else:
+            age_hours = max(0.0, (now - fetched).total_seconds() / 3600)
+            freshness = "АКТУАЛЬНЫЙ выпуск" if age_hours <= 18 else "УСТАРЕВШИЙ выпуск"
+            self.forecast_status.setText(
+                f"{freshness} · получен {fetched.astimezone().strftime('%d.%m.%Y %H:%M %Z')} · "
+                f"возраст {age_hours:.1f} ч · {len(points)} трёхчасовых интервалов. Прогноз не является измерением."
+            )
 
     def refresh(self, *_args) -> None:
         key = self.metric.currentData()
