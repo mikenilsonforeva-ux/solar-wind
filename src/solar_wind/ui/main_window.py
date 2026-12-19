@@ -572,6 +572,10 @@ class MainWindow(QMainWindow):
         snapshot["mag_history"] = self._merge_series_rows(mag_rows)
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
+        self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
+        self.aurora_page.set_conditions(
+            snapshot.get("aurora_conditions"), snapshot.get("aurora_conditions_error")
+        )
         self.cme_page.set_events(snapshot.get("cme", []), snapshot.get("cme_error"))
         self.cme_page.set_event_timeline(
             build_event_timeline(snapshot.get("flare_events", []), snapshot.get("cme", [])),
