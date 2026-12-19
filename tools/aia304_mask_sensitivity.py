@@ -6,9 +6,88 @@ import json
 from pathlib import Path
 
 try:
-    from .aia304_mask_stability import analyze
+    from .aia304_mask_stability import analyze, group_mask_candidates
 except ImportError:  # Direct execution
-    from aia304_mask_stability import analyze
+    from aia304_mask_stability import analyze, group_mask_candidates
+
+
+def adjusted_rand_index(left: list[list[int]], right: list[list[int]]) -> float | None:
+    """Adjusted Rand index for two partitions of the same indexed components."""
+    from math import comb
+
+    left_flat = sorted(index for group in left for index in group)
+    right_flat = sorted(index for group in right for index in group)
+    if left_flat != right_flat:
+        raise ValueError("partitions must contain the same component indices")
+    n = len(left_flat)
+    if n < 2:
+        return None
+
+    contingency: dict[tuple[int, int], int] = {}
+    left_sizes = [len(group) for group in left]
+    right_sizes = [len(group) for group in right]
+    for i, a in enumerate(left):
+        for j, b in enumerate(right):
+            overlap = len(set(a).intersection(b))
+            if overlap:
+                contingency[(i, j)] = overlap
+    sum_cells = sum(comb(value, 2) for value in contingency.values())
+    sum_left = sum(comb(value, 2) for value in left_sizes)
+    sum_right = sum(comb(value, 2) for value in right_sizes)
+    total = comb(n, 2)
+    expected = sum_left * sum_right / total
+    maximum = (sum_left + sum_right) / 2
+    if maximum == expected:
+        return 1.0
+    return (sum_cells - expected) / (maximum - expected)
+
+
+def _partition_sensitivity(report: dict, gaps: list[float]) -> dict:
+    output = []
+    for kind in ("bright_off_limb", "dark_on_disk"):
+        for side, geometry_key, source_label in (
+            ("native_locally_resampled", "native_resampled", "native"),
+            ("helioviewer_download_1024", "helioviewer_1024", "helioviewer"),
+        ):
+            for frame in report["frames"]:
+                candidates = frame["detector"][side]["candidates"][kind]
+                radius = frame["geometry"][geometry_key]["radius"]
+                partitions = {
+                    gap: [
+                        group["candidate_indices"]
+                        for group in group_mask_candidates(candidates, gap, radius)
+                    ]
+                    for gap in gaps
+                }
+                for index, left_gap in enumerate(gaps):
+                    for right_gap in gaps[index + 1:]:
+                        output.append({
+                            "feature": kind,
+                            "source": source_label,
+                            "image_id": frame["image_id"],
+                            "gap_a_rsun": left_gap,
+                            "gap_b_rsun": right_gap,
+                            "candidate_count": len(candidates),
+                            "adjusted_rand_index": adjusted_rand_index(
+                                partitions[left_gap], partitions[right_gap]
+                            ),
+                        })
+    summaries = []
+    for kind in ("bright_off_limb", "dark_on_disk"):
+        for source in ("native", "helioviewer"):
+            values = [
+                item["adjusted_rand_index"] for item in output
+                if item["feature"] == kind and item["source"] == source
+                and item["adjusted_rand_index"] is not None
+            ]
+            summaries.append({
+                "feature": kind, "source": source,
+                "pairwise_frame_comparisons": len(values),
+                "mean_adjusted_rand_index": sum(values) / len(values) if values else None,
+                "minimum_adjusted_rand_index": min(values) if values else None,
+            })
+    return {"method": "adjusted Rand index of candidate-component partitions across gap thresholds",
+            "comparisons": output, "summary": summaries}
 
 
 def summarize_sweep(report: dict, gap_thresholds: list[float],
@@ -55,6 +134,7 @@ def summarize_sweep(report: dict, gap_thresholds: list[float],
                 "match_distance_rsun": distance,
                 "features": features,
             })
+    partition_stability = _partition_sensitivity(report, gap_thresholds)
     baseline = next(
         (item for item in results
          if item["gap_threshold_rsun"] == 0.015 and item["match_distance_rsun"] == 0.03),
@@ -78,6 +158,7 @@ def summarize_sweep(report: dict, gap_thresholds: list[float],
         "baseline": {"gap_threshold_rsun": 0.015, "match_distance_rsun": 0.03},
         "baseline_included": baseline is not None,
         "results": results,
+        "partition_stability": partition_stability,
         "limitations": [
             "Parameter stability is not physical validation or a probability of event identity.",
             "Greedy nearest-center matching is deterministic but not globally optimal.",
