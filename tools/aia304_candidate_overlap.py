@@ -62,6 +62,7 @@ def compare_candidates(left: list[dict], right: list[dict],
     if max_centroid_distance_rsun < 0:
         raise ValueError("max_centroid_distance_rsun must be non-negative")
     edges = []
+    nearby_nonoverlap = []
     left_degree = [0] * len(left)
     right_degree = [0] * len(right)
     nearest_left = [None] * len(left)
@@ -88,6 +89,12 @@ def compare_candidates(left: list[dict], right: list[dict],
                     "helioviewer_candidate_index": j,
                     "centroid_distance_rsun": distance,
                     **overlap,
+                })
+            elif distance <= max_centroid_distance_rsun:
+                nearby_nonoverlap.append({
+                    "native_candidate_index": i,
+                    "helioviewer_candidate_index": j,
+                    "centroid_distance_rsun": distance,
                 })
 
     # Greedy assignment prioritizes mask Dice, then intersection, then proximity.
@@ -129,6 +136,7 @@ def compare_candidates(left: list[dict], right: list[dict],
         "helioviewer_merge_candidates": merge_candidates,
         "one_to_one_pairs": pairs,
         "all_overlap_edges": edges,
+        "nearby_nonoverlap_pairs": nearby_nonoverlap,
         "nearest_centroid_without_overlap_filter": {
             "native_to_helioviewer": nearest_left,
             "helioviewer_to_native": nearest_right,
