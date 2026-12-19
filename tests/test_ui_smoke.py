@@ -312,6 +312,7 @@ def test_historical_archive_cycle_selector_includes_smoothed_silso(app, tmp_path
     index = page.cycle_metric.findData("Sunspot Number (13-month smoothed)")
     assert index >= 0
     page.cycle_metric.setCurrentIndex(index)
+    page.cycle_horizon.setCurrentIndex(page.cycle_horizon.findData(12))
     assert page.cycle_table.rowCount() == 48
     assert "заполнено 0 из 48" in page.cycle_status.text()
     page.grab()
