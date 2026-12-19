@@ -19,7 +19,12 @@ def test_historical_archive_persists_months_and_resumes_per_metric(tmp_path):
             "errors": {"ap": "temporary outage", "symh": "timeout"},
         }
 
-    archive = HistoricalIndexArchive(db, fetcher=fetcher)
+    archive = HistoricalIndexArchive(
+        db, fetcher=fetcher,
+        sunspot_fetcher=lambda y, m: {
+            "month": f"{y:04d}-{m:02d}", "summary": None, "error": None,
+        },
+    )
     first = archive.import_month(2026, 11)
     assert first["f107"]["status"] == "imported"
     assert first["ap"]["status"] == "error"
@@ -51,7 +56,12 @@ def test_historical_archive_range_is_sequential_and_bounded(tmp_path):
         calls.append((year, month))
         return {"month": f"{year:04d}-{month:02d}", "errors": {}}
 
-    archive = HistoricalIndexArchive(db, fetcher=fetcher)
+    archive = HistoricalIndexArchive(
+        db, fetcher=fetcher,
+        sunspot_fetcher=lambda y, m: {
+            "month": f"{y:04d}-{m:02d}", "summary": None, "error": None,
+        },
+    )
     result = archive.import_range(2024, 11, 2025, 2, max_months=4)
     assert [row["month"] for row in result] == [
         "2024-11", "2024-12", "2025-01", "2025-02"
@@ -62,7 +72,10 @@ def test_historical_archive_range_is_sequential_and_bounded(tmp_path):
 def test_historical_archive_rejects_unbounded_range(tmp_path):
     db = Database(tmp_path / "archive.sqlite3")
     db.initialize()
-    archive = HistoricalIndexArchive(db, fetcher=lambda *_: {})
+    archive = HistoricalIndexArchive(
+        db, fetcher=lambda *_: {},
+        sunspot_fetcher=lambda *_: {"summary": None, "error": None},
+    )
     try:
         archive.import_range(2000, 1, 2026, 12)
     except ValueError as exc:
