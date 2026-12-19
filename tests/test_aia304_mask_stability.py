@@ -48,3 +48,14 @@ def test_matching_empty_inputs_has_null_fractions():
     assert result["matches"] == 0
     assert result["native_match_fraction"] is None
     assert result["helioviewer_match_fraction"] is None
+
+
+def test_groups_and_matches_preserve_original_candidate_indices():
+    items = [
+        candidate(0.0, [[10, 10, 11]]),
+        candidate(0.01, [[10, 13, 14]]),
+        candidate(0.5, [[10, 90, 91]]),
+    ]
+    groups = group_mask_candidates(items, 0.002, 1000)
+    assert sorted(index for group in groups for index in group["candidate_indices"]) == [0, 1, 2]
+    assert sorted(tuple(group["candidate_indices"]) for group in groups) == [(0, 1), (2,)]
