@@ -6,7 +6,10 @@ import json
 from math import hypot
 from pathlib import Path
 
-from tools.aia304_candidate_grouping import _bbox_gap
+try:
+    from .aia304_candidate_grouping import _bbox_gap
+except ImportError:  # Direct execution: python tools/aia304_chain_diagnostics.py
+    from aia304_candidate_grouping import _bbox_gap
 
 
 def summarize(candidates: list[dict], gap_threshold_rsun: float) -> dict:
