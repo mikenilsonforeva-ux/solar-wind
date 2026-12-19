@@ -302,7 +302,8 @@ def track_surface_sequence(
         }
     transitions = []
     for index in range(len(frames) - 1):
-        geometry_key = "native_resampled" if source == "native_locally_resampled" else "helioviewer_1024"\n        radius = float(frames[index + 1]["geometry"][geometry_key]["radius"])
+        geometry_key = "native_resampled" if source == "native_locally_resampled" else "helioviewer_1024"
+        radius = float(frames[index + 1]["geometry"][geometry_key]["radius"])
         transitions.append({
             "from_image_id": frames[index]["image_id"],
             "to_image_id": frames[index + 1]["image_id"],
