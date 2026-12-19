@@ -5,16 +5,16 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
-from PySide6.QtCore import QThread, Qt, Signal
+from PySide6.QtCore import QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton,
-    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QSplitter,
+    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QSplitter, QSlider,
 )
 
 from solar_wind.analysis.aia_features import detect_aia304_candidates
 from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
-from solar_wind.data.image_archive import load_latest_image, save_image
+from solar_wind.data.image_archive import list_images, load_latest_image, save_image
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
 from solar_wind.ui.solar_globe import SolarGlobe
 
@@ -169,6 +169,25 @@ class SolarPage(QWidget):
         self.feature_summary.setWordWrap(True)
         image_layout.addWidget(self.feature_summary)
 
+        archive_controls = QHBoxLayout()
+        self.archive_status = QLabel("Архив: кадров пока нет")
+        self.archive_status.setObjectName("muted")
+        archive_controls.addWidget(self.archive_status, 1)
+        self.archive_slider = QSlider(Qt.Orientation.Horizontal)
+        self.archive_slider.setRange(0, 0)
+        self.archive_slider.setEnabled(False)
+        self.archive_slider.setToolTip("Выбор кадра в локальном архиве: от нового к старому")
+        self.archive_slider.valueChanged.connect(self._show_archive_frame)
+        archive_controls.addWidget(self.archive_slider, 2)
+        self.archive_play_button = QPushButton("▶ Анимация")
+        self.archive_play_button.setEnabled(False)
+        self.archive_play_button.clicked.connect(self._toggle_archive_playback)
+        archive_controls.addWidget(self.archive_play_button)
+        image_layout.addLayout(archive_controls)
+        self.archive_timer = QTimer(self)
+        self.archive_timer.setInterval(1000)
+        self.archive_timer.timeout.connect(self._advance_archive_frame)
+
         visual_splitter.addWidget(self.image_frame)
         visual_splitter.setStretchFactor(0, 1)
         visual_splitter.setStretchFactor(1, 1)
@@ -241,10 +260,13 @@ class SolarPage(QWidget):
     def refresh_image(self, *_args) -> None:
         if self.image_worker is not None and self.image_worker.isRunning():
             return
+        self.archive_timer.stop()
+        self.archive_play_button.setText("▶ Анимация")
 
         label = self.channel_box.currentText()
         channel = CHANNELS[label]
         has_cached_image = self._show_cached_image(channel)
+        self._refresh_archive_frames(select_latest=True)
         self.refresh_button.setEnabled(False)
         if not has_cached_image:
             self.image_label.setText("Загрузка снимка SDO / Helioviewer…")
@@ -297,6 +319,7 @@ class SolarPage(QWidget):
                 "Экспериментальный анализ структур включён только для AIA 304 Å."
             )
         self._fit_image()
+        self._refresh_archive_frames(select_latest=True, display_frame=False)
 
     def _show_cached_image(self, channel: str) -> bool:
         """Мгновенно показывает последний локальный кадр до сетевого обновления."""
@@ -327,7 +350,80 @@ class SolarPage(QWidget):
             "не пересчитывается."
         )
         self._fit_image()
+        self._refresh_archive_frames(select_latest=True)
         return True
+
+    def _refresh_archive_frames(
+        self, select_latest: bool = True, display_frame: bool = True
+    ) -> None:
+        """Обновляет шкалу времени и загружает список кадров выбранного канала."""
+        channel = CHANNELS[self.channel_box.currentText()]
+        try:
+            self.archive_frames = list_images(channel)
+        except (OSError, ValueError):
+            self.archive_frames = []
+        maximum = max(0, len(self.archive_frames) - 1)
+        self.archive_slider.blockSignals(True)
+        self.archive_slider.setRange(0, maximum)
+        if select_latest:
+            self.archive_slider.setValue(0)
+        else:
+            self.archive_slider.setValue(min(self.archive_slider.value(), maximum))
+        self.archive_slider.blockSignals(False)
+        has_sequence = len(self.archive_frames) > 1
+        self.archive_slider.setEnabled(has_sequence)
+        self.archive_play_button.setEnabled(has_sequence)
+        if not self.archive_frames:
+            self.archive_status.setText("Архив: кадров пока нет")
+            return
+        if display_frame:
+            self._show_archive_frame(self.archive_slider.value())
+        else:
+            self.archive_status.setText(
+                f"В архиве {len(self.archive_frames)} кадров · выберите кадр на шкале"
+            )
+
+    def _show_archive_frame(self, index: int) -> None:
+        if not self.archive_frames or not 0 <= index < len(self.archive_frames):
+            return
+        frame = self.archive_frames[index]
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(frame["data"], "JPG"):
+            self.archive_status.setText("Архивный кадр не удалось декодировать")
+            return
+        self.current_pixmap = pixmap
+        self.current_image_size = (pixmap.width(), pixmap.height())
+        self.current_candidates = ()
+        saved_at = frame.get("saved_at") or "время сохранения неизвестно"
+        observed_at = frame.get("modified") or "время наблюдения не предоставлено"
+        self.archive_status.setText(
+            f"Архивный кадр {index + 1}/{len(self.archive_frames)} · сохранён {saved_at}"
+        )
+        self.image_info.setText(
+            f"Исторический кадр локального архива · Last-Modified: {observed_at} · "
+            f"сохранён: {saved_at} UTC"
+        )
+        self.feature_summary.setText(
+            "Выбран сохранённый кадр. Автоматический анализ архивных кадров пока не выполняется."
+        )
+        self._fit_image()
+
+    def _toggle_archive_playback(self) -> None:
+        if self.archive_timer.isActive():
+            self.archive_timer.stop()
+            self.archive_play_button.setText("▶ Анимация")
+            return
+        if len(self.archive_frames) < 2:
+            return
+        self.archive_slider.setValue(self.archive_slider.maximum())
+        self.archive_play_button.setText("Ⅱ Пауза")
+        self.archive_timer.start()
+
+    def _advance_archive_frame(self) -> None:
+        current = self.archive_slider.value()
+        self.archive_slider.setValue(
+            self.archive_slider.maximum() if current <= 0 else current - 1
+        )
 
     def _fit_image(self) -> None:
         if self.current_pixmap.isNull():

@@ -64,3 +64,36 @@ def load_latest_image(channel: str):
         "modified": str(metadata.get("modified") or ""),
         "saved_at": str(metadata.get("saved_at") or ""),
     }
+
+
+def list_images(channel: str):
+    """Возвращает архив канала от нового кадра к старому."""
+    if channel not in CHANNELS:
+        raise ValueError(f"Неизвестный канал AIA: {channel}")
+    directory = _archive_dir()
+    if not directory.exists():
+        return []
+    images = sorted(
+        directory.glob(f"aia_{channel}_*.jpg"),
+        key=lambda item: item.name,
+        reverse=True,
+    )
+    frames = []
+    for image_path in images:
+        try:
+            data = image_path.read_bytes()
+            metadata = json.loads(
+                image_path.with_suffix(".json").read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            metadata = {}
+            try:
+                data = image_path.read_bytes()
+            except OSError:
+                continue
+        frames.append({
+            "data": data,
+            "modified": str(metadata.get("modified") or ""),
+            "saved_at": str(metadata.get("saved_at") or ""),
+        })
+    return frames
