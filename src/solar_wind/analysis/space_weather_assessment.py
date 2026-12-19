@@ -130,6 +130,21 @@ def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict
     else:
         solar_wind = f"По последнему измерению Bz ({bz:.1f} нТл) выраженный южный компонент не отмечен."
 
+    regions = snapshot.get("active_regions", [])
+    if isinstance(regions, list) and regions:
+        classes = sorted({
+            str(region.get("magnetic_class") or region.get("mag_class"))
+            for region in regions
+            if isinstance(region, dict)
+            and (region.get("magnetic_class") or region.get("mag_class"))
+            and str(region.get("magnetic_class") or region.get("mag_class")) != "—"
+        })
+        region_summary = f"В последнем отчёте NOAA: активных областей {len(regions)}."
+        if classes:
+            region_summary += " Магнитные классы: " + ", ".join(classes[:8]) + "."
+    else:
+        region_summary = "Данные об активных областях NOAA отсутствуют; число областей не оценено."
+
     events = snapshot.get("flare_events", [])
     recent = [event for event in events if str(event.get("max_class", "")).startswith(("M", "X"))]
     if recent:
@@ -180,6 +195,7 @@ def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict
         "particle_radiation_effect": s_effect,
         "solar_wind": solar_wind,
         "flares": flare_summary,
+        "active_regions": region_summary,
         "health": health,
         "source": source,
     }
