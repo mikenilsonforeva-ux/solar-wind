@@ -209,3 +209,24 @@ def test_keeps_compact_radial_prominence_candidate():
     )
 
     assert result.prominences
+
+
+def test_ignores_bright_chromospheric_rim_inside_inner_off_limb_margin():
+    width = height = 96
+    center = 48
+    radius = 27
+    pixels = bytearray([90] * (width * height))
+    # A narrow bright ring immediately outside the supplied disk radius.
+    # It represents the 304 Å limb halo, not a localized off-limb structure.
+    for y in range(height):
+        for x in range(width):
+            distance = ((x - center) ** 2 + (y - center) ** 2) ** 0.5
+            if radius * 1.02 <= distance <= radius * 1.05:
+                pixels[y * width + x] = 255
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+    )
+
+    assert result.prominences == ()
