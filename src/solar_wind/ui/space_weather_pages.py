@@ -9,7 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
-    QComboBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QComboBox, QScrollArea, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from solar_wind.data.database import Database
@@ -289,13 +289,16 @@ class HistoryPage(QWidget):
         QMessageBox.information(self, "Экспорт завершён", f"Сохранено записей: {len(self.rows)}")
 
 
-class AnalyticsPage(QWidget):
+class AnalyticsPage(QScrollArea):
     """Сравнительные графики сохранённых рядов и выгрузка данных."""
 
     def __init__(self, database: Database, parent=None):
         super().__init__(parent)
         self.database = database
-        layout = QVBoxLayout(self)
+        self.setWidgetResizable(True)
+        content = QWidget()
+        self.setWidget(content)
+        layout = QVBoxLayout(content)
         title = QLabel("Аналитика и сравнение показателей")
         title.setObjectName("pageTitle")
         layout.addWidget(title)
