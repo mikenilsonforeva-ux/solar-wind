@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Callable
 
 from solar_wind.data.database import Database
@@ -11,11 +11,13 @@ from solar_wind.data.providers.historical_indices import fetch_historical_month
 METRICS = ("f107", "ap", "symh")
 
 
-def iter_months(start_year: int, end_year: int):
-    if not 1932 <= start_year <= end_year <= datetime.now(timezone.utc).year:
+def iter_months(start_year: int, end_year: int, *, today: date | None = None):
+    current = today or datetime.now(timezone.utc).date()
+    if not 1932 <= start_year <= end_year <= current.year:
         raise ValueError("Годы должны находиться в диапазоне 1932 — текущий год")
     for year in range(start_year, end_year + 1):
-        for month in range(1, 13):
+        final_month = current.month if year == current.year else 12
+        for month in range(1, final_month + 1):
             yield f"{year:04d}-{month:02d}"
 
 
