@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from solar_wind.analysis.space_weather_assessment import (
-    assess_space_weather, geomagnetic_level, xray_level,
+    assess_space_weather, geomagnetic_level, solar_radiation_level, xray_level,
 )
 
 
@@ -47,3 +47,21 @@ def test_assessment_discloses_stale_data_and_health_limitations():
 def test_missing_kp_is_not_reported_as_quiet_conditions():
     result = assess_space_weather({"metrics": {}})
     assert result["geomagnetic"] == "Нет оценки"
+
+
+
+def test_solar_radiation_noaa_s_scale_thresholds():
+    assert solar_radiation_level(0.5)[0] == "S0 · ниже порога S1"
+    assert solar_radiation_level(10)[0].startswith("S1")
+    assert solar_radiation_level(100)[0].startswith("S2")
+    assert solar_radiation_level(1000)[0].startswith("S3")
+    assert solar_radiation_level(10000)[0].startswith("S4")
+    assert solar_radiation_level(100000)[0].startswith("S5")
+
+
+def test_assessment_uses_measured_goes_proton_flux_for_health_context():
+    result = assess_space_weather({
+        "metrics": {"proton_flux": {"value": 25, "observed_at": "2026-12-19T12:00:00+00:00"}}
+    })
+    assert result["particle_radiation"].startswith("S1")
+    assert "авиации" in result["health"]
