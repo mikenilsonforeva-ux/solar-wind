@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from threading import Event
+import csv
 
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QPushButton, QSpinBox, QTableWidget,
-    QTableWidgetItem, QVBoxLayout, QWidget,
+    QComboBox, QFileDialog, QHBoxLayout, QLabel, QPushButton, QSpinBox,
+    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from solar_wind.data.database import Database
@@ -159,6 +160,9 @@ class HistoricalArchivePage(QWidget):
         cycle_controls.addWidget(self.cycle_metric)
         cycle_controls.addWidget(QLabel("Фаза:"))
         cycle_controls.addWidget(self.cycle_horizon)
+        self.export_cycle_button = QPushButton("Экспорт CSV")
+        self.export_cycle_button.clicked.connect(self.export_cycle_comparison)
+        cycle_controls.addWidget(self.export_cycle_button)
         cycle_controls.addStretch()
         layout.addLayout(cycle_controls)
         self.cycle_status = QLabel("Сравнение появится после импорта исторических месяцев.")
@@ -271,6 +275,48 @@ class HistoricalArchivePage(QWidget):
             self.worker.cancel()
             self.worker.wait(60_000)
         super().closeEvent(event)
+
+    def export_cycle_comparison(self) -> None:
+        metric = self.cycle_metric.currentData()
+        horizon = self.cycle_horizon.currentData()
+        safe_metric = "".join(
+            character.lower() if character.isalnum() else "-"
+            for character in metric
+        ).strip("-")
+        default_name = f"solar-cycle-{safe_metric}-{horizon}m.csv"
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Экспорт сравнения солнечных циклов", default_name,
+            "CSV (*.csv)",
+        )
+        if not path:
+            return
+        records = self.database.list_historical_months(metric, limit=1200)
+        rows = align_cycle_months(
+            records, metric=metric, months_after_minimum=horizon,
+        )
+        try:
+            with open(path, "w", encoding="utf-8-sig", newline="") as output:
+                writer = csv.writer(output)
+                writer.writerow([
+                    "metric", "cycle", "elapsed_month", "calendar_month_utc",
+                    "value", "count", "coverage", "source",
+                ])
+                for item in rows:
+                    writer.writerow([
+                        metric, item["cycle"], item["elapsed_month"],
+                        item["calendar_month"],
+                        "" if item["value"] is None else item["value"],
+                        "" if item["value"] is None else item["count"],
+                        "available" if item["value"] is not None else "missing",
+                        item["source"] or "",
+                    ])
+        except OSError as exc:
+            self.cycle_status.setText(f"Не удалось сохранить CSV: {exc}")
+            return
+        self.cycle_status.setText(
+            f"Экспортировано {len(rows)} строк сравнения в {path}. "
+            "Пропуски сохранены пустыми ячейками."
+        )
 
     def refresh_cycle_comparison(self) -> None:
         metric = self.cycle_metric.currentData()
