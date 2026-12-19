@@ -298,6 +298,15 @@ def test_historical_archive_page_renders_cycle_phase_comparison(app, tmp_path):
     )
     assert page.cycle_table.item(cycle25_row, 3).text() == "72"
     assert "заполнено 1 из 48" in page.cycle_status.text()
+    assert page.cycle_coverage_table.rowCount() == 4
+    cycle25_coverage = next(
+        row for row in range(page.cycle_coverage_table.rowCount())
+        if page.cycle_coverage_table.item(row, 0).text() == "Цикл 25"
+    )
+    assert page.cycle_coverage_table.item(cycle25_coverage, 1).text() == "1/12"
+    assert page.cycle_coverage_table.item(cycle25_coverage, 2).text() == "11"
+    assert page.cycle_coverage_table.item(cycle25_coverage, 3).text() == "8.3%"
+    assert page.cycle_coverage_table.item(cycle25_coverage, 4).text() == "11"
     page.grab()
 
 
