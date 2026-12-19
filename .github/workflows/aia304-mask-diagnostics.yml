@@ -9,7 +9,7 @@ on:
       - "src/solar_wind/analysis/aia_features.py"
       - "tools/compare_aia304_resolutions.py"
       - "tools/aia304_chain_diagnostics.py"
-      - "tools/aia304_mask_stability.py"
+      - "tools/aia304_mask_stability.py"\n      - "tools/aia304_mask_sensitivity.py"\n      - "tests/test_aia304_mask_sensitivity.py"
       - "tests/test_aia304_mask_stability.py"
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
       - name: Install project and diagnostics dependencies
         run: python -m pip install -e ".[dev]"
       - name: Run mask-diagnostics unit tests
-        run: python -m pytest -q tests/test_aia304_chain_diagnostics.py tests/test_aia304_mask_stability.py tests/test_compare_aia304_resolutions.py
+        run: python -m pytest -q tests/test_aia304_chain_diagnostics.py tests/test_aia304_mask_stability.py tests/test_aia304_mask_sensitivity.py tests/test_compare_aia304_resolutions.py
       - name: Recompute candidates and exact pixel masks
         run: |
           python tools/compare_aia304_resolutions.py \
@@ -57,7 +57,7 @@ jobs:
             --gap-threshold-rsun 0.015 \
             --match-distance-rsun 0.03 \
             --output artifacts/aia304-mask-level/mask-stability.json
-      - name: Upload reproducible diagnostic reports
+      - name: Sweep grouping and matching tolerances\n        run: |\n          python tools/aia304_mask_sensitivity.py \\\n            artifacts/aia304-mask-level/report.json \\\n            --gap-thresholds 0.005,0.01,0.015,0.02,0.03 \\\n            --match-distances 0.01,0.02,0.03,0.05 \\\n            --output artifacts/aia304-mask-level/mask-sensitivity.json\n      - name: Upload reproducible diagnostic reports
         uses: actions/upload-artifact@v4
         with:
           name: aia304-pixel-mask-diagnostics
