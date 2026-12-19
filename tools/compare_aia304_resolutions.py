@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime
 from math import sqrt
 from pathlib import Path
 
@@ -81,6 +82,32 @@ def _candidate_summary(result, solar_radius_pixels: float) -> dict:
     }
 
 
+def _load_low_image(low_path: Path, low_record: dict, target_width: int):
+    """Load a committed low-resolution PNG or retrieve the exact Helioviewer frame.
+
+    Earlier review artifacts kept only candidate overlays, not original PNGs.
+    In that case, re-fetch by the report timestamp and verify the image ID.
+    """
+    from PySide6.QtGui import QImage
+
+    if low_path.is_file():
+        return QImage(str(low_path)), "local_png"
+
+    from solar_wind.data.providers.helioviewer import fetch_aia304_image
+
+    requested_at = datetime.fromisoformat(low_record["requested_at"])
+    downloaded = fetch_aia304_image(
+        requested_at=requested_at, image_width=target_width
+    )
+    if downloaded.image_id != low_record["image_id"]:
+        raise ValueError(
+            "Helioviewer вернул другой image ID для отсутствующего кадра: "
+            f"ожидался {low_record['image_id']}, получен {downloaded.image_id}."
+        )
+    image = QImage.fromData(downloaded.image, "JPG")
+    return image, "downloaded_from_helioviewer"
+
+
 def compare_frame(
     native_dir: Path,
     low_dir: Path,
@@ -99,7 +126,9 @@ def compare_frame(
     native_name = native_record["files"]["original_png"]
     low_name = low_record["files"]["original_png"]
     native = QImage(str(native_dir / native_name))
-    low = QImage(str(low_dir / low_name))
+    low, low_image_source = _load_low_image(
+        low_dir / low_name, low_record, target_width
+    )
     if native.isNull() or low.isNull():
         raise ValueError(f"Не удалось открыть кадр image ID {image_id}.")
     if native.width() != native.height():
@@ -152,6 +181,7 @@ def compare_frame(
         "native_size": [native.width(), native.height()],
         "comparison_size": [target_width, target_width],
         "resampling": "Qt SmoothTransformation",
+        "low_image_source": low_image_source,
         "geometry": {
             "native_resampled": {
                 "center_x": native_geometry.center_x,
