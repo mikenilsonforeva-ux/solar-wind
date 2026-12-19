@@ -33,8 +33,8 @@ class FakeClient:
                 "rsun": 1580.0,
             })
         return FakeResponse(
-            content=b"jpeg-frame",
-            headers={"content-type": "image/jpeg"},
+            content=b"\\xff\\xd8\\xffjpeg-frame",
+            headers={"content-type": "application/octet-stream"},
         )
 
 
@@ -45,7 +45,7 @@ def test_aia304_image_and_geometry_use_the_same_helioviewer_frame():
         client=client,
     )
 
-    assert result.image == b"jpeg-frame"
+    assert result.image == b"\\xff\\xd8\\xffjpeg-frame"
     assert result.image_id == 987654
     assert result.observed_at == "2026-12-19 11:59:48"
     assert result.geometry.center_x == 2047.5
@@ -72,3 +72,37 @@ def test_aia304_provider_rejects_naive_requested_datetime():
         assert "часовой пояс" in str(exc)
     else:
         raise AssertionError("Ожидалась ошибка часового пояса")
+
+ 
+def test_aia304_provider_validates_jpeg_signature_not_mime_type():
+    client = FakeClient()
+    result = fetch_aia304_image(
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        client=client,
+    )
+    assert result.image.startswith(b"\\xff\\xd8\\xff")
+
+
+def test_aia304_provider_rejects_non_jpeg_payload():
+    client = FakeClient()
+    original_get = client.get
+
+    def get_invalid(url, *, params):
+        response = original_get(url, params=params)
+        if url.endswith("/downloadImage/"):
+            return FakeResponse(
+                content=b"not-an-image",
+                headers={"content-type": "application/octet-stream"},
+            )
+        return response
+
+    client.get = get_invalid
+    try:
+        fetch_aia304_image(
+            requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+            client=client,
+        )
+    except ValueError as exc:
+        assert "не являющиеся JPEG" in str(exc)
+    else:
+        raise AssertionError("Ожидалась ошибка для не-JPEG данных")
