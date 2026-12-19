@@ -319,7 +319,7 @@ class SolarPage(QWidget):
                 "Экспериментальный анализ структур включён только для AIA 304 Å."
             )
         self._fit_image()
-        self._refresh_archive_frames(select_latest=True)
+        self._refresh_archive_frames(select_latest=True, display_frame=False)
 
     def _show_cached_image(self, channel: str) -> bool:
         """Мгновенно показывает последний локальный кадр до сетевого обновления."""
@@ -353,7 +353,9 @@ class SolarPage(QWidget):
         self._refresh_archive_frames(select_latest=True)
         return True
 
-    def _refresh_archive_frames(\n        self, select_latest: bool = True, display_frame: bool = True\n    ) -> None:
+    def _refresh_archive_frames(
+        self, select_latest: bool = True, display_frame: bool = True
+    ) -> None:
         """Обновляет шкалу времени и загружает список кадров выбранного канала."""
         channel = CHANNELS[self.channel_box.currentText()]
         try:
