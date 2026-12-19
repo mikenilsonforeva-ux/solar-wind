@@ -69,7 +69,14 @@ def _wcs(header: Mapping[str, object]):
     if missing:
         raise ValueError(f"Неполный WCS: {', '.join(missing)}.")
     try:
-        from astropy.io.fits import Header\n        fits_header = Header()\n        for key, value in header.items():\n            try:\n                fits_header[str(key)] = value\n            except Exception:\n                continue\n        result = WCS(fits_header, naxis=2)
+        from astropy.io.fits import Header
+        fits_header = Header()
+        for key, value in header.items():
+            try:
+                fits_header[str(key)] = value
+            except Exception:
+                continue
+        result = WCS(fits_header, naxis=2)
     except Exception as exc:
         raise ValueError("Не удалось построить двумерный AIA WCS.") from exc
     if result.pixel_n_dim != 2 or result.world_n_dim != 2:
