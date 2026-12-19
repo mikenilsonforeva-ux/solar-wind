@@ -1,6 +1,7 @@
 """Построение временной шкалы вспышка → CME без недоказанных ассоциаций."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from solar_wind.data.persistence import parse_utc
@@ -80,7 +81,7 @@ def build_event_timeline(
 
     return sorted(
         rows,
-        key=lambda row: parse_utc(row.get("time")) or parse_utc(row.get("cme_time"))
-        or parse_utc(row.get("flare_peak")),
+        key=lambda row: (parse_utc(row.get("time")) or parse_utc(row.get("cme_time"))
+            or parse_utc(row.get("flare_peak")) or datetime.min.replace(tzinfo=timezone.utc)),
         reverse=True,
     )
