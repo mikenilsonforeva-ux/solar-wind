@@ -114,7 +114,12 @@ class CmePage(QWidget):
             )
             for col, value in enumerate(values):
                 self.table.setItem(row, col, QTableWidgetItem(str(value)))
-        self.status.setText(f"Ошибка DONKI: {error}" if error else f"Событий: {len(events)}")
+        if error and events:
+            self.status.setText(f"Показан последний кэш DONKI · {error} · событий: {len(events)}")
+        elif error:
+            self.status.setText(f"Ошибка DONKI: {error}")
+        else:
+            self.status.setText(f"Событий: {len(events)}")
 
 
     @staticmethod
@@ -138,7 +143,9 @@ class CmePage(QWidget):
             )
             for column, value in enumerate(values):
                 self.timeline_table.setItem(row_index, column, QTableWidgetItem(str(value)))
-        if error:
+        if error and rows:
+            self.timeline_status.setText(f"Временная шкала по последнему кэшу DONKI · {error}")
+        elif error:
             self.timeline_status.setText(f"Ошибка построения временной шкалы: {error}")
         elif rows:
             linked = sum(1 for row in rows if row.get("kind") == "linked")
