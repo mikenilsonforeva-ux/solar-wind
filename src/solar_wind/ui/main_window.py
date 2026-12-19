@@ -300,7 +300,9 @@ class MainWindow(QMainWindow):
             for row in forecast_rows if row["value"] is not None
         ]
         forecast_fetched_at = max((row["received_at"] for row in forecast_rows), default=None)
-        if not metrics and not forecast:
+        has_solar_indices = any(self.database.list_observations(metric=key, since=cutoff, limit=1)
+                                for key in ("f107", "ap", "symh"))
+        if not metrics and not forecast and not has_solar_indices:
             self.connection_label.setText(
                 "Нет локальных наблюдений или прогноза · подключитесь к сети или импортируйте архив"
             )
@@ -344,7 +346,22 @@ class MainWindow(QMainWindow):
         snapshot["g_scale_estimate"] = kp_to_g_scale(metrics.get("kp", {}).get("value"))
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
-        self.solar_indices_page.set_data(snapshot.get("solar_indices") or {})
+        self.solar_indices_page.set_data({
+            "f107_history": [{"time_tag": row["observed_at"], "flux": row["value"]}
+                             for row in self.database.list_observations(metric="f107", since=cutoff, limit=1000)
+                             if row["value"] is not None],
+            "ap_history": [{"time_tag": row["observed_at"], "ap": row["value"],
+                            "status": row.get("quality") or "stored"}
+                           for row in self.database.list_observations(metric="ap", since=cutoff, limit=1000)
+                           if row["value"] is not None],
+            "symh_history": [{"time_tag": row["observed_at"], "symh": row["value"],
+                              "version_code": row.get("quality")}
+                             for row in self.database.list_observations(
+                                 metric="symh",
+                                 since=(datetime.now(timezone.utc) - timedelta(hours=6)).isoformat(),
+                                 limit=1000)
+                             if row["value"] is not None],
+        })
         self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
         self.aurora_page.set_conditions(
             snapshot.get("aurora_conditions"), snapshot.get("aurora_conditions_error")
