@@ -75,7 +75,12 @@ def _components(
                         stack.append(neighbour)
 
         count = len(component_values)
-        if count < min_pixels:
+        # Ignore crop-edge components, which are often image-boundary artifacts.
+        if (
+            count < min_pixels
+            or min_x == 0 or min_y == 0
+            or max_x == width - 1 or max_y == height - 1
+        ):
             continue
 
         component_level = median(component_values)
@@ -127,8 +132,9 @@ def detect_aia304_candidates(
     """Find bright off-limb and dark on-disk contrast candidates.
 
     Input is one byte per pixel (8-bit grayscale). Regions are selected by
-    normalized distance from the supplied disk center. Thresholds use robust
-    median/MAD statistics independently in the off-limb annulus and disk.
+    normalized distance from the supplied disk center. Radial median
+    backgrounds compensate for broad brightness gradients; robust median/MAD
+    thresholds are applied to positive contrast in each region.
 
     Candidate confidence is a normalized intensity distance from the relevant
     threshold. It is not a probability that the structure is a prominence or
@@ -149,30 +155,61 @@ def detect_aia304_candidates(
 
     annulus = bytearray(width * height)
     disk = bytearray(width * height)
-    bright_samples: list[int] = []
-    dark_samples: list[int] = []
+    radial_bands = 8
+    bright_bins: list[list[int]] = [[] for _ in range(radial_bands)]
+    dark_bins: list[list[int]] = [[] for _ in range(radial_bands)]
+    band_index = [0] * (width * height)
 
     for y in range(height):
         dy2 = (y - center_y) ** 2
         row = y * width
         for x in range(width):
             index = row + x
-            distance2 = (x - center_x) ** 2 + dy2
-            value = pixels[index]
-            if inner2 <= distance2 <= outer2:
+            distance = ((x - center_x) ** 2 + dy2) ** 0.5
+            if inner2 <= distance * distance <= outer2:
                 annulus[index] = 1
-                bright_samples.append(value)
-            elif distance2 <= disk2:
+                fraction = (distance / radius - 1.02) / 0.36
+                band = min(radial_bands - 1, max(0, int(fraction * radial_bands)))
+                band_index[index] = band
+                bright_bins[band].append(pixels[index])
+            elif distance * distance <= disk2:
                 disk[index] = 1
-                dark_samples.append(value)
+                fraction = distance / (radius * 0.94)
+                band = min(radial_bands - 1, max(0, int(fraction * radial_bands)))
+                band_index[index] = band
+                dark_bins[band].append(pixels[index])
 
+    def backgrounds(bins: list[list[int]]) -> list[float]:
+        all_values = [value for group in bins for value in group]
+        fallback = float(median(all_values)) if all_values else 0.0
+        return [
+            float(median(group)) if len(group) >= 16 else fallback
+            for group in bins
+        ]
+
+    bright_bg = backgrounds(bright_bins)
+    dark_bg = backgrounds(dark_bins)
+    bright_residual = bytearray(width * height)
+    dark_residual = bytearray(width * height)
+    for index, value in enumerate(pixels):
+        if annulus[index]:
+            bright_residual[index] = max(
+                0, min(255, round(128 + value - bright_bg[band_index[index]]))
+            )
+        elif disk[index]:
+            dark_residual[index] = max(
+                0, min(255, round(128 + dark_bg[band_index[index]] - value))
+            )
+
+    bright_samples = [bright_residual[i] for i, selected in enumerate(annulus) if selected]
+    dark_samples = [dark_residual[i] for i, selected in enumerate(disk) if selected]
     bright_threshold = _robust_threshold(bright_samples, "bright", 4.0)
-    dark_threshold = _robust_threshold(dark_samples, "dark", 3.5)
+    dark_threshold = _robust_threshold(dark_samples, "bright", 3.5)
 
     bright: list[FeatureCandidate] = []
     if bright_threshold is not None:
         bright = _components(
-            pixels,
+            bytes(bright_residual),
             width,
             height,
             lambda index, value: bool(annulus[index]) and value >= bright_threshold,
@@ -185,14 +222,14 @@ def detect_aia304_candidates(
     dark: list[FeatureCandidate] = []
     if dark_threshold is not None:
         dark = _components(
-            pixels,
+            bytes(dark_residual),
             width,
             height,
-            lambda index, value: bool(disk[index]) and value <= dark_threshold,
+            lambda index, value: bool(disk[index]) and value >= dark_threshold,
             min_pixels=min_component_pixels,
             kind="filament_candidate",
             threshold=dark_threshold,
-            direction="dark",
+            direction="bright",
         )
 
     return DetectionResult(
