@@ -6,12 +6,15 @@ from datetime import date, datetime, timedelta, timezone
 
 import httpx
 from PySide6.QtCore import QThread, Qt, Signal
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton,
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QSplitter,
 )
 
+from solar_wind.analysis.aia_features import detect_aia304_candidates
+from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
+from solar_wind.data.providers.helioviewer import fetch_aia304_image
 from solar_wind.ui.solar_globe import SolarGlobe
 
 
@@ -24,7 +27,7 @@ CHANNELS = {
 
 
 class SolarImageWorker(QThread):
-    completed = Signal(bytes, str, str)
+    completed = Signal(bytes, str, str, object)
     failed = Signal(str)
 
     def __init__(self, channel: str, parent=None) -> None:
@@ -32,11 +35,51 @@ class SolarImageWorker(QThread):
         self.channel = channel
 
     def run(self) -> None:
-        url = (
-            "https://sdo.gsfc.nasa.gov/assets/img/latest/"
-            f"latest_1024_{self.channel}.jpg"
-        )
         try:
+            if self.channel == "0304":
+                result = fetch_aia304_image()
+                image = QImage.fromData(result.image, "JPG")
+                if image.isNull():
+                    raise ValueError("Helioviewer вернул JPEG, который не удалось декодировать.")
+                gray = image.convertToFormat(QImage.Format.Format_Grayscale8)
+                metadata = result.metadata
+                geometry = scale_solar_disk_geometry(
+                    result.geometry,
+                    source_width=int(metadata["width"]),
+                    source_height=int(metadata["height"]),
+                    target_width=gray.width(),
+                    target_height=gray.height(),
+                )
+                stride = gray.bytesPerLine()
+                raw = bytes(gray.constBits())
+                pixels = b"".join(
+                    raw[row * stride:row * stride + gray.width()]
+                    for row in range(gray.height())
+                )
+                detected = detect_aia304_candidates(
+                    pixels, gray.width(), gray.height(),
+                    center_x=geometry.center_x,
+                    center_y=geometry.center_y,
+                    radius=geometry.radius,
+                )
+                analysis = {
+                    "image_id": result.image_id,
+                    "observed_at": result.observed_at,
+                    "width": gray.width(),
+                    "height": gray.height(),
+                    "prominences": detected.prominences,
+                    "filaments": detected.filaments,
+                    "geometry_source": geometry.source,
+                }
+                self.completed.emit(
+                    result.image, result.observed_at, self.channel, analysis
+                )
+                return
+
+            url = (
+                "https://sdo.gsfc.nasa.gov/assets/img/latest/"
+                f"latest_1024_{self.channel}.jpg"
+            )
             with httpx.Client(
                 timeout=30.0,
                 follow_redirects=True,
@@ -50,7 +93,7 @@ class SolarImageWorker(QThread):
                         f"SDO вернул неожиданный тип содержимого: {content_type}"
                     )
                 stamp = response.headers.get("last-modified", "")
-                self.completed.emit(response.content, stamp, self.channel)
+                self.completed.emit(response.content, stamp, self.channel, None)
         except Exception as exc:
             self.failed.emit(str(exc))
 
@@ -62,6 +105,8 @@ class SolarPage(QWidget):
         super().__init__(parent)
         self.image_worker: SolarImageWorker | None = None
         self.current_pixmap = QPixmap()
+        self.current_candidates = ()
+        self.current_image_size = (0, 0)
 
         layout = QVBoxLayout(self)
 
@@ -115,6 +160,13 @@ class SolarPage(QWidget):
         self.image_info.setObjectName("muted")
         self.image_info.setWordWrap(True)
         image_layout.addWidget(self.image_info)
+
+        self.feature_summary = QLabel(
+            "Экспериментальный анализ AIA 304 будет выполнен при загрузке канала."
+        )
+        self.feature_summary.setObjectName("muted")
+        self.feature_summary.setWordWrap(True)
+        image_layout.addWidget(self.feature_summary)
 
         visual_splitter.addWidget(self.image_frame)
         visual_splitter.setStretchFactor(0, 1)
@@ -219,13 +271,31 @@ class SolarPage(QWidget):
         if self.current_pixmap.isNull():
             return
         target = self.image_label.size()
-        self.image_label.setPixmap(
-            self.current_pixmap.scaled(
-                target,
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )
+        scaled = self.current_pixmap.scaled(
+            target,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
         )
+        if self.current_candidates and self.current_image_size[0] > 0:
+            painter = QPainter(scaled)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            for candidate in self.current_candidates:
+                color = (
+                    QColor(255, 190, 60)
+                    if candidate.kind == "prominence_candidate"
+                    else QColor(70, 220, 230)
+                )
+                painter.setPen(QPen(color, 2))
+                sx = scaled.width() / self.current_image_size[0]
+                sy = scaled.height() / self.current_image_size[1]
+                painter.drawRect(
+                    round(candidate.x * sx),
+                    round(candidate.y * sy),
+                    max(2, round(candidate.width * sx)),
+                    max(2, round(candidate.height * sy)),
+                )
+            painter.end()
+        self.image_label.setPixmap(scaled)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
         super().resizeEvent(event)
@@ -233,7 +303,9 @@ class SolarPage(QWidget):
 
     def _image_failed(self, message: str) -> None:
         self.image_label.setText("Снимок недоступен")
-        self.image_info.setText(f"Ошибка загрузки SDO: {message[:400]}")
+        self.image_info.setText(f"Ошибка загрузки снимка: {message[:400]}")
+        self.feature_summary.setText("Анализ недоступен: снимок или метаданные не получены.")
+        self.current_candidates = ()
 
     def _image_finished(self) -> None:
         if self.image_worker is not None:
