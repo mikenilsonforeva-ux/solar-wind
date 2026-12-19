@@ -132,10 +132,12 @@ def rotate_surface_pixel(
             observer=source_observer, obstime=source_time, rsun=rsun
         )
         coordinate = SkyCoord(
-            world_x * unit_x,
-            world_y * unit_y,
-            frame=source_frame,
-        ).make_3d()
+            SkyCoord(
+                world_x * unit_x,
+                world_y * unit_y,
+                frame=source_frame,
+            ).make_3d()
+        )
         if not bool(coordinate.is_visible()):
             raise ValueError("Кандидат не находится на видимой поверхности Солнца.")
         rotated = solar_rotate_coordinate(
