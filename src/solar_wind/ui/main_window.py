@@ -26,6 +26,7 @@ from solar_wind.analysis.cme_impact import assess_cme_impacts
 from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
 from solar_wind.ui.geomagnetic_page import GeomagneticPage
 from solar_wind.ui.solar_indices_page import SolarIndicesPage
+from solar_wind.ui.historical_archive_page import HistoricalArchivePage
 from solar_wind.ui.aurora_page import AuroraPage
 from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.cme_page import CmePage
@@ -105,6 +106,8 @@ class MainWindow(QMainWindow):
         tabs.addTab(self.geomagnetic_page, "Геомагнетизм")
         self.solar_indices_page = SolarIndicesPage()
         tabs.addTab(self.solar_indices_page, "Солнечные индексы")
+        self.historical_archive_page = HistoricalArchivePage(self.database)
+        tabs.addTab(self.historical_archive_page, "Исторический архив")
         self.aurora_page = AuroraPage()
         tabs.addTab(self.aurora_page, "Полярные сияния")
         self.cme_page = CmePage()
