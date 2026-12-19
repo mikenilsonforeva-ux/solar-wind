@@ -364,3 +364,26 @@ def test_historical_archive_exports_cycle_comparison_csv(app, tmp_path, monkeypa
     assert "72.0" in content
     assert "missing" in content
     assert "Экспортировано 48 строк" in page.cycle_status.text()
+
+
+def test_solar_region_history_page_filters_archived_regions(app, tmp_path):
+    from solar_wind.data.database import Database
+    from solar_wind.ui.solar_region_history_page import SolarRegionHistoryPage
+
+    db = Database(tmp_path / "solar.sqlite3")
+    db.initialize()
+    db.save_solar_region_history([
+        {"region": 3590, "observed_date": "2026-12-19", "location": "N10E20",
+         "area": 420.0, "number_spots": 18, "magnetic_class": "Beta-Gamma",
+         "m_flare_probability": 35.0},
+        {"region": 3591, "observed_date": "2026-12-19", "location": "S05W10",
+         "area": 120.0, "number_spots": 5, "magnetic_class": "Alpha"},
+    ], retrieved_at="2026-12-19T01:00:00+00:00")
+    page = SolarRegionHistoryPage(db)
+    assert page.table.rowCount() == 2
+    index = page.region_filter.findData(3590)
+    page.region_filter.setCurrentIndex(index)
+    assert page.table.rowCount() == 1
+    assert page.table.item(0, 1).text() == "3590"
+    assert page.table.item(0, 7).text() == "35%"
+    page.grab()
