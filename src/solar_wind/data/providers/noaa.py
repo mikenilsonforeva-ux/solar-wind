@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from solar_wind.data.providers.network import normalize_proxy_environment
+from solar_wind.data.providers.network import get_json_with_retry, normalize_proxy_environment
 
 BASE = "https://services.swpc.noaa.gov"
 WIND_HISTORY_POINTS = 720  # последние 12 часов при шаге 1 мин
