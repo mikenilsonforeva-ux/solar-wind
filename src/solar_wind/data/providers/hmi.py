@@ -27,9 +27,13 @@ class HMIMagnetogram:
 
 
 def _parse_timestamp(payload: str) -> datetime:
-    for token in payload.split():
-        if token.startswith("magnetogram:"):
-            value = token.partition(":")[2]
+    # JSOC publishes one key/value pair per line, separated by a tab:
+    # "magnetogram:\t20261219_163438". Do not tokenize on whitespace,
+    # because that separates the key from its value.
+    for line in payload.splitlines():
+        key, separator, raw_value = line.partition(":")
+        if separator and key.strip().lower() == "magnetogram":
+            value = raw_value.strip().split()[0] if raw_value.strip() else ""
             try:
                 return datetime.strptime(value, "%Y%m%d_%H%M%S").replace(
                     tzinfo=timezone.utc
