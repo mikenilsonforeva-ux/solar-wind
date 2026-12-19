@@ -94,6 +94,6 @@ def test_rejects_non_finite_disk_geometry():
             pixels, 64, 64, center_x=math.nan, center_y=32, radius=18,
         )
     except ValueError as exc:
-        assert "конечными" in str(exc)
+        assert "конечной" in str(exc)
     else:
         raise AssertionError("Ожидалась ошибка неконечной геометрии")
