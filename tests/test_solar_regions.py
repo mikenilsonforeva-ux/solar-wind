@@ -3,6 +3,7 @@ from solar_wind.data.providers.solar_regions import (
     match_donki_region,
     parse_active_regions,
     parse_noaa_location,
+    parse_solar_region_summary,
 )
 
 
@@ -131,3 +132,47 @@ def test_latest_active_regions_keeps_latest_row_per_region():
         (4593, "2026-12-18"),
     ]
     assert latest[0].area == 20
+
+
+SRS_SAMPLE = """:Product: Summary of Space Weather Observations dayobs.txt
+:Issued: 2026 Dec 19 0030 UTC
+:Solar_Region_Summary: 2026 Dec 18
+# Region   Location         Sunspot Characteristics
+#           Helio                      Spot  Spot  Mag.
+# Num   Lat.,CMD  Long.  Area  Extent  class count class
+ 4592    N17W17    350     10     1     HRX    1      A
+ 4593    S18E16    316     20     3     CAO   10      B
+ 4594    N14E44    289     10     2     BXO    2      B
+ 4595    S01W36      9     10     2     BXO    2      B
+"""
+
+
+def test_parse_daily_solar_region_summary():
+    regions = parse_solar_region_summary(SRS_SAMPLE)
+
+    assert [region.region for region in regions] == [4592, 4593, 4594, 4595]
+    assert regions[0].observed_date == "2026-12-18"
+    assert regions[0].latitude == 17
+    assert regions[0].location == "N17W17"
+    assert regions[0].longitude == 350
+    assert regions[0].area == 10
+    assert regions[0].number_spots == 1
+    assert regions[0].spot_class == "HRX"
+    assert regions[0].magnetic_class == "A"
+    assert regions[0].m_flare_probability is None
+
+
+def test_srs_parser_ignores_non_region_lines_and_sorts():
+    content = SRS_SAMPLE.replace(
+        " 4592    N17W17    350     10     1     HRX    1      A",
+        "No active regions today\\n"
+        " 4592    N17W17    350     10     1     HRX    1      A",
+    )
+    regions = parse_solar_region_summary(content)
+    assert [region.region for region in regions] == [4592, 4593, 4594, 4595]
+
+
+def test_srs_parser_rejects_missing_or_invalid_report_date():
+    assert parse_solar_region_summary("No report") == []
+    invalid = SRS_SAMPLE.replace("2026 Dec 18", "2026 Foo 18")
+    assert parse_solar_region_summary(invalid) == []
