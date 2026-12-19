@@ -182,6 +182,9 @@ class HistoricalArchivePage(QWidget):
         self.cancel_button.setEnabled(False)
         self.status.setText(message)
         self.refresh()
+        self.retry_button.setEnabled(
+            bool(self.database.list_historical_import_state(status="error"))
+        )
 
     def refresh(self) -> None:
         summaries = {
