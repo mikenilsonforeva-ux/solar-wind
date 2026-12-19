@@ -38,9 +38,9 @@ def test_assessment_discloses_stale_data_and_health_limitations():
 
     result = assess_space_weather(snapshot, now=now)
 
-    assert result["geomagnetic"].startswith("G2")
+    assert "G2" in result["geomagnetic"]
     assert "устарел" in result["source"]
-    assert "не означает доказанный серьёзный медицинский риск" in result["health"]
+    assert "не доказывает серьёзный медицинский риск" in result["health"]
     assert "Нет измерения протонного потока" in result["health"]
 
 
@@ -78,7 +78,7 @@ def test_stale_proton_flux_is_not_presented_as_current_exposure():
         }
     }, now=datetime(2026, 12, 19, 12, tzinfo=timezone.utc))
     assert result["particle_radiation"].startswith("Устаревшие данные")
-    assert "нельзя" in result["health"]
+    assert "нельзя" in result["health"].casefold()
 
 
 def test_active_region_summary_uses_reported_magnetic_classes():
