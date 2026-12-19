@@ -47,8 +47,15 @@ def build_candidate_tracks(
 
     tracks: list[dict[str, Any]] = []
     previous_indices: list[int] = []
+    seen_image_ids: set[Any] = set()
 
     for frame_index, frame in enumerate(frames):
+        image_id = frame.get("image_id")
+        if image_id is not None and image_id in seen_image_ids:
+            # A repeated nearest-image result is not an independent observation.
+            continue
+        if image_id is not None:
+            seen_image_ids.add(image_id)
         candidates = frame.get("candidates", {}).get(kind, [])
         current: list[tuple[int, float, float]] = [
             (index, *_polar(candidate, frame))
