@@ -122,6 +122,17 @@ class SolarPage(QWidget):
         visual_splitter.setSizes([520, 520])
         layout.addWidget(visual_splitter, 3)
 
+        self.flare_heading = QLabel("Рентгеновская активность GOES")
+        self.flare_heading.setObjectName("sectionTitle")
+        layout.addWidget(self.flare_heading)
+
+        self.flare_summary = QLabel(
+            "Ожидание семидневного каталога вспышек GOES…"
+        )
+        self.flare_summary.setObjectName("flareSummary")
+        self.flare_summary.setWordWrap(True)
+        layout.addWidget(self.flare_summary)
+
         self.region_heading = QLabel("Активные области NOAA SWPC")
         self.region_heading.setObjectName("sectionTitle")
         layout.addWidget(self.region_heading)
@@ -163,6 +174,8 @@ class SolarPage(QWidget):
         self.setStyleSheet("""
             QLabel#pageTitle { font-size: 21px; font-weight: 650; padding: 8px 0; }
             QLabel#sectionTitle { font-size: 16px; font-weight: 600; padding-top: 8px; }
+            QLabel#flareSummary { background: palette(alternate-base); border-radius: 6px;
+                                  padding: 9px; }
             QLabel#muted { color: palette(mid); font-size: 10px; }
             QLabel#solarImage { background: #080b12; color: #cbd5e1; }
             QFrame { border-radius: 6px; }
@@ -226,6 +239,62 @@ class SolarPage(QWidget):
             self.image_worker.deleteLater()
         self.image_worker = None
         self.refresh_button.setEnabled(True)
+
+    @staticmethod
+    def _parse_utc(value: str | None) -> datetime | None:
+        if not isinstance(value, str) or not value:
+            return None
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+
+    def set_flare_events(
+        self, events: list[dict], error: str | None = None
+    ) -> None:
+        if error:
+            self.flare_summary.setText(
+                f"Каталог GOES временно недоступен: {error[:250]}"
+            )
+            return
+
+        now = datetime.now(timezone.utc)
+        recent_events = []
+        dated_events = []
+        for event in events:
+            begin = self._parse_utc(event.get("begin_time"))
+            peak = self._parse_utc(event.get("max_time"))
+            if begin is not None and now - begin <= __import__(
+                "datetime"
+            ).timedelta(hours=24) and begin <= now:
+                recent_events.append(event)
+            if peak is not None:
+                dated_events.append((peak, event))
+
+        if not dated_events:
+            self.flare_summary.setText(
+                "За последние 7 суток каталог GOES не содержит "
+                "зарегистрированных вспышек."
+            )
+            return
+
+        peak_time, latest = max(dated_events, key=lambda item: item[0])
+        peak_flux = latest.get("max_xrlong")
+        flux_text = (
+            f"{peak_flux:.2e} Вт/м²"
+            if isinstance(peak_flux, (int, float)) else "поток не указан"
+        )
+        peak_label = peak_time.strftime("%d.%m.%Y %H:%M UTC")
+        self.flare_summary.setText(
+            f"Последняя зарегистрированная вспышка: "
+            f"{latest.get('max_class') or 'класс не указан'} · "
+            f"максимум {peak_label} · {flux_text}. "
+            f"За 24 часа: {len(recent_events)} · за 7 суток: {len(events)}. "
+            "Это каталог событий, а не признак продолжающейся вспышки."
+        )
 
     def set_regions(
         self, regions: list[dict], error: str | None = None
