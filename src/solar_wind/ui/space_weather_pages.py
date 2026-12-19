@@ -6,6 +6,7 @@ import csv
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
     QComboBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
@@ -13,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from solar_wind.data.database import Database
 from solar_wind.data.archive import load_archive, write_json_archive
+from solar_wind.analysis.space_weather_assessment import assess_space_weather
 
 try:
     import pyqtgraph as pg
@@ -296,6 +298,29 @@ class AnalyticsPage(QWidget):
         title = QLabel("Аналитика и сравнение показателей")
         title.setObjectName("pageTitle")
         layout.addWidget(title)
+        assessment_title = QLabel("Текущая оценка космической погоды")
+        assessment_title.setObjectName("pageTitle")
+        layout.addWidget(assessment_title)
+        self.assessment_status = QLabel("Ожидание оперативных или архивных данных…")
+        self.assessment_status.setWordWrap(True)
+        self.assessment_status.setObjectName("cardValue")
+        layout.addWidget(self.assessment_status)
+        self.assessment_details = {}
+        for key, heading in (
+            ("geomagnetic", "Геомагнитная буря"),
+            ("geomagnetic_effect", "Возможные технологические эффекты"),
+            ("solar_radiation", "Рентгеновская активность / шкала R"),
+            ("solar_radiation_effect", "Порог NOAA"),
+            ("solar_wind", "Условия солнечного ветра"),
+            ("flares", "Вспышки"),
+            ("health", "Оценка влияния на здоровье"),
+            ("source", "Достоверность и источники"),
+        ):
+            label = QLabel(f"{heading}: ожидаются данные.")
+            label.setWordWrap(True)
+            label.setTextInteractionFlags(label.textInteractionFlags() | Qt.TextInteractionFlag.TextSelectableByMouse)
+            self.assessment_details[key] = label
+            layout.addWidget(label)
         controls = QHBoxLayout()
         self.metric = QComboBox()
         for key, (label, unit) in METRICS.items():
@@ -319,6 +344,16 @@ class AnalyticsPage(QWidget):
         self.summary = QLabel("График строится по сохранённым измерениям; прогнозы не смешиваются с наблюдениями.")
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
+
+
+    def update_assessment(self, snapshot: dict) -> None:
+        assessment = assess_space_weather(snapshot)
+        self.assessment_status.setText(
+            "Геомагнитная обстановка: " + assessment["geomagnetic"]
+            + " · " + assessment["solar_radiation"]
+        )
+        for key, label in self.assessment_details.items():
+            label.setText(label.text().split(": ", 1)[0] + ": " + assessment[key])
 
     def refresh(self, *_args) -> None:
         key = self.metric.currentData()
