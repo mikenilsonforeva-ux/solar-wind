@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+import math
 from typing import Any
 
 from solar_wind.analysis.geomagnetic import G_SCALE_TEXT, kp_to_g_scale
@@ -97,7 +98,6 @@ class AlertEngine:
             details.append(f"SRS от {observed}")
         area = match.get("area")
         if isinstance(area, (int, float)) and not isinstance(area, bool):
-            import math
             if math.isfinite(area) and area >= 0:
                 details.append(f"площадь {area:g}")
         spots = match.get("number_spots")
