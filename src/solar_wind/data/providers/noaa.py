@@ -17,6 +17,7 @@ ENDPOINTS = {
     "wind": "/json/rtsw/rtsw_wind_1m.json",
     "kp": "/products/noaa-planetary-k-index.json",
     "xray": "/json/goes/primary/xrays-1-day.json",
+    "protons": "/json/goes/primary/integral-protons-1-day.json",
     "flares": "/json/goes/primary/xray-flares-7-day.json",
 }
 
@@ -37,6 +38,7 @@ class LiveSnapshot:
     errors: dict[str, str]
     kp_history: list[dict[str, Any]]
     xray_history: list[dict[str, Any]]
+    proton_history: list[dict[str, Any]]
     flare_events: list[dict[str, Any]]
 
     def as_dict(self) -> dict[str, Any]:
@@ -46,6 +48,7 @@ class LiveSnapshot:
             "errors": self.errors,
             "kp_history": self.kp_history,
             "xray_history": self.xray_history,
+            "proton_history": self.proton_history,
             "flare_events": self.flare_events,
         }
 
@@ -139,6 +142,7 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
     wind_rows = payloads.get("wind", [])
     kp_rows = payloads.get("kp", [])
     xray_rows = payloads.get("xray", [])
+    proton_rows = payloads.get("protons", [])
 
     mag = _latest(mag_rows)
     wind = _latest(wind_rows)
@@ -148,6 +152,11 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
         if isinstance(row, dict) and row.get("energy") == "0.1-0.8nm"
     ] if isinstance(xray_rows, list) else []
     xray = _latest(xray_channel or xray_rows, active_first=False)
+    proton_channel = [
+        row for row in proton_rows
+        if isinstance(row, dict) and row.get("energy") in (">=10 MeV", ">=10MeV")
+    ] if isinstance(proton_rows, list) else []
+    proton = _latest(proton_channel or proton_rows, active_first=False)
 
     metrics = {
         "wind_speed": _metric(wind, ("proton_speed", "speed"), "км/с", "NOAA SWPC"),
@@ -157,6 +166,7 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
         "bz": _metric(mag, ("bz_gsm", "bz"), "нТл", "NOAA SWPC", "Компонента GSM"),
         "kp": _metric(kp, ("Kp", "kp"), "", "NOAA SWPC"),
         "xray": _metric(xray, ("flux",), "Вт/м²", "GOES"),
+        "proton_flux": _metric(proton, ("flux",), "pfu", "GOES >10 MeV protons"),
     }
     clean_kp = []
     if isinstance(kp_rows, list):
@@ -172,8 +182,15 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
                 value = _number(row.get("flux"))
                 if value is not None and value > 0:
                     clean_xray.append({"time_tag": _timestamp(row), "flux": value})
+    clean_protons = []
+    if isinstance(proton_rows, list):
+        for row in proton_rows[-3000:]:
+            if isinstance(row, dict) and row.get("energy") in (">=10 MeV", ">=10MeV"):
+                value = _number(row.get("flux"))
+                if value is not None and value >= 0:
+                    clean_protons.append({"time_tag": _timestamp(row), "flux": value})
     return LiveSnapshot(
-        stamp, metrics, errors or {}, clean_kp, clean_xray,
+        stamp, metrics, errors or {}, clean_kp, clean_xray, clean_protons,
         parse_flare_events(payloads.get("flares", [])),
     )
 
