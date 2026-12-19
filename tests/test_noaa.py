@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from solar_wind.data.providers.noaa import (
-    flare_class, parse_flare_events, parse_live_payloads,
+    flare_class, parse_flare_events, parse_kp_forecast, parse_live_payloads,
 )
 
 
@@ -94,3 +94,29 @@ def test_parse_goes_integral_proton_flux_for_s_scale():
     assert result.proton_history == [
         {"time_tag": "2026-12-19T10:00:00Z", "flux": 12.5}
     ]
+
+
+
+def test_parse_three_day_kp_forecast_separates_predicted_from_observed():
+    rows = [
+        {"time_tag": "2026-12-19T09:00:00", "kp": 2.67, "observed": "observed"},
+        {"time_tag": "2026-12-19T12:00:00", "kp": 2.67, "observed": "estimated"},
+        {"time_tag": "2026-12-20T21:00:00", "kp": 5.0, "observed": "predicted", "noaa_scale": "G1"},
+        {"time_tag": "2026-12-21T00:00:00", "kp": 10, "observed": "predicted"},
+        {"time_tag": "bad", "kp": 4, "observed": "predicted"},
+    ]
+    forecast = parse_kp_forecast(rows)
+    assert [point["status"] for point in forecast] == ["estimated", "predicted"]
+    assert forecast[1]["kp"] == 5.0
+    assert forecast[1]["noaa_scale"] == "G1"
+
+
+def test_live_snapshot_contains_noaa_forecast_series():
+    result = parse_live_payloads({
+        "kp_forecast": [
+            {"time_tag": "2026-12-20T21:00:00", "kp": 5.0,
+             "observed": "predicted", "noaa_scale": "G1"}
+        ]
+    }, fetched_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc))
+    assert result.kp_forecast[0]["kp"] == 5.0
+    assert result.as_dict()["kp_forecast"][0]["noaa_scale"] == "G1"
