@@ -1,7 +1,7 @@
 """NASA DONKI: корональные выбросы массы (CME).
 
-Ключ берётся из переменной окружения NASA_API_KEY, иначе используется DEMO_KEY
-с жёсткими лимитами запросов. Время прибытия ударной волны (Enlil) — прогноз.
+Используется официальный CCMC DONKI API (без ключа api.nasa.gov).
+Время прибытия ударной волны (Enlil) — прогноз.
 """
 
 from __future__ import annotations
@@ -9,17 +9,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 import math
-import os
 import time
 from typing import Any
 
 import httpx
 
-URL = "https://api.nasa.gov/DONKI/CME"
-FLR_URL = "https://api.nasa.gov/DONKI/FLR"
+URL = "https://ccmc.gsfc.nasa.gov/DONKI-API/get/CME"
+FLR_URL = "https://ccmc.gsfc.nasa.gov/DONKI-API/get/FLR"
 
-# DEMO_KEY допускает ~30 запросов в час с одного IP, а оперативная сводка обновляется
-# раз в минуту, поэтому ответы DONKI кэшируются.
+# Оперативная сводка обновляется не каждую секунду; кэш снижает нагрузку на CCMC.
 CACHE_TTL_SECONDS = 900.0
 _clock: Callable[[], float] = time.monotonic
 _cache: dict[str, tuple[float, Any]] = {}
@@ -92,7 +90,6 @@ def _get_json(url: str, days: int, timeout: float, now: datetime | None) -> Any:
     params = {
         "startDate": (now - timedelta(days=days)).strftime("%Y-%m-%d"),
         "endDate": now.strftime("%Y-%m-%d"),
-        "api_key": os.environ.get("NASA_API_KEY", "DEMO_KEY"),
     }
     with httpx.Client(timeout=timeout, headers={"User-Agent": "SolarWind/0.5"}) as client:
         response = client.get(url, params=params)
