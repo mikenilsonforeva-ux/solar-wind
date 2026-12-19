@@ -30,3 +30,29 @@ def test_summarize_handles_empty_and_rejects_negative_threshold():
     assert summarize([], 0.01)["group_count"] == 0
     with pytest.raises(ValueError):
         summarize([], -0.01)
+
+
+def mask_candidate(x, y, spans):
+    item = candidate(x, y)
+    item["mask_row_spans"] = spans
+    return item
+
+
+def test_mask_distance_uses_exact_pixels():
+    from tools.aia304_chain_diagnostics import summarize_masks
+    items = [mask_candidate(0.0, 0.0, [[10, 10, 10]]), mask_candidate(0.01, 0.0, [[10, 20, 20]])]
+    assert summarize_masks(items, 0.02, 1000)["group_count"] == 1
+
+
+def test_mask_distance_keeps_far_pixels_separate():
+    from tools.aia304_chain_diagnostics import summarize_masks
+    items = [mask_candidate(0.0, 0.0, [[10, 10, 10]]), mask_candidate(0.01, 0.0, [[10, 40, 40]])]
+    assert summarize_masks(items, 0.01, 1000)["group_count"] == 2
+
+
+def test_mask_summary_rejects_missing_masks_or_invalid_radius():
+    from tools.aia304_chain_diagnostics import summarize_masks
+    with pytest.raises(ValueError):
+        summarize_masks([candidate(0, 0)], 0.01, 100)
+    with pytest.raises(ValueError):
+        summarize_masks([], 0.01, 0)
