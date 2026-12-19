@@ -8,6 +8,7 @@ from typing import Mapping
 
 import httpx
 
+from solar_wind.data.providers.network import normalize_proxy_environment
 from solar_wind.analysis.solar_wcs import AIAWCSMetadata, parse_helioviewer_jp2_header
 from solar_wind.analysis.solar_geometry import (
     SolarDiskGeometry,
@@ -56,6 +57,7 @@ def fetch_aia304_image(
         timespec="seconds"
     ).replace("+00:00", "Z")
 
+    normalize_proxy_environment()
     owns_client = client is None
     session = client or httpx.Client(
         timeout=httpx.Timeout(45.0, connect=15.0),
@@ -132,6 +134,7 @@ def fetch_aia304_wcs_metadata(
     if isinstance(image_id, bool) or not isinstance(image_id, int) or image_id <= 0:
         raise ValueError("ID кадра Helioviewer должен быть положительным целым числом.")
 
+    normalize_proxy_environment()
     owns_client = client is None
     session = client or httpx.Client(
         timeout=httpx.Timeout(45.0, connect=15.0),
