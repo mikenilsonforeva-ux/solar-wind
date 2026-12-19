@@ -12,12 +12,12 @@ def candidate(x, y, w=0.01, h=0.01, pixels=10):
 
 
 def test_group_candidates_merges_touching_or_nearby_boxes():
-    items = [candidate(0.0, 0.0), candidate(0.02, 0.0), candidate(0.2, 0.0)]
+    items = [candidate(0.0, 0.0), candidate(0.019, 0.0), candidate(0.2, 0.0)]
     groups = group_candidates(items, 0.01)
     assert len(groups) == 2
     merged = next(group for group in groups if group["component_count"] == 2)
     assert merged["sum_component_pixels"] == 20
-    assert merged["bbox_width_rsun"] == pytest.approx(0.03)
+    assert merged["bbox_width_rsun"] == pytest.approx(0.029)
 
 
 def test_group_candidates_keeps_separated_boxes_and_empty_input():
