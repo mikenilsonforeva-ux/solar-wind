@@ -195,6 +195,68 @@ def create_review_montage(image_paths: list[Path], output_path: Path) -> bool:
     return montage.save(str(output_path), "JPEG", 82)
 
 
+def create_candidate_detail_montage(
+    frames: list[dict], output_dir: Path, output_path: Path
+) -> tuple[bool, list[dict]]:
+    """Create enlarged, context-preserving crops for every detected candidate."""
+    from PySide6.QtCore import QRect, Qt
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    tile = 192
+    crop_size = 128
+    columns = 4
+    entries: list[dict] = []
+    crops: list[QImage] = []
+
+    for frame in frames:
+        overlay_path = output_dir / frame["files"]["candidate_overlay_png"]
+        image = QImage(str(overlay_path))
+        if image.isNull():
+            continue
+        for kind, candidates in frame["candidates"].items():
+            for candidate in candidates:
+                center_x = candidate["x"] + candidate["width"] // 2
+                center_y = candidate["y"] + candidate["height"] // 2
+                left = max(0, min(image.width() - crop_size, center_x - crop_size // 2))
+                top = max(0, min(image.height() - crop_size, center_y - crop_size // 2))
+                crop = image.copy(QRect(left, top, crop_size, crop_size))
+                crops.append(crop)
+                entries.append({
+                    "tile": len(entries),
+                    "requested_at": frame["requested_at"],
+                    "image_id": frame["image_id"],
+                    "kind": kind,
+                    "x": candidate["x"],
+                    "y": candidate["y"],
+                    "width": candidate["width"],
+                    "height": candidate["height"],
+                    "pixels": candidate["pixels"],
+                    "confidence": candidate["confidence"],
+                    "crop_origin": {"x": left, "y": top},
+                })
+
+    if not crops:
+        return False, entries
+
+    rows = (len(crops) + columns - 1) // columns
+    montage = QImage(columns * tile, rows * tile, QImage.Format.Format_RGB32)
+    montage.fill(QColor(18, 20, 24))
+    painter = QPainter(montage)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+    for index, crop in enumerate(crops):
+        scaled = crop.scaled(
+            tile, tile,
+            Qt.AspectRatioMode.IgnoreAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        painter.drawImage(
+            QRect((index % columns) * tile, (index // columns) * tile, tile, tile),
+            scaled,
+        )
+    painter.end()
+    return montage.save(str(output_path), "JPEG", 88), entries
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -259,6 +321,18 @@ def main() -> int:
             "Frames may resolve to the same nearest Helioviewer image; inspect image IDs.",
         ],
     }
+    detail_path = args.output_dir / "candidate_detail_montage.jpg"
+    try:
+        detail_created, detail_entries = create_candidate_detail_montage(
+            frames, args.output_dir, detail_path
+        )
+    except Exception as exc:
+        detail_created, detail_entries = False, []
+        print(f"[WARNING] Не удалось создать candidate detail montage: {exc}", file=sys.stderr)
+
+    report["candidate_detail_montage"] = detail_path.name if detail_created else None
+    report["candidate_detail_tiles"] = detail_entries
+
     report_path = args.output_dir / "report.json"
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
