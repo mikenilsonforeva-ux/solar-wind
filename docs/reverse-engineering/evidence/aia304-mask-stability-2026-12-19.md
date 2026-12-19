@@ -77,3 +77,21 @@ Dark on-disk results are invariant over this grid: five groups on each side and 
 - [AIA 304 diagnostics, including sweep and artifact upload](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50485127709) — success.
 - [Full Ubuntu, Windows, and astronomy test matrix](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50485127733) — all three jobs success.
 - Artifact: `aia304-pixel-mask-diagnostics`, containing `mask-sensitivity.json`, `mask-stability.json`, `chain-diagnostics.json`, `report.json`, and the resampled frames. Retention: 30 days.
+
+
+## Component-partition stability
+
+The sensitivity tool now preserves each group's original candidate indices and calculates the adjusted Rand index (ARI) between the component partitions produced at every pair of grouping gaps. ARI compares the same candidate set and is independent of the cross-resolution center-match cap.
+
+| Feature class | Source | Defined frame-pair comparisons | Mean ARI | Minimum ARI |
+|---|---|---:|---:|---:|
+| Bright off-limb | Native-resampled | 50 | 0.476 | 0.000 |
+| Bright off-limb | Helioviewer | 50 | 0.544 | 0.000 |
+| Dark on-disk | Native-resampled | 10 | 1.000 | 1.000 |
+| Dark on-disk | Helioviewer | 20 | 1.000 | 1.000 |
+
+ARI is undefined for frames with fewer than two candidates; those cases are excluded from the summary. Dark-region partitions that can be compared are identical across the tested gap thresholds. Bright-region partitions are appreciably more sensitive: the mean ARI is about 0.48–0.54, with some frame/threshold pairs showing no adjusted agreement beyond chance.
+
+This adds a stronger result than aggregate group counts: the bright off-limb candidate grouping itself is not highly invariant to the chosen gap threshold. The dark result is encouraging but based on few non-empty components. Neither result validates physical event identity.
+
+The per-group records in `mask-stability.json` now retain native and Helioviewer candidate indices for every matched pair, allowing later inspection of exactly which components were merged or split.
