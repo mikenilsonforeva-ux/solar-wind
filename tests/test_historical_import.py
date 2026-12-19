@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from solar_wind.data.database import Database
-from solar_wind.data.historical_import import import_historical_range
+from solar_wind.data.historical_import import import_historical_range, iter_months
 
 
 def _result(month, *, errors=None):
@@ -118,3 +118,22 @@ def test_import_can_stop_before_starting_next_month(tmp_path):
     assert result["cancelled"] is True
     assert calls == [1, 2]
     assert len(db.list_historical_monthly_indices()) == 6
+
+
+
+def test_month_iterator_never_includes_future_months():
+    assert list(iter_months(2026, 2026, today=date(2026, 3, 15))) == [
+        "2026-01", "2026-02", "2026-03",
+    ]
+
+
+def test_empty_provider_result_is_recorded_as_empty_not_error(tmp_path):
+    db = Database(tmp_path / "archive.sqlite3")
+    db.initialize()
+    result = _result("2026-04")
+    result["f107"] = None
+    db.save_historical_month(result)
+    rows = db.list_historical_monthly_indices(start_month="2026-04", end_month="2026-04")
+    f107 = next(row for row in rows if row["metric"] == "f107")
+    assert f107["state"] == "empty"
+    assert f107["error"] is None
