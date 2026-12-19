@@ -15,13 +15,20 @@ from solar_wind.ui.solar_page import SolarPage
 
 
 class MetricCard(QFrame):
-    def __init__(self, title: str, unit: str = "") -> None:
+    def __init__(self, title: str, unit: str = "", description: str = "") -> None:
         super().__init__()
         self.setObjectName("metricCard")
+        if description:
+            self.setToolTip(description)
+            self.setToolTipDuration(15000)
+            self.setCursor(Qt.CursorShape.WhatsThisCursor)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 15, 18, 15)
         self.title = QLabel(title)
         self.title.setObjectName("cardTitle")
+        if description:
+            self.title.setToolTip(description)
+            self.title.setToolTipDuration(15000)
         self.value = QLabel("—")
         self.value.setObjectName("cardValue")
         self.unit = QLabel(unit)
@@ -106,13 +113,34 @@ class MainWindow(QMainWindow):
         grid = QGridLayout()
         grid.setSpacing(12)
         self.cards = {
-            "wind_speed": MetricCard("СКОРОСТЬ СОЛНЕЧНОГО ВЕТРА", "км/с"),
-            "density": MetricCard("ПЛОТНОСТЬ ПРОТОНОВ", "см⁻³"),
-            "temperature": MetricCard("ТЕМПЕРАТУРА ПРОТОНОВ", "K"),
-            "bt": MetricCard("МАГНИТНОЕ ПОЛЕ Bt", "нТл"),
-            "bz": MetricCard("КОМПОНЕНТА Bz (GSM)", "нТл"),
-            "kp": MetricCard("ПЛАНЕТАРНЫЙ ИНДЕКС Kp", ""),
-            "xray": MetricCard("РЕНТГЕНОВСКИЙ ПОТОК GOES", "Вт/м²"),
+            "wind_speed": MetricCard(
+                "СКОРОСТЬ СОЛНЕЧНОГО ВЕТРА", "км/с",
+                "Скорость потока плазмы (главным образом протонов), измеренная у точки наблюдения спутником DSCOVR/ACE перед её приходом к Земле. Типичные значения около 300–800 км/с. Устойчивое ускорение и резкие скачки могут сопровождать корональные выбросы массы и быстрые потоки из корональных дыр. Сама по себе скорость не определяет силу геомагнитной бури: важны также плотность и межпланетное магнитное поле, особенно Bz."
+            ),
+            "density": MetricCard(
+                "ПЛОТНОСТЬ ПРОТОНОВ", "см⁻³",
+                "Число протонов в кубическом сантиметре солнечного ветра. Рост плотности означает увеличение количества частиц в потоке и вместе со скоростью может указывать на прохождение ударной волны или плотной оболочки CME. Важны длительность повышения и сопутствующие параметры; один пик плотности не равен геомагнитной буре."
+            ),
+            "temperature": MetricCard(
+                "ТЕМПЕРАТУРА ПРОТОНОВ", "K",
+                "Температура протонной компоненты солнечного ветра в кельвинах — характеристика теплового разброса скоростей частиц, а не температуры поверхности Солнца. Повышение может сопровождать сжатие плазмы и ударные структуры. Оценивать её следует вместе со скоростью, плотностью и магнитным полем."
+            ),
+            "bt": MetricCard(
+                "МАГНИТНОЕ ПОЛЕ Bt", "нТл",
+                "Модуль межпланетного магнитного поля (IMF), то есть полная величина вектора магнитного поля, измеренная в нанотеслах. Чем сильнее поле, тем больше потенциальное влияние его южной компоненты на магнитосферу. Для оценки геомагнитного воздействия обязательно смотрите также Bz."
+            ),
+            "bz": MetricCard(
+                "КОМПОНЕНТА Bz (GSM)", "нТл",
+                "Компонента межпланетного магнитного поля по оси Z в системе GSM. Отрицательный (южный) Bz способствует магнитному пересоединению и передаче энергии солнечного ветра в магнитосферу Земли. Продолжительный отрицательный Bz при достаточно сильном поле и высокой скорости повышает вероятность бури. Положительный Bz обычно менее геоэффективен."
+            ),
+            "kp": MetricCard(
+                "ПЛАНЕТАРНЫЙ ИНДЕКС Kp", "",
+                "Планетарный индекс геомагнитной активности от 0 до 9, рассчитываемый по наземным магнитометрам. Это квазилогарифмическая шкала: рост на одну единицу означает заметное усиление возмущений. Ориентировочно Kp=5 соответствует слабой буре G1, 6 — G2, 7 — G3, 8 — G4, 9 — G5. Индекс публикуется с задержкой и не является прямым измерением солнечного ветра."
+            ),
+            "xray": MetricCard(
+                "РЕНТГЕНОВСКИЙ ПОТОК GOES", "Вт/м²",
+                "Поток рентгеновского излучения Солнца в диапазоне GOES 0,1–0,8 нм. По его пиковому значению классифицируют вспышки: A, B, C, M и X; каждая следующая буква соответствует увеличению потока в 10 раз. Текущий поток на панели — последнее измерение, а не обязательно пик отдельной вспышки и не запись каталога событий."
+            ),
         }
         positions = [
             ("wind_speed", 0, 0), ("density", 0, 1), ("temperature", 0, 2),
@@ -124,6 +152,11 @@ class MainWindow(QMainWindow):
 
         self.flare_label = QLabel("Класс текущего рентгеновского потока: —")
         self.flare_label.setObjectName("flareLabel")
+        self.flare_label.setToolTip(
+            "Оценочный класс текущего потока GOES 0,1–0,8 нм. "
+            "Класс вспышки в официальном каталоге определяется по пиковому потоку "
+            "конкретного события; текущая оценка может отличаться."
+        )
         layout.addWidget(self.flare_label)
         self.updated_label = QLabel("Время получения: —")
         self.updated_label.setObjectName("muted")
@@ -259,8 +292,10 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Ошибки: " + "; ".join(errors.values())[:300])
 
     def _show_error(self, message: str) -> None:
-        self.connection_label.setText("NOAA SWPC · ошибка получения данных")
-        self.statusBar().showMessage(message[:300])
+        detail = message.strip() or "Причина не сообщена."
+        self.connection_label.setText(f"NOAA SWPC · ошибка: {detail[:180]}")
+        self.connection_label.setToolTip(detail)
+        self.statusBar().showMessage(detail[:500])
 
     @staticmethod
     def _placeholder_page(description: str) -> QWidget:
