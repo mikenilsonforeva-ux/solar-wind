@@ -48,16 +48,18 @@ def build_candidate_tracks(
     tracks: list[dict[str, Any]] = []
     previous_indices: list[int] = []
     seen_image_ids: set[Any] = set()
+    duplicate_sequence_indices: set[int] = set()
 
     for frame_index, frame in enumerate(frames):
+        sequence_index = int(frame.get("sequence_index", frame_index))
         image_id = frame.get("image_id")
         if image_id is not None and image_id in seen_image_ids:
             # A repeated nearest-image result is not an independent observation.
+            duplicate_sequence_indices.add(sequence_index)
             continue
         if image_id is not None:
             seen_image_ids.add(image_id)
         candidates = frame.get("candidates", {}).get(kind, [])
-        sequence_index = int(frame.get("sequence_index", frame_index))
         current: list[tuple[int, float, float]] = [
             (index, *_polar(candidate, frame))
             for index, candidate in enumerate(candidates)
@@ -65,7 +67,8 @@ def build_candidate_tracks(
         possible: list[tuple[float, float, int, int]] = []
         for track_index in previous_indices:
             previous = tracks[track_index]["observations"][-1]
-            if sequence_index != previous["sequence_index"] + 1:
+            skipped_indices = set(range(previous["sequence_index"] + 1, sequence_index))
+            if not skipped_indices.issubset(duplicate_sequence_indices):
                 continue
             for candidate_index, angle, radial in current:
                 da = _angular_distance(previous["polar_angle_deg"], angle)
