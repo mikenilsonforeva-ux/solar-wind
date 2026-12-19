@@ -12,6 +12,14 @@ from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from solar_wind.data.providers.solar_regions import parse_noaa_location
 
 
+def fit_solar_globe_zoom(width: int, height: int, *, vertical_fov_degrees: float = 48.0, visible_radius: float = 1.36, margin: float = 1.12) -> float:
+    """Return camera distance that fits the full Sun and corona in the viewport."""
+    aspect = max(1, width) / max(1, height)
+    half_fov = math.radians(vertical_fov_degrees / 2.0)
+    limiting_aspect = min(1.0, aspect)
+    return visible_radius * margin / (math.tan(half_fov) * limiting_aspect)
+
+
 class SolarGlobe(QOpenGLWidget):
     """Процедурная модель; корона и текстура декоративные, маркеры — NOAA."""
 
@@ -19,7 +27,7 @@ class SolarGlobe(QOpenGLWidget):
         super().__init__(parent)
         self.yaw = -20.0
         self.pitch = 15.0
-        self.zoom = 3.4
+        self.zoom = fit_solar_globe_zoom(420, 420)
         self.last_mouse = None
         self.regions = []
         self.started = time.monotonic()
@@ -53,6 +61,8 @@ class SolarGlobe(QOpenGLWidget):
 
     def resizeGL(self, width, height):
         glViewport(0, 0, width, height)
+        # Refit the complete disk and outer coronal arcs after viewport changes.
+        self.zoom = fit_solar_globe_zoom(width, height)
 
     def paintGL(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
