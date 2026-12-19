@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+    QAbstractItemView, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
     QComboBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -91,7 +91,7 @@ class SolarWindPage(QWidget):
         layout.addWidget(self.status)
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(["Параметр", "Значение", "Единицы", "Время измерения (UTC)"])
-        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table, 1)
