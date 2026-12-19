@@ -10,6 +10,7 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from solar_wind.data.providers.solar_regions import parse_noaa_location
+from solar_wind.ui.solar_globe_view import clamp_zoom_factor, fit_solar_globe_zoom
 
 
 class SolarGlobe(QOpenGLWidget):
@@ -19,7 +20,8 @@ class SolarGlobe(QOpenGLWidget):
         super().__init__(parent)
         self.yaw = -20.0
         self.pitch = 15.0
-        self.zoom = 3.4
+        self.zoom_factor = 1.0
+        self.zoom = fit_solar_globe_zoom(420, 420)
         self.last_mouse = None
         self.regions = []
         self.started = time.monotonic()
@@ -53,6 +55,12 @@ class SolarGlobe(QOpenGLWidget):
 
     def resizeGL(self, width, height):
         glViewport(0, 0, width, height)
+        self._update_auto_zoom(width, height)
+
+    def _update_auto_zoom(self, width=None, height=None):
+        width = self.width() if width is None else width
+        height = self.height() if height is None else height
+        self.zoom = fit_solar_globe_zoom(width, height) * self.zoom_factor
 
     def paintGL(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
@@ -255,6 +263,7 @@ class SolarGlobe(QOpenGLWidget):
         self.last_mouse = None
 
     def wheelEvent(self, event):
-        self.zoom -= event.angleDelta().y() / 120 * 0.22
-        self.zoom = max(2.0, min(7.0, self.zoom))
+        steps = event.angleDelta().y() / 120.0
+        self.zoom_factor = clamp_zoom_factor(self.zoom_factor * (0.88 ** steps))
+        self._update_auto_zoom()
         self.update()
