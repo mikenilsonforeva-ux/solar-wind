@@ -228,10 +228,23 @@ def create_review_montage(image_paths: list[Path], output_path: Path) -> bool:
     return montage.save(str(output_path), "JPEG", 82)
 
 
+def candidate_detail_page_ranges(
+    item_count: int, *, columns: int = 4, max_rows: int = 300
+) -> list[tuple[int, int]]:
+    """Split detail tiles into pages that stay below Qt's image-size limit."""
+    if item_count < 0 or columns < 1 or max_rows < 1:
+        raise ValueError("Количество элементов, колонок и строк заданы некорректно.")
+    per_page = columns * max_rows
+    return [
+        (start, min(start + per_page, item_count))
+        for start in range(0, item_count, per_page)
+    ]
+
+
 def create_candidate_detail_montage(
     frames: list[dict], output_dir: Path, output_path: Path
-) -> tuple[bool, list[dict]]:
-    """Create enlarged, context-preserving crops for every detected candidate."""
+) -> tuple[bool, list[dict], list[str]]:
+    """Create paginated enlarged, context-preserving candidate crops."""
     from PySide6.QtCore import QRect, Qt
     from PySide6.QtGui import QColor, QImage, QPainter
 
@@ -269,25 +282,55 @@ def create_candidate_detail_montage(
                 })
 
     if not crops:
-        return False, entries
+        return False, entries, []
 
-    rows = (len(crops) + columns - 1) // columns
-    montage = QImage(columns * tile, rows * tile, QImage.Format.Format_RGB32)
-    montage.fill(QColor(18, 20, 24))
-    painter = QPainter(montage)
-    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-    for index, crop in enumerate(crops):
-        scaled = crop.scaled(
-            tile, tile,
-            Qt.AspectRatioMode.IgnoreAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
+    page_ranges = candidate_detail_page_ranges(
+        len(crops), columns=columns, max_rows=300
+    )
+    created_paths: list[str] = []
+    all_created = True
+    for page_number, (start, end) in enumerate(page_ranges, start=1):
+        page_crops = crops[start:end]
+        rows = (len(page_crops) + columns - 1) // columns
+        montage = QImage(
+            columns * tile, rows * tile, QImage.Format.Format_RGB32
         )
-        painter.drawImage(
-            QRect((index % columns) * tile, (index // columns) * tile, tile, tile),
-            scaled,
+        montage.fill(QColor(18, 20, 24))
+        painter = QPainter(montage)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        for local_index, crop in enumerate(page_crops):
+            scaled = crop.scaled(
+                tile, tile,
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            painter.drawImage(
+                QRect(
+                    (local_index % columns) * tile,
+                    (local_index // columns) * tile,
+                    tile,
+                    tile,
+                ),
+                scaled,
+            )
+        painter.end()
+
+        page_path = (
+            output_path
+            if page_number == 1
+            else output_path.with_name(
+                f"{output_path.stem}_page_{page_number:02d}{output_path.suffix}"
+            )
         )
-    painter.end()
-    return montage.save(str(output_path), "JPEG", 88), entries
+        page_created = montage.save(str(page_path), "JPEG", 88)
+        all_created = all_created and page_created
+        if page_created:
+            created_paths.append(page_path.name)
+        for entry in entries[start:end]:
+            entry["page"] = page_number
+            entry["tile_on_page"] = entry["tile"] - start
+
+    return all_created, entries, created_paths
 
 
 def main() -> int:
@@ -367,14 +410,16 @@ def main() -> int:
     }
     detail_path = args.output_dir / "candidate_detail_montage.jpg"
     try:
-        detail_created, detail_entries = create_candidate_detail_montage(
+        detail_created, detail_entries, detail_pages = create_candidate_detail_montage(
             frames, args.output_dir, detail_path
         )
     except Exception as exc:
-        detail_created, detail_entries = False, []
+        detail_created, detail_entries, detail_pages = False, [], []
         print(f"[WARNING] Не удалось создать candidate detail montage: {exc}", file=sys.stderr)
 
-    report["candidate_detail_montage"] = detail_path.name if detail_created else None
+    report["candidate_detail_montage"] = detail_pages[0] if detail_pages else None
+    report["candidate_detail_montages"] = detail_pages
+    report["candidate_detail_pages_created"] = len(detail_pages)
     report["candidate_detail_tiles"] = detail_entries
     report["temporal_association"] = {
         "method": "adjacent-frame greedy matching in image-plane polar coordinates",
