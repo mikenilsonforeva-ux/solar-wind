@@ -101,7 +101,9 @@ def _fetch_pair(moment: datetime, attempts: int = 3):
             last_error = exc
             if attempt + 1 < attempts:
                 time.sleep(2 ** attempt)
-    raise RuntimeError(f"Failed to fetch {moment.isoformat()} after {attempts} attempts") from last_error
+    raise RuntimeError(
+        f"Failed to fetch {moment.isoformat()} after {attempts} attempts: {last_error!r}"
+    ) from last_error
 
 def acquire(start: datetime, output: Path, bright: float, dark: float) -> dict:
     native_dir = output / "native"
