@@ -13,17 +13,36 @@ from solar_wind.ui.main_window import MainWindow
 
 
 def main() -> int:
+    data_dir = app_data_dir()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    log_path = data_dir / "solar-wind.log"
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.DEBUG,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=[
+            logging.FileHandler(log_path, encoding="utf-8"),
+            logging.StreamHandler(),
+        ],
+        force=True,
     )
+
+    def log_uncaught_exception(exc_type, exc_value, exc_traceback) -> None:
+        if issubclass(exc_type, KeyboardInterrupt):
+            sys.__excepthook__(exc_type, exc_value, exc_traceback)
+            return
+        logging.critical(
+            "Необработанное исключение приложения",
+            exc_info=(exc_type, exc_value, exc_traceback),
+        )
+
+    sys.excepthook = log_uncaught_exception
+    logging.info("Запуск Solar Wind; журнал: %s", log_path)
+
     application = QApplication(sys.argv)
     application.setApplicationName("Solar Wind")
     application.setOrganizationName("Solar Wind")
     application.setApplicationVersion("0.3.0")
 
-    data_dir = app_data_dir()
-    data_dir.mkdir(parents=True, exist_ok=True)
     database = Database(data_dir / "solar_wind.sqlite3")
     database.initialize()
 
