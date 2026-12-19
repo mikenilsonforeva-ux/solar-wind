@@ -14,7 +14,8 @@ _WCS_REQUIRED = (
     "CTYPE1", "CTYPE2", "CRPIX1", "CRPIX2",
     "CRVAL1", "CRVAL2", "CDELT1", "CDELT2",
 )
-_OBSERVER_REQUIRED = ("DATE-OBS", "DSUN_OBS", "HGLT_OBS", "CRLN_OBS")
+_OBSERVER_REQUIRED = ("DATE-OBS", "DSUN_OBS", "CRLN_OBS")
+_OBSERVER_LATITUDE_ALIASES = ("HGLT_OBS", "CRLT_OBS")
 _ORIENTATION_KEYS = (
     "CROTA2", "PC1_1", "PC1_2", "PC2_1", "PC2_2",
     "CD1_1", "CD1_2", "CD2_1", "CD2_2",
@@ -86,7 +87,14 @@ def parse_helioviewer_jp2_header(xml_header: str | bytes) -> AIAWCSMetadata:
 
     values = _header_values(root)
     missing_wcs = tuple(key for key in _WCS_REQUIRED if key not in values)
-    missing_observer = tuple(key for key in _OBSERVER_REQUIRED if key not in values)
+    missing_observer_items = [
+        key for key in _OBSERVER_REQUIRED if key not in values
+    ]
+    # AIA headers may provide CRLT_OBS (Carrington B0) without HGLT_OBS.
+    # These keywords encode the same observer-latitude angle; accept either.
+    if not any(key in values for key in _OBSERVER_LATITUDE_ALIASES):
+        missing_observer_items.append("HGLT_OBS or CRLT_OBS")
+    missing_observer = tuple(missing_observer_items)
     has_crota = "CROTA2" in values
     has_pc_matrix = all(key in values for key in ("PC1_1", "PC1_2", "PC2_1", "PC2_2"))
     has_cd_matrix = all(key in values for key in ("CD1_1", "CD1_2", "CD2_1", "CD2_2"))
@@ -96,7 +104,7 @@ def parse_helioviewer_jp2_header(xml_header: str | bytes) -> AIAWCSMetadata:
     # Reject non-finite numeric values early without coercing the stored header.
     numeric_keys = {
         "CRPIX1", "CRPIX2", "CRVAL1", "CRVAL2", "CDELT1", "CDELT2",
-        "DSUN_OBS", "HGLT_OBS", "CRLN_OBS", "CROTA2",
+        "DSUN_OBS", "HGLT_OBS", "CRLT_OBS", "CRLN_OBS", "CROTA2",
         "PC1_1", "PC1_2", "PC2_1", "PC2_2",
         "CD1_1", "CD1_2", "CD2_1", "CD2_2",
     }
