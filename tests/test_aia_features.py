@@ -230,3 +230,27 @@ def test_ignores_bright_chromospheric_rim_inside_inner_off_limb_margin():
     )
 
     assert result.prominences == ()
+
+def test_explicit_threshold_overrides_are_reported_without_changing_defaults():
+    width = height = 64
+    pixels = _image(width, height, background=100)
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=32, center_y=32, radius=18,
+        bright_threshold_override=150.25,
+        dark_threshold_override=111.75,
+    )
+    assert result.bright_threshold == 150.25
+    assert result.dark_threshold == 111.75
+
+
+def test_threshold_overrides_must_be_finite():
+    import math
+    import pytest
+
+    pixels = bytes([80] * (64 * 64))
+    with pytest.raises(ValueError, match="конечным"):
+        detect_aia304_candidates(
+            pixels, 64, 64, center_x=32, center_y=32, radius=18,
+            dark_threshold_override=math.nan,
+        )
