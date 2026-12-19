@@ -131,7 +131,8 @@ def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict
         "requested_at": requested_at.isoformat(),
         "observed_at": result.observed_at,
         "image_id": result.image_id,
-        "wcs_metadata": wcs_report,\n        "source_id": 13,
+        "wcs_metadata": wcs_report,
+        "source_id": 13,
         "source": "SDO/AIA 304 Å via Helioviewer",
         "image_size": {"width": gray.width(), "height": gray.height()},
         "disk_geometry": {
