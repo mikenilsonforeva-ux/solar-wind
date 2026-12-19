@@ -179,6 +179,26 @@ class Database:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def monthly_statistics(
+        self, metric: str, *, since: str | None = None, limit: int = 240,
+    ) -> list[dict]:
+        """Агрегирует только фактические наблюдения по календарным месяцам UTC."""
+        clauses = ["metric = ?", "kind = 'observation'", "value IS NOT NULL"]
+        parameters: list[object] = [metric]
+        if since:
+            clauses.append("observed_at >= ?")
+            parameters.append(since)
+        parameters.append(max(1, min(int(limit), 1200)))
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT substr(observed_at, 1, 7) AS month, COUNT(*) AS count, "
+                "MIN(value) AS minimum, AVG(value) AS average, MAX(value) AS maximum "
+                "FROM observations WHERE " + " AND ".join(clauses) +
+                " GROUP BY substr(observed_at, 1, 7) ORDER BY month ASC LIMIT ?",
+                parameters,
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def save_payload(self, provider: str, received_at: str, endpoint: str, payload: object) -> None:
         with self.connect() as connection:
             connection.execute(
