@@ -20,7 +20,7 @@ def main() -> int:
     application = QApplication(sys.argv)
     application.setApplicationName("Solar Wind")
     application.setOrganizationName("Solar Wind")
-    application.setApplicationVersion("0.1.0")
+    application.setApplicationVersion("0.2.0")
 
     data_dir = app_data_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
