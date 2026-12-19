@@ -100,3 +100,16 @@ def test_duplicate_helioviewer_image_id_is_not_counted_twice():
     assert len(tracks) == 1
     assert tracks[0]["frame_count"] == 2
     assert [item["image_id"] for item in tracks[0]["observations"]] == [7, 8]
+
+
+
+def test_does_not_bridge_failed_requested_frame():
+    first = _frame(1, "t0", [_candidate(148, 96)])
+    last = _frame(3, "t2", [_candidate(148, 96)])
+    first["sequence_index"] = 1
+    last["sequence_index"] = 3
+
+    tracks = build_candidate_tracks([first, last])
+
+    assert len(tracks) == 2
+    assert all(track["frame_count"] == 1 for track in tracks)
