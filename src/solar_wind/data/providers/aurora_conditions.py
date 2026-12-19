@@ -105,6 +105,7 @@ def fetch_local_conditions(
     longitude: float = DEFAULT_LOCATION["longitude"],
     forecast_time: str | datetime | None = None,
     timeout: float = 12.0,
+    location_name: str | None = None,
 ) -> dict[str, Any]:
     """Fetch hourly cloud cover and calculate solar elevation for the target time."""
     if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
@@ -139,10 +140,10 @@ def fetch_local_conditions(
         weather = parse_cloud_forecast(response.json(), target)
     elevation = solar_elevation(target, latitude, longitude)
     return {
-        "location": DEFAULT_LOCATION["name"] if (
+        "location": location_name or (DEFAULT_LOCATION["name"] if (
             abs(latitude - DEFAULT_LOCATION["latitude"]) < 0.0001
             and abs(longitude - DEFAULT_LOCATION["longitude"]) < 0.0001
-        ) else "Пользовательские координаты",
+        ) else "Пользовательские координаты"),
         "latitude": latitude,
         "longitude": longitude,
         "solar_elevation_degrees": round(elevation, 2),
