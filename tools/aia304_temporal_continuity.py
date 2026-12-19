@@ -10,6 +10,8 @@ import json
 from math import hypot
 from pathlib import Path
 
+from tools.aia304_solar_rotation import track_surface_sequence
+
 
 FEATURES = ("bright_off_limb", "dark_on_disk")
 SOURCES = ("native_locally_resampled", "helioviewer_download_1024")
@@ -211,10 +213,19 @@ def analyze(report: dict, thresholds=(0.02, 0.04, 0.06, 0.10, 0.15)) -> dict:
         "image_ids": report.get("image_ids", []),
         "sources_are_tracked_independently": True,
         "results": results,
+        "solar_rotation_corrected_dark_on_disk": {
+            source: {
+                f"{threshold:.3f}": track_surface_sequence(
+                    report["frames"], threshold, source, model="snodgrass"
+                )
+                for threshold in thresholds
+            }
+            for source in SOURCES
+        },
         "limitations": [
             "This is temporal continuity screening, not an event classifier or ground-truth validation.",
-            "No exact observation timestamps are embedded in the input report.",
-            "Solar rotation, projection, image registration, and structure evolution are not modeled.",
+            "Exact DATE-OBS values and per-image FITS/WCS headers are embedded for solar-rotation-corrected on-disk analysis.",
+            "Solar-surface propagation uses SunPy WCS projection and the Snodgrass differential-rotation model for on-disk candidates only; image registration and structure evolution are not modeled.",
             "Threshold sweeps expose parameter sensitivity; they do not select an optimal threshold.",
         ],
     }
