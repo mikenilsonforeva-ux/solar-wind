@@ -331,13 +331,6 @@ class MainWindow(QMainWindow):
             kp_history=snapshot.get("kp_history", []),
             dst_history=(snapshot.get("geomagnetic") or {}).get("dst_history", []),
         )
-        snapshot["cme_impact"] = assess_cme_impacts(
-            snapshot.get("cme", []),
-            wind_history=snapshot["wind_history"],
-            mag_history=snapshot["mag_history"],
-            kp_history=snapshot.get("kp_history", []),
-            dst_history=(snapshot.get("geomagnetic") or {}).get("dst_history", []),
-        )
         snapshot["geomagnetic"] = {
             "dst_history": [
                 {"time_tag": row["observed_at"], "dst": row["value"]}
@@ -585,6 +578,13 @@ class MainWindow(QMainWindow):
             )
         snapshot["wind_history"] = self._merge_series_rows(wind_rows)
         snapshot["mag_history"] = self._merge_series_rows(mag_rows)
+        snapshot["cme_impact"] = assess_cme_impacts(
+            snapshot.get("cme", []),
+            wind_history=snapshot["wind_history"],
+            mag_history=snapshot["mag_history"],
+            kp_history=snapshot.get("kp_history", []),
+            dst_history=(snapshot.get("geomagnetic") or {}).get("dst_history", []),
+        )
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
         self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
