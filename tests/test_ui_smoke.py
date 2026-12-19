@@ -74,6 +74,10 @@ def test_main_window_shows_flare_links_and_notifies_once(app, tmp_path, monkeypa
     peak = (datetime.now(timezone.utc) - timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%MZ")
     snapshot = {
         "metrics": {}, "errors": {}, "fetched_at": None,
+        "active_regions": [{
+            "region": 3590, "observed_date": "2026-12-19", "area": 420,
+            "number_spots": 18, "magnetic_class": "Beta-Gamma",
+        }],
         "flare_events": [{
             "begin_time": peak, "max_time": peak, "end_time": peak, "max_class": "X1.2",
             "max_xrlong": 1.2e-4, "satellite": "19", "link_status": "matched",
@@ -82,10 +86,14 @@ def test_main_window_shows_flare_links_and_notifies_once(app, tmp_path, monkeypa
             "max_xrlong": 1e-6, "satellite": "19", "link_status": "unavailable"}],
     }
     window._show_snapshot(snapshot)
-    assert window.flare_table.columnCount() == 8
+    assert window.flare_table.columnCount() == 9
     assert window.flare_table.item(0, 6).text() == "AR 3590 · N10E20"
     assert window.flare_table.item(0, 7).text() == "C-CME-001"
+    assert window.flare_table.item(0, 8).text() == (
+        "SRS 2026-12-19 · площадь 420 · пятен 18 · магнитный класс Beta-Gamma"
+    )
     assert window.flare_table.item(1, 6).text() == "DONKI недоступен"
+    assert window.flare_table.item(1, 8).text() == "нет подтверждённой связи с DONKI"
     assert window.cme_page.timeline_table.rowCount() == 2
     assert "нет явной связи" in window.cme_page.timeline_table.item(0, 6).text() or "CME не связан" in window.cme_page.timeline_table.item(0, 6).text()
     assert len(window.alert_log) == 1

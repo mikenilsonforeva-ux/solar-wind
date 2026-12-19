@@ -251,10 +251,10 @@ class MainWindow(QMainWindow):
         self.flare_catalog_status = QLabel("Ожидание данных NOAA SWPC…")
         self.flare_catalog_status.setObjectName("muted")
         layout.addWidget(self.flare_catalog_status)
-        self.flare_table = QTableWidget(0, 8)
+        self.flare_table = QTableWidget(0, 9)
         self.flare_table.setHorizontalHeaderLabels([
             "Пик (UTC)", "Класс", "Начало (UTC)", "Окончание (UTC)",
-            "Пиковый поток, Вт/м²", "Спутник", "Область (DONKI)", "CME",
+            "Пиковый поток, Вт/м²", "Спутник", "Область (DONKI)", "CME", "Контекст NOAA SRS",
         ])
         self.flare_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.flare_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -430,7 +430,7 @@ class MainWindow(QMainWindow):
         self.worker = None
         self.refresh_button.setEnabled(not self.offline_mode)
 
-    def _show_flare_events(self, events: list[dict]) -> None:
+    def _show_flare_events(self, events: list[dict], active_regions: list[dict] | None = None) -> None:
         self.flare_table.setRowCount(len(events))
         for row_index, event in enumerate(events):
             peak_flux = event.get("max_xrlong")
@@ -443,6 +443,7 @@ class MainWindow(QMainWindow):
                 f"GOES-{event.get('satellite', '—')}",
                 self._region_text(event),
                 ", ".join(event.get("cme_ids") or []) or "—",
+                self._active_region_context(event, active_regions or []),
             ]
             for column, value in enumerate(values):
                 self.flare_table.setItem(
@@ -464,6 +465,27 @@ class MainWindow(QMainWindow):
             location = event.get("source_location")
             return f"{where} · {location}" if location and location != "—" else where
         return STATUS_TEXT.get(status, "—")
+
+    @staticmethod
+    def _active_region_context(event: dict, active_regions: list[dict]) -> str:
+        """Добавляет сведения SRS только по точному номеру NOAA-региона."""
+        if event.get("link_status") != "matched":
+            return "нет подтверждённой связи с DONKI"
+        region = event.get("region")
+        if not isinstance(region, int):
+            return "область в DONKI не указана"
+        match = next((item for item in active_regions
+                      if isinstance(item, dict) and item.get("region") == region), None)
+        if match is None:
+            return f"AR {region}: нет записи в текущем SRS"
+        area = match.get("area")
+        spots = match.get("number_spots")
+        magnetic = match.get("magnetic_class") or "—"
+        observed = match.get("observed_date") or "дата неизвестна"
+        area_text = f"{area:g}" if isinstance(area, (int, float)) else "—"
+        spots_text = str(spots) if isinstance(spots, int) else "—"
+        return (f"SRS {observed} · площадь {area_text} · пятен {spots_text} "
+                f"· магнитный класс {magnetic}")
 
     def _set_notifications(self, enabled: bool) -> None:
         self.notifications_enabled = enabled
@@ -640,7 +662,7 @@ class MainWindow(QMainWindow):
             card.set_metric(metric, precision=precision, scientific=(key == "xray"))
 
         events = snapshot.get("flare_events", [])
-        self._show_flare_events(events)
+        self._show_flare_events(events, snapshot.get("active_regions", []))
         self.solar_page.set_flare_events(
             events, snapshot.get("errors", {}).get("flares")
         )
