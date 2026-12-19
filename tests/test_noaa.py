@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 
-from solar_wind.data.providers.noaa import flare_class, parse_live_payloads
+from solar_wind.data.providers.noaa import (
+    flare_class, parse_flare_events, parse_live_payloads,
+)
 
 
 def test_parse_current_noaa_products():
@@ -35,4 +37,30 @@ def test_flare_class_boundaries():
     assert flare_class(2e-5) == "M2.0"
     assert flare_class(3e-6) == "C3.0"
     assert flare_class(2e-7) == "B2.0"
-    assert flare_class(1e-9) == "<A1"\n    assert flare_class(None) == "Нет данных"
+    assert flare_class(1e-9) == "<A1"
+    assert flare_class(None) == "Нет данных"
+
+
+def test_parse_official_flare_catalog():
+    events = parse_flare_events([{
+        "begin_time": "2026-12-18T12:10:00Z",
+        "begin_class": "B1.5",
+        "max_time": "2026-12-18T12:19:00Z",
+        "max_class": "B5.7",
+        "max_xrlong": 5.78e-7,
+        "end_time": "2026-12-18T12:25:00Z",
+        "end_class": "B3.5",
+        "satellite": 18,
+    }, {"begin_time": None}])
+    assert len(events) == 1
+    assert events[0]["max_class"] == "B5.7"
+    assert events[0]["satellite"] == "18"
+
+
+def test_flare_events_are_sorted_newest_first():
+    rows = [
+        {"begin_time": "a", "max_time": "2026-12-17T10:00:00Z", "end_time": "b"},
+        {"begin_time": "c", "max_time": "2026-12-18T10:00:00Z", "end_time": "d"},
+    ]
+    events = parse_flare_events(rows)
+    assert events[0]["max_time"] == "2026-12-18T10:00:00Z"
