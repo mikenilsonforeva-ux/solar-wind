@@ -37,13 +37,14 @@ class MetricCard(QFrame):
         layout.addLayout(row)
         layout.addWidget(self.meta)
 
-    def set_metric(self, metric: dict, *, precision: int = 1) -> None:
+    def set_metric(self, metric: dict, *, precision: int = 1,
+                   scientific: bool = False) -> None:
         value = metric.get("value")
         if value is None:
             self.value.setText("—")
             self.meta.setText("Нет актуальных данных")
             return
-        self.value.setText(f"{value:.{precision}f}")
+        self.value.setText(f"{value:.2e}" if scientific else f"{value:.{precision}f}")
         timestamp = metric.get("observed_at") or "время не указано"
         source = metric.get("source") or "NOAA SWPC"
         self.meta.setText(f"{source} · измерение: {timestamp} UTC")
@@ -166,7 +167,7 @@ class MainWindow(QMainWindow):
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
-            card.set_metric(metric, precision=precision)
+            card.set_metric(metric, precision=precision, scientific=(key == "xray"))
 
         errors = snapshot.get("errors", {})
         success_count = len(metrics) - sum(
