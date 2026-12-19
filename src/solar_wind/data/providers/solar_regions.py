@@ -1,4 +1,4 @@
-"""Данные об активных областях Солнца из NOAA SWPC."""
+"""Данные об активных областях Солнца из ежедневных продуктов NOAA SWPC."""
 
 from __future__ import annotations
 
@@ -10,8 +10,26 @@ from typing import Any
 
 import httpx
 
-URL = "https://services.swpc.noaa.gov/json/solar_regions.json"
+# Текстовый SRS — ежедневный отчёт о видимых на диске областях.
+URL = "https://services.swpc.noaa.gov/text/solar-regions.txt"
+JSON_URL = "https://services.swpc.noaa.gov/json/solar_regions.json"
+
 _LOCATION_RE = re.compile(r"^([NS])(\d{1,2})([EW])(\d{1,3})\*?$", re.IGNORECASE)
+_SRS_DATE_RE = re.compile(
+    r"^:Solar_Region_Summary:\s+(\d{4})\s+([A-Za-z]{3})\s+(\d{1,2})\s*$",
+    re.MULTILINE,
+)
+_SRS_ROW_RE = re.compile(
+    r"^\s*(\d{4})\s+([NS]\d{1,2}[EW]\d{1,3}\*?)\s+"
+    r"(\d{1,3})\s+(\d{1,4})\s+(\d{1,2})\s+"
+    r"(\S+)\s+(\d{1,2})\s+(\S+)\s*$",
+    re.IGNORECASE,
+)
+_MONTHS = {
+    "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4,
+    "May": 5, "Jun": 6, "Jul": 7, "Aug": 8,
+    "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,11 +77,7 @@ def _integer(value: Any) -> int | None:
 
 
 def parse_noaa_location(value: Any) -> tuple[float, float] | None:
-    """Возвращает (широта, CMD): восток отрицательный, запад положительный.
-
-    NOAA поле longitude — Carrington longitude, а не долгота от центрального
-    меридиана. Для положения на видимом диске используется поле location.
-    """
+    """Возвращает (широта, CMD): восток отрицательный, запад положительный."""
     if not isinstance(value, str):
         return None
     match = _LOCATION_RE.fullmatch(value.strip())
@@ -88,6 +102,93 @@ def latest_active_regions(
         if previous is None or item.observed_date >= previous.observed_date:
             latest[item.region] = item
     return sorted(latest.values(), key=lambda item: item.region)
+
+
+def _empty_region(
+    *,
+    region: int,
+    observed_date: str,
+    latitude: float | None,
+    longitude: float | None,
+    location: str,
+    area: float | None,
+    spot_class: str,
+    magnetic_class: str,
+    number_spots: int | None,
+) -> ActiveRegion:
+    return ActiveRegion(
+        region=region,
+        observed_date=observed_date,
+        latitude=latitude,
+        longitude=longitude,
+        location=location,
+        area=area,
+        spot_class=spot_class,
+        magnetic_class=magnetic_class,
+        number_spots=number_spots,
+        c_flare_probability=None,
+        m_flare_probability=None,
+        x_flare_probability=None,
+        proton_probability=None,
+        c_xray_events=None,
+        m_xray_events=None,
+        x_xray_events=None,
+        first_date=None,
+    )
+
+
+def parse_solar_region_summary(content: str) -> list[ActiveRegion]:
+    """Разбирает ежедневный NOAA SRS text/solar-regions.txt.
+
+    В SRS Location содержит широту и CMD, а колонка Lo — Carrington
+    longitude. Вероятности вспышек в этом текстовом продукте не публикуются.
+    """
+    if not isinstance(content, str) or not content.strip():
+        return []
+
+    date_match = _SRS_DATE_RE.search(content.lstrip("\ufeff"))
+    if date_match is None:
+        return []
+
+    year, month_name, day = date_match.groups()
+    month = _MONTHS.get(month_name.title())
+    if month is None:
+        return []
+    try:
+        observed_date = datetime(int(year), month, int(day)).date().isoformat()
+    except ValueError:
+        return []
+
+    regions: list[ActiveRegion] = []
+    for line in content.splitlines():
+        match = _SRS_ROW_RE.fullmatch(line)
+        if match is None:
+            continue
+
+        number, location, carrington, area, _extent, spot_class, spots, mag = (
+            match.groups()
+        )
+        position = parse_noaa_location(location)
+        if position is None:
+            continue
+        latitude, _cmd = position
+        region_number = int(number)
+        if not 0 <= region_number <= 9999:
+            continue
+
+        regions.append(_empty_region(
+            region=region_number,
+            observed_date=observed_date,
+            latitude=latitude,
+            longitude=float(carrington),
+            location=location,
+            area=float(area),
+            spot_class=spot_class,
+            magnetic_class=mag,
+            number_spots=int(spots),
+        ))
+
+    return sorted(regions, key=lambda item: item.region)
 
 
 def parse_active_regions(payload: Any) -> list[ActiveRegion]:
@@ -148,14 +249,14 @@ def match_donki_region(
 
 
 def fetch_active_regions(timeout: float = 20.0) -> list[ActiveRegion]:
-    """Загружает текущую ежедневную сводку активных областей NOAA."""
+    """Загружает текущий ежедневный отчёт NOAA Solar Region Summary."""
     with httpx.Client(
         timeout=timeout,
         headers={"User-Agent": "SolarWind/0.4"},
     ) as client:
         response = client.get(URL)
         response.raise_for_status()
-        return parse_active_regions(response.json())
+        return parse_solar_region_summary(response.text)
 
 
 def fetched_at_utc() -> str:
