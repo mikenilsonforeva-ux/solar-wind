@@ -45,6 +45,10 @@ class CmePage(QWidget):
         self.timeline_status = QLabel("Ожидание связей GOES / NASA DONKI…")
         self.timeline_status.setObjectName("muted")
         layout.addWidget(self.timeline_status)
+        self.impact_status = QLabel("Оценка фактического воздействия CME появится при наличии измерений до и после прогнозного прибытия.")
+        self.impact_status.setObjectName("muted")
+        self.impact_status.setWordWrap(True)
+        layout.addWidget(self.impact_status)
 
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels(list(COLUMNS))
@@ -144,6 +148,42 @@ class CmePage(QWidget):
             )
         else:
             self.timeline_status.setText("Нет событий для временной шкалы.")
+
+
+    def set_impact_assessment(self, assessments: list[dict]) -> None:
+        if not assessments:
+            self.impact_status.setText("Нет CME с прогнозом прибытия для сопоставления.")
+            return
+        labels = {
+            "arrival_pending": "ожидается прибытие по Enlil",
+            "not_marked_earth_directed_by_enlil": "Enlil не отметил направление на Землю",
+            "no_earth_arrival_estimate": "нет прогноза прибытия к Земле",
+            "outside_recent_wind_history": "прибытие вне доступного 12-часового ряда ветра",
+            "insufficient_history": "недостаточно измерений до/после",
+        }
+        lines = []
+        for item in assessments[:5]:
+            status = item.get("status")
+            if status == "comparison_available":
+                changes = []
+                for key, title, unit in (
+                    ("speed_km_s", "скорость", "км/с"),
+                    ("bz_gsm_nt", "Bz", "нТл"),
+                    ("kp", "Kp", ""),
+                    ("dst_nt", "Dst", "нТл"),
+                ):
+                    value = (item.get("comparisons") or {}).get(key)
+                    if value is not None:
+                        changes.append(f"{title} {value['before']:.1f}→{value['after']:.1f}{(' ' + unit) if unit else ''}")
+                detail = "; ".join(changes) if changes else "недостаточно рядов для сравнения"
+                lines.append(f"{item.get('cme_id', 'CME')}: {detail}")
+            else:
+                lines.append(f"{item.get('cme_id', 'CME')}: {labels.get(status, 'нет оценки')}")
+        self.impact_status.setText(
+            "Измерения NOAA вокруг прогнозного прибытия (медианы за 6 ч до/после): "
+            + " · ".join(lines)
+            + ". Это временное сопоставление, а не доказательство причинной связи CME с изменениями."
+        )
 
     def set_lasco_images(self, images: dict, error: str | None = None) -> None:
         loaded = []
