@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from solar_wind.data.providers.noaa import flare_class
 from solar_wind.data.database import Database
+from solar_wind.config import app_data_dir
 from solar_wind.models.observation import DataKind, Observation
 from solar_wind.ui.space_weather_pages import (
     AnalyticsPage, GeomagneticPage, HistoryPage, SolarWindPage,
@@ -71,9 +72,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, database: Database | None = None) -> None:
         super().__init__()
-        self.database = database or Database(
-            __import__('solar_wind.config', fromlist=['app_data_dir']).app_data_dir() / 'solar_wind.sqlite3'
-        )
+        self.database = database or Database(app_data_dir() / "solar_wind.sqlite3")
         self.database.initialize()
         self.setWindowTitle("Solar Wind — солнечная обсерватория")
         self.resize(1240, 820)
