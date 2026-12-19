@@ -82,6 +82,31 @@ def _candidate_summary(result, solar_radius_pixels: float) -> dict:
     }
 
 
+def _candidate_records(items, geometry: SolarDiskGeometry) -> list[dict]:
+    """Serialize candidate geometry in pixels and solar-radius-normalized units."""
+    records = []
+    for item in items:
+        center_x = item.x + (item.width - 1) / 2
+        center_y = item.y + (item.height - 1) / 2
+        records.append({
+            "kind": item.kind,
+            "x": item.x,
+            "y": item.y,
+            "width": item.width,
+            "height": item.height,
+            "pixels": item.pixels,
+            "confidence": item.confidence,
+            "center_x": center_x,
+            "center_y": center_y,
+            "center_dx_rsun": (center_x - geometry.center_x) / geometry.radius,
+            "center_dy_rsun": (center_y - geometry.center_y) / geometry.radius,
+            "bbox_width_rsun": item.width / geometry.radius,
+            "bbox_height_rsun": item.height / geometry.radius,
+            "area_fraction_of_disk": item.pixels / (3.141592653589793 * geometry.radius ** 2),
+        })
+    return records
+
+
 def _load_low_image(low_path: Path, low_record: dict, target_width: int):
     """Load a committed low-resolution PNG or retrieve the exact Helioviewer frame.
 
@@ -202,8 +227,20 @@ def compare_frame(
         },
         "pixel_difference": image_difference_stats(native_pixels, low_pixels),
         "detector": {
-            "native_locally_resampled": _candidate_summary(native_result, native_geometry.radius),
-            "helioviewer_download_1024": _candidate_summary(low_result, low_geometry.radius),
+            "native_locally_resampled": {
+                **_candidate_summary(native_result, native_geometry.radius),
+                "candidates": {
+                    "bright_off_limb": _candidate_records(native_result.prominences, native_geometry),
+                    "dark_on_disk": _candidate_records(native_result.filaments, native_geometry),
+                },
+            },
+            "helioviewer_download_1024": {
+                **_candidate_summary(low_result, low_geometry.radius),
+                "candidates": {
+                    "bright_off_limb": _candidate_records(low_result.prominences, low_geometry),
+                    "dark_on_disk": _candidate_records(low_result.filaments, low_geometry),
+                },
+            },
         },
         "resampled_image": resampled_path.name,
     }
