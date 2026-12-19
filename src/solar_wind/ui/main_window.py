@@ -267,6 +267,7 @@ class MainWindow(QMainWindow):
         }
         self.wind_page.update_snapshot(snapshot)
         self.geomagnetic_page.update_snapshot(snapshot)
+        self.analytics_page.update_assessment(snapshot)
         for key, card in self.cards.items():
             card.set_metric(
                 metrics.get(key, {}),
@@ -399,6 +400,7 @@ class MainWindow(QMainWindow):
         self.geomagnetic_page.update_snapshot(snapshot)
         self.history_page.refresh()
         self.analytics_page.refresh()
+        self.analytics_page.update_assessment(snapshot)
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
