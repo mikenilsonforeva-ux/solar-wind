@@ -126,8 +126,23 @@ def build_candidate_tracks(
         track["frame_count"] = len(observations)
         track["first_observed_at"] = observations[0]["observed_at"]
         track["last_observed_at"] = observations[-1]["observed_at"]
+        radial_values = [item["radial_coordinate_rsun"] for item in observations]
+        reference_angle = observations[0]["polar_angle_deg"]
+        unwrapped_angles = [
+            reference_angle
+            + ((item["polar_angle_deg"] - reference_angle + 180.0) % 360.0 - 180.0)
+            for item in observations
+        ]
         track["max_contrast_score"] = round(
             max(item["confidence"] for item in observations), 5
+        )
+        track["radial_summary_rsun"] = {
+            "min": round(min(radial_values), 5),
+            "max": round(max(radial_values), 5),
+            "span": round(max(radial_values) - min(radial_values), 5),
+        }
+        track["angular_span_deg"] = round(
+            max(unwrapped_angles) - min(unwrapped_angles), 3
         )
         track["association_status"] = (
             "repeated_image_plane_candidate"
