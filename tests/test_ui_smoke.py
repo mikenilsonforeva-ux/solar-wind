@@ -187,3 +187,20 @@ def test_cme_impact_uses_archived_wind_and_magnetic_histories(app, tmp_path, mon
     assert len(captured["mag_history"]) == 6
     assert window.cme_page.impact_status.text().find("скорость") >= 0
     window.close()
+
+
+
+def test_solar_indices_page_accepts_empty_and_partial_data(app):
+    from solar_wind.ui.solar_indices_page import SolarIndicesPage
+
+    page = SolarIndicesPage()
+    page.set_data({})
+    page.set_data({
+        "f107_history": [{"time_tag": "2026-12-19T00:00:00+00:00", "flux": 120.0}],
+        "ap_history": [{"time_tag": "2026-12-19T12:00:00+00:00", "ap": 18, "status": "def"}],
+        "symh_history": [{"time_tag": "2026-12-19T12:00:00+00:00", "symh": -45, "version_code": 1}],
+    })
+    assert "120.0" in page.f107_status.text()
+    assert "18" in page.ap_status.text()
+    assert "-45" in page.symh_status.text()
+    page.grab()

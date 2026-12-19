@@ -69,6 +69,26 @@ def snapshot_to_observations(snapshot: dict[str, Any],
             if value is not None:
                 items.append(Observation(metric, value, "нТл", observed, received, "NOAA SWPC"))
 
+    solar_indices = snapshot.get("solar_indices") or {}
+    for row in solar_indices.get("f107_history") or []:
+        observed = parse_utc(row.get("time_tag"))
+        value = row.get("flux")
+        if observed is not None and value is not None:
+            items.append(Observation("f107", value, "sfu", observed, received,
+                                     "NOAA SWPC 10.7 cm flux"))
+    for row in solar_indices.get("ap_history") or []:
+        observed = parse_utc(row.get("time_tag"))
+        value = row.get("ap")
+        if observed is not None and value is not None:
+            items.append(Observation("ap", value, "", observed, received,
+                                     "GFZ Potsdam Ap"))
+    for row in solar_indices.get("symh_history") or []:
+        observed = parse_utc(row.get("time_tag"))
+        value = row.get("symh")
+        if observed is not None and value is not None:
+            items.append(Observation("symh", value, "нТл", observed, received,
+                                     "WDC Kyoto SYM-H", quality=str(row.get("version_code", ""))))
+
     geomagnetic = snapshot.get("geomagnetic") or {}
     for row in geomagnetic.get("dst_history") or []:
         observed = parse_utc(row.get("time_tag"))

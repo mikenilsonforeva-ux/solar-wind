@@ -25,6 +25,7 @@ from solar_wind.analysis.event_timeline import build_event_timeline
 from solar_wind.analysis.cme_impact import assess_cme_impacts
 from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
 from solar_wind.ui.geomagnetic_page import GeomagneticPage
+from solar_wind.ui.solar_indices_page import SolarIndicesPage
 from solar_wind.ui.aurora_page import AuroraPage
 from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.cme_page import CmePage
@@ -102,6 +103,8 @@ class MainWindow(QMainWindow):
         tabs.addTab(self.wind_page, "Солнечный ветер")
         self.geomagnetic_page = GeomagneticPage()
         tabs.addTab(self.geomagnetic_page, "Геомагнетизм")
+        self.solar_indices_page = SolarIndicesPage()
+        tabs.addTab(self.solar_indices_page, "Солнечные индексы")
         self.aurora_page = AuroraPage()
         tabs.addTab(self.aurora_page, "Полярные сияния")
         self.cme_page = CmePage()
@@ -297,7 +300,9 @@ class MainWindow(QMainWindow):
             for row in forecast_rows if row["value"] is not None
         ]
         forecast_fetched_at = max((row["received_at"] for row in forecast_rows), default=None)
-        if not metrics and not forecast:
+        has_solar_indices = any(self.database.list_observations(metric=key, since=cutoff, limit=1)
+                                for key in ("f107", "ap", "symh"))
+        if not metrics and not forecast and not has_solar_indices:
             self.connection_label.setText(
                 "Нет локальных наблюдений или прогноза · подключитесь к сети или импортируйте архив"
             )
@@ -341,6 +346,22 @@ class MainWindow(QMainWindow):
         snapshot["g_scale_estimate"] = kp_to_g_scale(metrics.get("kp", {}).get("value"))
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
+        self.solar_indices_page.set_data({
+            "f107_history": [{"time_tag": row["observed_at"], "flux": row["value"]}
+                             for row in self.database.list_observations(metric="f107", since=cutoff, limit=1000)
+                             if row["value"] is not None],
+            "ap_history": [{"time_tag": row["observed_at"], "ap": row["value"],
+                            "status": row.get("quality") or "stored"}
+                           for row in self.database.list_observations(metric="ap", since=cutoff, limit=1000)
+                           if row["value"] is not None],
+            "symh_history": [{"time_tag": row["observed_at"], "symh": row["value"],
+                              "version_code": row.get("quality")}
+                             for row in self.database.list_observations(
+                                 metric="symh",
+                                 since=(datetime.now(timezone.utc) - timedelta(hours=6)).isoformat(),
+                                 limit=1000)
+                             if row["value"] is not None],
+        })
         self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
         self.aurora_page.set_conditions(
             snapshot.get("aurora_conditions"), snapshot.get("aurora_conditions_error")
@@ -587,6 +608,14 @@ class MainWindow(QMainWindow):
         )
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
+        self.solar_indices_page.set_data({
+            "f107_history": [{"time_tag": r["observed_at"], "flux": r["value"]}
+                             for r in self.database.list_observations(metric="f107", since=cutoff, limit=1000)],
+            "ap_history": [{"time_tag": r["observed_at"], "ap": r["value"]}
+                           for r in self.database.list_observations(metric="ap", since=cutoff, limit=1000)],
+            "symh_history": [{"time_tag": r["observed_at"], "symh": r["value"]}
+                             for r in self.database.list_observations(metric="symh", since=(datetime.now(timezone.utc) - timedelta(hours=6)).isoformat(), limit=1000)],
+        })
         self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
         self.aurora_page.set_conditions(
             snapshot.get("aurora_conditions"), snapshot.get("aurora_conditions_error")
