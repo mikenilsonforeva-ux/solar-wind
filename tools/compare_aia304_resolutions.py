@@ -1,0 +1,245 @@
+"""Compare Helioviewer 1024px downloads with local downsampling of native frames.
+
+This isolates one part of the resolution experiment: both detector runs use the
+same detector implementation, while one image is a local Qt resample of the
+4096px frame and the other is the separately downloaded 1024px frame.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from math import sqrt
+from pathlib import Path
+
+from solar_wind.analysis.aia_features import detect_aia304_candidates
+from solar_wind.analysis.solar_geometry import (
+    SolarDiskGeometry,
+    scale_solar_disk_geometry,
+)
+
+
+def _gray_bytes(image) -> bytes:
+    from PySide6.QtGui import QImage
+
+    gray = image.convertToFormat(QImage.Format.Format_Grayscale8)
+    stride = gray.bytesPerLine()
+    raw = bytes(gray.constBits())
+    return b"".join(
+        raw[row * stride:row * stride + gray.width()]
+        for row in range(gray.height())
+    )
+
+
+def image_difference_stats(left: bytes, right: bytes) -> dict:
+    if len(left) != len(right) or not left:
+        raise ValueError("Изображения должны иметь одинаковый ненулевой размер.")
+    differences = [abs(a - b) for a, b in zip(left, right)]
+    ordered = sorted(differences)
+    count = len(ordered)
+    return {
+        "mae": sum(ordered) / count,
+        "rmse": sqrt(sum(value * value for value in ordered) / count),
+        "p95_absolute_difference": ordered[min(count - 1, int(0.95 * count))],
+        "max_absolute_difference": ordered[-1],
+        "identical_pixel_fraction": sum(value == 0 for value in differences) / count,
+    }
+
+
+def _geometry(record: dict) -> SolarDiskGeometry:
+    value = record["disk_geometry"]
+    return SolarDiskGeometry(
+        center_x=float(value["center_x"]),
+        center_y=float(value["center_y"]),
+        radius=float(value["radius"]),
+        source=str(value.get("source", "validation report")),
+    )
+
+
+def _candidate_summary(result) -> dict:
+    def summarize(items):
+        return {
+            "count": len(items),
+            "median_pixels": (
+                sorted(item.pixels for item in items)[len(items) // 2]
+                if items else None
+            ),
+            "median_bbox_width_rsun": (
+                sorted(item.width for item in items)[len(items) // 2]
+                if items else None
+            ),
+            "median_bbox_height_rsun": (
+                sorted(item.height for item in items)[len(items) // 2]
+                if items else None
+            ),
+        }
+
+    return {
+        "bright_off_limb": summarize(result.prominences),
+        "dark_on_disk": summarize(result.filaments),
+        "bright_threshold": result.bright_threshold,
+        "dark_threshold": result.dark_threshold,
+    }
+
+
+def compare_frame(
+    native_dir: Path,
+    low_dir: Path,
+    output_dir: Path,
+    native_record: dict,
+    low_record: dict,
+    target_width: int,
+) -> dict:
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QImage
+
+    image_id = native_record["image_id"]
+    if image_id != low_record["image_id"]:
+        raise ValueError(f"Image ID mismatch: {image_id} != {low_record['image_id']}")
+
+    native_name = native_record["files"]["original_png"]
+    low_name = low_record["files"]["original_png"]
+    native = QImage(str(native_dir / native_name))
+    low = QImage(str(low_dir / low_name))
+    if native.isNull() or low.isNull():
+        raise ValueError(f"Не удалось открыть кадр image ID {image_id}.")
+    if native.width() != native.height():
+        raise ValueError("Ожидался квадратный native-кадр.")
+    if low.width() != target_width or low.height() != target_width:
+        raise ValueError(
+            f"Кадр {image_id}: ожидался размер {target_width}x{target_width}, "
+            f"получен {low.width()}x{low.height()}."
+        )
+    if native.width() <= target_width:
+        raise ValueError("Native-кадр должен быть больше целевого размера.")
+
+    locally_resampled = native.scaled(
+        target_width,
+        target_width,
+        Qt.AspectRatioMode.IgnoreAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+    native_geometry = scale_solar_disk_geometry(
+        _geometry(native_record),
+        source_width=native.width(),
+        source_height=native.height(),
+        target_width=target_width,
+        target_height=target_width,
+    )
+    low_geometry = _geometry(low_record)
+
+    native_pixels = _gray_bytes(locally_resampled)
+    low_pixels = _gray_bytes(low)
+    native_result = detect_aia304_candidates(
+        native_pixels, target_width, target_width,
+        center_x=native_geometry.center_x,
+        center_y=native_geometry.center_y,
+        radius=native_geometry.radius,
+    )
+    low_result = detect_aia304_candidates(
+        low_pixels, target_width, target_width,
+        center_x=low_geometry.center_x,
+        center_y=low_geometry.center_y,
+        radius=low_geometry.radius,
+    )
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    resampled_path = output_dir / f"frame_{image_id}_native_resampled_{target_width}.png"
+    if not locally_resampled.save(str(resampled_path), "PNG"):
+        raise OSError(f"Не удалось сохранить {resampled_path}")
+
+    return {
+        "image_id": image_id,
+        "native_size": [native.width(), native.height()],
+        "comparison_size": [target_width, target_width],
+        "resampling": "Qt SmoothTransformation",
+        "geometry": {
+            "native_resampled": {
+                "center_x": native_geometry.center_x,
+                "center_y": native_geometry.center_y,
+                "radius": native_geometry.radius,
+            },
+            "helioviewer_1024": {
+                "center_x": low_geometry.center_x,
+                "center_y": low_geometry.center_y,
+                "radius": low_geometry.radius,
+            },
+        },
+        "pixel_difference": image_difference_stats(native_pixels, low_pixels),
+        "detector": {
+            "native_locally_resampled": _candidate_summary(native_result),
+            "helioviewer_download_1024": _candidate_summary(low_result),
+        },
+        "resampled_image": resampled_path.name,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--native-dir", type=Path,
+        default=Path("artifacts/aia304-native-validation-paginated"),
+    )
+    parser.add_argument(
+        "--low-dir", type=Path,
+        default=Path("artifacts/aia304-limb-margin"),
+    )
+    parser.add_argument(
+        "--output-dir", type=Path,
+        default=Path("artifacts/aia304-resampling-comparison"),
+    )
+    parser.add_argument("--target-width", type=int, default=1024)
+    args = parser.parse_args()
+
+    if args.target_width < 64:
+        parser.error("--target-width должен быть не меньше 64.")
+
+    native_report = json.loads((args.native_dir / "report.json").read_text())
+    low_report = json.loads((args.low_dir / "report.json").read_text())
+    native_frames = {item["image_id"]: item for item in native_report["frames"]}
+    low_frames = {item["image_id"]: item for item in low_report["frames"]}
+    common_ids = sorted(native_frames.keys() & low_frames.keys())
+    if not common_ids:
+        parser.error("В отчётах нет общих Helioviewer image ID.")
+
+    frames = [
+        compare_frame(
+            args.native_dir, args.low_dir, args.output_dir,
+            native_frames[image_id], low_frames[image_id], args.target_width,
+        )
+        for image_id in common_ids
+    ]
+    report = {
+        "method": "same detector on native frames locally downsampled and Helioviewer 1024 downloads",
+        "resampling": "PySide6 QImage SmoothTransformation",
+        "target_width": args.target_width,
+        "frames_compared": len(frames),
+        "image_ids": common_ids,
+        "limitations": [
+            "This compares image products and detector behavior, not physical event truth.",
+            "The local interpolation method is explicit but is not asserted to reproduce Helioviewer server resampling.",
+            "Differences may include JPEG encoding, scaling kernel, registration, and image-product processing.",
+            "Candidate confidence is not a probability; candidate counts are not event counts.",
+        ],
+        "frames": frames,
+    }
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    report_path = args.output_dir / "report.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    print(f"Отчёт: {report_path}")
+    print(f"Кадров сравнено: {len(frames)}")
+    for frame in frames:
+        native = frame["detector"]["native_locally_resampled"]
+        low = frame["detector"]["helioviewer_download_1024"]
+        print(
+            f"[{frame['image_id']}] "
+            f"bright local={native['bright_off_limb']['count']} "
+            f"Helioviewer={low['bright_off_limb']['count']}; "
+            f"dark local={native['dark_on_disk']['count']} "
+            f"Helioviewer={low['dark_on_disk']['count']}; "
+            f"MAE={frame['pixel_difference']['mae']:.3f}"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
