@@ -8,6 +8,7 @@ from typing import Mapping
 
 import httpx
 
+from solar_wind.analysis.solar_wcs import AIAWCSMetadata, parse_helioviewer_jp2_header
 from solar_wind.analysis.solar_geometry import (
     SolarDiskGeometry,
     solar_disk_geometry_from_helioviewer,
@@ -104,6 +105,38 @@ def fetch_aia304_image(
             observed_at=observed_at,
             image_id=image_id,
         )
+    finally:
+        if owns_client:
+            session.close()
+
+
+
+def fetch_aia304_wcs_metadata(
+    image_id: int,
+    *,
+    client: httpx.Client | None = None,
+) -> AIAWCSMetadata:
+    """Fetch and parse the FITS/WCS XML header for one exact JP2 image ID.
+
+    This is deliberately separate from image download: callers can inspect
+    metadata completeness without changing the existing rendering path.
+    """
+    if isinstance(image_id, bool) or not isinstance(image_id, int) or image_id <= 0:
+        raise ValueError("ID кадра Helioviewer должен быть положительным целым числом.")
+
+    owns_client = client is None
+    session = client or httpx.Client(
+        timeout=httpx.Timeout(45.0, connect=15.0),
+        follow_redirects=True,
+        headers={"User-Agent": "SolarWind/0.4"},
+    )
+    try:
+        response = session.get(
+            f"{API_BASE}/getJP2Header/",
+            params={"id": image_id},
+        )
+        response.raise_for_status()
+        return parse_helioviewer_jp2_header(response.text)
     finally:
         if owns_client:
             session.close()
