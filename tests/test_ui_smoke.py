@@ -274,3 +274,28 @@ def test_historical_archive_page_displays_per_index_errors_and_retries(app, tmp_
     page.retry_failed()
     assert page.start_button.isEnabled() is False
     assert page.cancel_button.isEnabled()
+
+
+def test_historical_archive_page_renders_cycle_phase_comparison(app, tmp_path):
+    from solar_wind.data.database import Database
+    from solar_wind.ui.historical_archive_page import HistoricalArchivePage
+
+    database = Database(tmp_path / "cycle-ui.sqlite3")
+    database.initialize()
+    database.save_historical_month_result(
+        month="2019-12", metric="F10.7", source="GFZ Potsdam Fobs",
+        summary={"count": 31, "minimum": 68.0, "average": 72.0, "maximum": 80.0},
+        status="imported", attempted_at="2026-12-19T20:00:00+00:00",
+    )
+    page = HistoricalArchivePage(database)
+    page.cycle_metric.setCurrentIndex(page.cycle_metric.findData("F10.7"))
+    page.cycle_horizon.setCurrentIndex(page.cycle_horizon.findData(12))
+    assert page.cycle_table.rowCount() == 48
+    cycle25_row = next(
+        row for row in range(page.cycle_table.rowCount())
+        if page.cycle_table.item(row, 0).text() == "Цикл 25"
+        and page.cycle_table.item(row, 1).text() == "0"
+    )
+    assert page.cycle_table.item(cycle25_row, 3).text() == "72"
+    assert "заполнено 1 из 48" in page.cycle_status.text()
+    page.grab()
