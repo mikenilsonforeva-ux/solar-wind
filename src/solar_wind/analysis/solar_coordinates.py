@@ -113,16 +113,20 @@ def pixel_to_heliographic_surface(
     if not hasattr(hpc, "make_3d"):
         raise ValueError("WCS не преобразован в координатную систему Helioprojective.")
 
-    # SunPy's Carrington observer frame carries CRLN_OBS as the observer's
-    # Carrington longitude and uses the observation time for frame transforms.
+    # CRLN_OBS/CRLT_OBS/DSUN_OBS describe the observer in apparent
+    # Carrington coordinates. Helioprojective.observer, however, must be a
+    # HeliographicStonyhurst coordinate (not an HGC frame). Build the
+    # observer's self-referenced HGC coordinate, then explicitly transform
+    # that location to HGS before attaching it to the HPC frame.
     obstime = Time(str(scaled["DATE-OBS"]))
-    observer = HGC(
+    observer_hgc = HGC(
         float(scaled["CRLN_OBS"]) * u.deg,
         float(scaled["CRLT_OBS"]) * u.deg,
         float(scaled["DSUN_OBS"]) * u.m,
         obstime=obstime,
         observer="self",
     )
+    observer = observer_hgc.transform_to(HGS(obstime=obstime))
     hpc = hpc.replicate(observer=observer, obstime=obstime)
     surface = hpc.make_3d()
     if not isfinite(float(surface.distance.to_value(u.m))):
