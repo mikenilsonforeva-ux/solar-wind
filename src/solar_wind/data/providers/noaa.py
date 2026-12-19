@@ -96,17 +96,15 @@ def flare_class(flux: float | None) -> str:
         return "Нет данных"
     if flux < 1e-8:
         return "<A1"
-    if flux >= 1e-4:
-        letter, threshold = "X", 1e-4
-    elif flux >= 1e-5:
-        letter, threshold = "M", 1e-5
-    elif flux >= 1e-6:
-        letter, threshold = "C", 1e-6
-    elif flux >= 1e-7:
-        letter, threshold = "B", 1e-7
-    else:
-        letter, threshold = "A", 1e-8
-    return f"{letter}{flux / threshold:.1f}"
+    letters = ("A", "B", "C", "M", "X")
+    index = min(max(int(math.floor(math.log10(flux))) + 8, 0), 4)
+    threshold = 10.0 ** (index - 8)
+    ratio = round(flux / threshold, 1)
+    # 9.96e-6 округляется до 10.0 и должно перейти в M1.0, а не C10.0.
+    if ratio >= 10.0 and index < 4:
+        index += 1
+        ratio = 1.0
+    return f"{letters[index]}{ratio:.1f}"
 
 
 def parse_flare_events(rows: Any) -> list[dict[str, Any]]:
