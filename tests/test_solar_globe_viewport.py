@@ -17,7 +17,7 @@ def test_solar_globe_fit_keeps_full_corona_inside_viewport(width, height):
         math.tan(vertical_half_angle) * min(1.0, aspect)
     )
 
-    assert distance * math.sin(limiting_half_angle) >= 1.36 * 1.12
+    assert distance * math.sin(limiting_half_angle) == pytest.approx(1.36 * 1.12)
 
 
 def test_solar_globe_fit_handles_zero_sized_viewport():
