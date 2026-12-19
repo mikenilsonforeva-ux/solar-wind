@@ -47,6 +47,7 @@ def test_aia304_image_and_geometry_use_the_same_helioviewer_frame():
 
     assert result.image == b"\xff\xd8\xffjpeg-frame"
     assert result.image_id == 987654
+    assert result.requested_width == 1024
     assert result.observed_at == "2026-12-19 11:59:48"
     assert result.geometry.center_x == 2047.5
     assert result.geometry.center_y == 2047.5
@@ -106,3 +107,81 @@ def test_aia304_provider_rejects_non_jpeg_payload():
         assert "не являющиеся JPEG" in str(exc)
     else:
         raise AssertionError("Ожидалась ошибка для не-JPEG данных")
+
+
+
+def test_fetch_wcs_metadata_requests_header_for_exact_image_id():
+    from solar_wind.data.providers.helioviewer import fetch_aia304_wcs_metadata
+
+    class HeaderResponse:
+        text = """<meta><fits>
+          <CTYPE1>HPLN-TAN</CTYPE1><CTYPE2>HPLT-TAN</CTYPE2>
+          <CRPIX1>2048.5</CRPIX1><CRPIX2>2048.5</CRPIX2>
+          <CRVAL1>0</CRVAL1><CRVAL2>0</CRVAL2>
+          <CDELT1>0.6</CDELT1><CDELT2>0.6</CDELT2>
+          <DATE-OBS>2026-12-19T00:00:00</DATE-OBS>
+          <DSUN_OBS>147100000000</DSUN_OBS><HGLT_OBS>5</HGLT_OBS>
+          <CRLN_OBS>120</CRLN_OBS><CROTA2>0</CROTA2>
+        </fits></meta>"""
+
+        def raise_for_status(self):
+            return None
+
+    class HeaderClient:
+        calls = []
+
+        def get(self, url, *, params):
+            self.calls.append((url, params))
+            return HeaderResponse()
+
+    client = HeaderClient()
+    result = fetch_aia304_wcs_metadata(194986589, client=client)
+    assert result.ready_for_heliographic_projection
+    assert client.calls == [
+        ("https://api.helioviewer.org/v2/getJP2Header/", {"id": 194986589})
+    ]
+
+
+def test_fetch_wcs_metadata_rejects_invalid_image_id():
+    import pytest
+    from solar_wind.data.providers.helioviewer import fetch_aia304_wcs_metadata
+
+    with pytest.raises(ValueError, match="положительным целым"):
+        fetch_aia304_wcs_metadata(0, client=FakeClient())
+
+
+
+def test_aia304_provider_can_request_native_resolution():
+    client = FakeClient()
+    result = fetch_aia304_image(
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        image_width=4096,
+        client=client,
+    )
+
+    assert result.requested_width == 4096
+    assert client.calls[1][1] == {
+        "id": 987654,
+        "width": 4096,
+        "type": "jpg",
+    }
+
+
+def test_aia304_provider_rejects_invalid_requested_width():
+    import pytest
+
+    for width in (0, -1, 4097, True, 1024.0):
+        with pytest.raises(ValueError, match="image_width"):
+            fetch_aia304_image(image_width=width, client=FakeClient())
+
+
+
+def test_aia304_provider_normalizes_nokoray_socks_proxy(monkeypatch):
+    monkeypatch.setenv("ALL_PROXY", "socks://127.0.0.1:2080")
+    fetch_aia304_image(
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        client=FakeClient(),
+    )
+    import os
+
+    assert os.environ["ALL_PROXY"] == "socks5://127.0.0.1:2080"

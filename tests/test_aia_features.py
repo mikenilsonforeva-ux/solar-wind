@@ -132,3 +132,125 @@ def test_rejects_components_touching_image_crop_edge():
     )
 
     assert result.prominences == ()
+
+
+
+def test_angular_background_gradient_does_not_create_candidates():
+    from math import atan2, pi
+
+    width = height = 256
+    center = 128
+    radius = 70
+    pixels = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            angle = (atan2(y - center, x - center) + pi) / (2 * pi)
+            distance = ((x - center) ** 2 + (y - center) ** 2) ** 0.5
+            # Smooth angular and radial coronal glow, without local structures.
+            value = int(65 + 25 * angle + min(45, distance * 0.45))
+            pixels[y * width + x] = min(255, value)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+    )
+
+    assert result.prominences == ()
+
+
+def test_localized_off_limb_bright_structure_survives_angular_background():
+    width = height = 128
+    center = 64
+    radius = 34
+    pixels = bytearray([90] * (width * height))
+    # A compact bright structure just outside the east limb.
+    _paint(pixels, width, 101, 59, 107, 66, 245)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+        min_component_pixels=5,
+    )
+
+    assert result.prominences
+    assert any(item.x >= 100 for item in result.prominences)
+
+
+
+def test_rejects_broad_tangential_limb_arc():
+    width = height = 192
+    center = 96
+    radius = 52
+    pixels = bytearray([90] * (width * height))
+    # Bright vertical arc at the east limb: tangentially broad, radially thin.
+    _paint(pixels, width, 151, 48, 158, 145, 245)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+        min_component_pixels=5,
+    )
+
+    assert result.prominences == ()
+
+
+def test_keeps_compact_radial_prominence_candidate():
+    width = height = 192
+    center = 96
+    radius = 52
+    pixels = bytearray([90] * (width * height))
+    # Compact feature extending outward from the east limb.
+    _paint(pixels, width, 148, 91, 166, 99, 245)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+        min_component_pixels=5,
+    )
+
+    assert result.prominences
+
+
+def test_ignores_bright_chromospheric_rim_inside_inner_off_limb_margin():
+    width = height = 96
+    center = 48
+    radius = 27
+    pixels = bytearray([90] * (width * height))
+    # A narrow bright ring immediately outside the supplied disk radius.
+    # It represents the 304 Å limb halo, not a localized off-limb structure.
+    for y in range(height):
+        for x in range(width):
+            distance = ((x - center) ** 2 + (y - center) ** 2) ** 0.5
+            if radius * 1.02 <= distance <= radius * 1.05:
+                pixels[y * width + x] = 255
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+    )
+
+    assert result.prominences == ()
+
+def test_explicit_threshold_overrides_are_reported_without_changing_defaults():
+    width = height = 64
+    pixels = _image(width, height, background=100)
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=32, center_y=32, radius=18,
+        bright_threshold_override=150.25,
+        dark_threshold_override=111.75,
+    )
+    assert result.bright_threshold == 150.25
+    assert result.dark_threshold == 111.75
+
+
+def test_threshold_overrides_must_be_finite():
+    import math
+    import pytest
+
+    pixels = bytes([80] * (64 * 64))
+    with pytest.raises(ValueError, match="конечным"):
+        detect_aia304_candidates(
+            pixels, 64, 64, center_x=32, center_y=32, radius=18,
+            dark_threshold_override=math.nan,
+        )

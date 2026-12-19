@@ -1,0 +1,1145 @@
+{
+  "method": "single-linkage grouping by axis-aligned bounding-box gap; greedy one-to-one center matching",
+  "gap_threshold_rsun": 0.015,
+  "match_center_distance_rsun": 0.03,
+  "source_image_ids": [
+    194951987,
+    194961321,
+    194968091,
+    194974545,
+    194986589
+  ],
+  "limitations": [
+    "Experimental spatial grouping only; not a physical event classifier.",
+    "Single-linkage can chain several components into one extended group.",
+    "Bounding boxes can overlap even when underlying pixel masks do not.",
+    "Summed component pixels may double-count overlapping bounding boxes but not component pixels.",
+    "Grouping and matching do not modify detector outputs or production thresholds."
+  ],
+  "frames": [
+    {
+      "image_id": 194951987,
+      "features": {
+        "bright_off_limb": {
+          "local_components": 17,
+          "local_groups": 10,
+          "helioviewer_components": 11,
+          "helioviewer_groups": 8,
+          "group_matches": {
+            "matches": 8,
+            "left_unmatched": 2,
+            "right_unmatched": 0,
+            "median_match_center_distance_rsun": 0.004436181718656133,
+            "pairs": [
+              {
+                "left_index": 9,
+                "right_index": 7,
+                "center_distance_rsun": 0.0017400136268670547
+              },
+              {
+                "left_index": 0,
+                "right_index": 0,
+                "center_distance_rsun": 0.003480027253734031
+              },
+              {
+                "left_index": 2,
+                "right_index": 2,
+                "center_distance_rsun": 0.004436181718655979
+              },
+              {
+                "left_index": 5,
+                "right_index": 4,
+                "center_distance_rsun": 0.004436181718656133
+              },
+              {
+                "left_index": 3,
+                "right_index": 3,
+                "center_distance_rsun": 0.005072967877318353
+              },
+              {
+                "left_index": 7,
+                "right_index": 5,
+                "center_distance_rsun": 0.005502406220630047
+              },
+              {
+                "left_index": 1,
+                "right_index": 1,
+                "center_distance_rsun": 0.011343501021356674
+              },
+              {
+                "left_index": 8,
+                "right_index": 6,
+                "center_distance_rsun": 0.014815682166947525
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 3,
+              "center_dx_rsun": 0.6647103287126379,
+              "center_dy_rsun": -0.8326565755784872,
+              "bbox_width_rsun": 0.05167576826641507,
+              "bbox_height_rsun": 0.05413651913624451,
+              "sum_component_pixels": 126,
+              "max_component_confidence": 0.07692307692307693
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": -0.8277350738388286,
+              "center_dy_rsun": -0.6665558918650099,
+              "bbox_width_rsun": 0.0541365191362444,
+              "bbox_height_rsun": 0.06644027348539094,
+              "sum_component_pixels": 73,
+              "max_component_confidence": 0.06787330316742081
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.8904842210194756,
+              "center_dy_rsun": -0.575508109681326,
+              "bbox_width_rsun": 0.04675426652675663,
+              "bbox_height_rsun": 0.0713617752250495,
+              "sum_component_pixels": 61,
+              "max_component_confidence": 0.06787330316742081
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0129065767934828,
+              "center_dy_rsun": -0.32697227182856736,
+              "bbox_width_rsun": 0.009843003479317325,
+              "bbox_height_rsun": 0.012303754349146434,
+              "sum_component_pixels": 8,
+              "max_component_confidence": 0.03619909502262444
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -1.0233647679902573,
+              "center_dy_rsun": -0.29006100878112795,
+              "bbox_width_rsun": 0.007382252609487772,
+              "bbox_height_rsun": 0.007382252609487883,
+              "sum_component_pixels": 5,
+              "max_component_confidence": 0.013574660633484163
+            },
+            {
+              "component_count": 3,
+              "center_dx_rsun": 1.0325925837521173,
+              "center_dy_rsun": -0.26299274921300575,
+              "bbox_width_rsun": 0.019686006958634206,
+              "bbox_height_rsun": 0.046754266526756544,
+              "sum_component_pixels": 44,
+              "max_component_confidence": 0.01809954751131222
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.054739341580581,
+              "center_dy_rsun": -0.13749445485171177,
+              "bbox_width_rsun": 0.0049215017396586624,
+              "bbox_height_rsun": 0.01230375434914649,
+              "sum_component_pixels": 6,
+              "max_component_confidence": 0.027149321266968326
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.0608912187551542,
+              "center_dy_rsun": -0.08335793571546732,
+              "bbox_width_rsun": 0.012303754349146656,
+              "bbox_height_rsun": 0.05167576826641518,
+              "sum_component_pixels": 27,
+              "max_component_confidence": 0.027149321266968326
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.0572000924504104,
+              "center_dy_rsun": 0.18609428453084031,
+              "bbox_width_rsun": 0.03445051217760997,
+              "bbox_height_rsun": 0.044293515656927296,
+              "sum_component_pixels": 58,
+              "max_component_confidence": 0.058823529411764705
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0141369522283976,
+              "center_dy_rsun": 0.3140533297619636,
+              "bbox_width_rsun": 0.007382252609487772,
+              "bbox_height_rsun": 0.009843003479317214,
+              "sum_component_pixels": 5,
+              "max_component_confidence": 0.03167420814479638
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 2,
+              "center_dx_rsun": 0.6671710795824672,
+              "center_dy_rsun": -0.8301958247086578,
+              "bbox_width_rsun": 0.05167576826641507,
+              "bbox_height_rsun": 0.05413651913624451,
+              "sum_component_pixels": 114,
+              "max_component_confidence": 0.06787330316742081
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.8191224457944261,
+              "center_dy_rsun": -0.6739381444744977,
+              "bbox_width_rsun": 0.0369112630474393,
+              "bbox_height_rsun": 0.04675426652675663,
+              "sum_component_pixels": 55,
+              "max_component_confidence": 0.04072398190045249
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.8880234701496463,
+              "center_dy_rsun": -0.5791992359860699,
+              "bbox_width_rsun": 0.0369112630474393,
+              "bbox_height_rsun": 0.0541365191362444,
+              "sum_component_pixels": 36,
+              "max_component_confidence": 0.03619909502262444
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0116762013585683,
+              "center_dy_rsun": -0.32205077008890876,
+              "bbox_width_rsun": 0.007382252609487772,
+              "bbox_height_rsun": 0.007382252609487883,
+              "sum_component_pixels": 6,
+              "max_component_confidence": 0.013574660633484163
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.030131832882288,
+              "center_dy_rsun": -0.25930162290826175,
+              "bbox_width_rsun": 0.014764505218975543,
+              "bbox_height_rsun": 0.04429351565692724,
+              "sum_component_pixels": 35,
+              "max_component_confidence": 0.013574660633484163
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.058430467885325,
+              "center_dy_rsun": -0.0882794374551259,
+              "bbox_width_rsun": 0.007382252609487772,
+              "bbox_height_rsun": 0.04675426652675657,
+              "sum_component_pixels": 20,
+              "max_component_confidence": 0.01809954751131222
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.047357088971093,
+              "center_dy_rsun": 0.19716766344507214,
+              "bbox_width_rsun": 0.019686006958634206,
+              "bbox_height_rsun": 0.031989761307780806,
+              "sum_component_pixels": 49,
+              "max_component_confidence": 0.08597285067873303
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0129065767934828,
+              "center_dy_rsun": 0.3152837051968782,
+              "bbox_width_rsun": 0.009843003479317325,
+              "bbox_height_rsun": 0.0270682595681222,
+              "sum_component_pixels": 17,
+              "max_component_confidence": 0.02262443438914027
+            }
+          ]
+        },
+        "dark_on_disk": {
+          "local_components": 0,
+          "local_groups": 0,
+          "helioviewer_components": 0,
+          "helioviewer_groups": 0,
+          "group_matches": {
+            "matches": 0,
+            "left_unmatched": 0,
+            "right_unmatched": 0,
+            "median_match_center_distance_rsun": null,
+            "pairs": []
+          },
+          "local_group_records": [],
+          "helioviewer_group_records": []
+        }
+      }
+    },
+    {
+      "image_id": 194961321,
+      "features": {
+        "bright_off_limb": {
+          "local_components": 16,
+          "local_groups": 8,
+          "helioviewer_components": 13,
+          "helioviewer_groups": 6,
+          "group_matches": {
+            "matches": 6,
+            "left_unmatched": 2,
+            "right_unmatched": 0,
+            "median_match_center_distance_rsun": 0.002461583603194706,
+            "pairs": [
+              {
+                "left_index": 0,
+                "right_index": 0,
+                "center_distance_rsun": 0.001740602458276435
+              },
+              {
+                "left_index": 4,
+                "right_index": 2,
+                "center_distance_rsun": 0.002461583603194706
+              },
+              {
+                "left_index": 6,
+                "right_index": 4,
+                "center_distance_rsun": 0.002461583603194706
+              },
+              {
+                "left_index": 7,
+                "right_index": 5,
+                "center_distance_rsun": 0.003692375404792031
+              },
+              {
+                "left_index": 3,
+                "right_index": 1,
+                "center_distance_rsun": 0.004437682950079957
+              },
+              {
+                "left_index": 5,
+                "right_index": 3,
+                "center_distance_rsun": 0.004923167206389412
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 4,
+              "center_dx_rsun": 0.6723200216225504,
+              "center_dy_rsun": -0.8230920173182252,
+              "bbox_width_rsun": 0.11569442935015051,
+              "bbox_height_rsun": 0.08861700971500885,
+              "sum_component_pixels": 329,
+              "max_component_confidence": 0.1493212669683258
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.7849374714687075,
+              "center_dy_rsun": -0.7135515469760615,
+              "bbox_width_rsun": 0.0073847508095841174,
+              "bbox_height_rsun": 0.0073847508095841174,
+              "sum_component_pixels": 5,
+              "max_component_confidence": 0.03167420814479638
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.829245976326212,
+              "center_dy_rsun": -0.6717046257217517,
+              "bbox_width_rsun": 0.012307918015973529,
+              "bbox_height_rsun": 0.012307918015973529,
+              "sum_component_pixels": 13,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": -0.882170023794898,
+              "center_dy_rsun": -0.5880107832131322,
+              "bbox_width_rsun": 0.08369384250861955,
+              "bbox_height_rsun": 0.12061759655653992,
+              "sum_component_pixels": 211,
+              "max_component_confidence": 0.07692307692307693
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.9560175318907387,
+              "center_dy_rsun": -0.46493160305339754,
+              "bbox_width_rsun": 0.014769501619168235,
+              "bbox_height_rsun": 0.02215425242875224,
+              "sum_component_pixels": 18,
+              "max_component_confidence": 0.013574660633484163
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.030480435887378,
+              "center_dy_rsun": -0.26308174759143277,
+              "bbox_width_rsun": 0.014769501619168013,
+              "bbox_height_rsun": 0.03692375404792039,
+              "sum_component_pixels": 20,
+              "max_component_confidence": 0.027149321266968326
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.0600194391257145,
+              "center_dy_rsun": -0.09323247897099897,
+              "bbox_width_rsun": 0.014769501619168235,
+              "bbox_height_rsun": 0.0664627572862567,
+              "sum_component_pixels": 36,
+              "max_component_confidence": 0.049773755656108594
+            },
+            {
+              "component_count": 3,
+              "center_dx_rsun": 1.0427883539033518,
+              "center_dy_rsun": 0.22185022223792167,
+              "bbox_width_rsun": 0.03938533765111507,
+              "bbox_height_rsun": 0.11077126214376118,
+              "sum_component_pixels": 134,
+              "max_component_confidence": 0.1493212669683258
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 4,
+              "center_dx_rsun": 0.6735508134241477,
+              "center_dy_rsun": -0.821861225516628,
+              "bbox_width_rsun": 0.11323284574695591,
+              "bbox_height_rsun": 0.09107859331820356,
+              "sum_component_pixels": 301,
+              "max_component_confidence": 0.14027149321266968
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": -0.8784776483901059,
+              "center_dy_rsun": -0.5904723668163269,
+              "bbox_width_rsun": 0.08123225890542485,
+              "bbox_height_rsun": 0.12061759655653992,
+              "sum_component_pixels": 194,
+              "max_component_confidence": 0.058823529411764705
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.953555948287544,
+              "center_dy_rsun": -0.46493160305339754,
+              "bbox_width_rsun": 0.009846334412778823,
+              "bbox_height_rsun": 0.01723108522236283,
+              "sum_component_pixels": 10,
+              "max_component_confidence": 0.004524886877828055
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.030480435887378,
+              "center_dy_rsun": -0.25815858038504336,
+              "bbox_width_rsun": 0.014769501619168013,
+              "bbox_height_rsun": 0.03200058684153101,
+              "sum_component_pixels": 22,
+              "max_component_confidence": 0.013574660633484163
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.0575578555225198,
+              "center_dy_rsun": -0.09323247897099898,
+              "bbox_width_rsun": 0.009846334412778823,
+              "bbox_height_rsun": 0.06646275728625668,
+              "sum_component_pixels": 49,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.0427883539033513,
+              "center_dy_rsun": 0.2255425976427137,
+              "bbox_width_rsun": 0.03938533765111507,
+              "bbox_height_rsun": 0.10830967854056645,
+              "sum_component_pixels": 152,
+              "max_component_confidence": 0.13122171945701358
+            }
+          ]
+        },
+        "dark_on_disk": {
+          "local_components": 1,
+          "local_groups": 1,
+          "helioviewer_components": 2,
+          "helioviewer_groups": 1,
+          "group_matches": {
+            "matches": 1,
+            "left_unmatched": 0,
+            "right_unmatched": 0,
+            "median_match_center_distance_rsun": 0.00615395900798672,
+            "pairs": [
+              {
+                "left_index": 0,
+                "right_index": 0,
+                "center_distance_rsun": 0.00615395900798672
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.413238347386309,
+              "center_dy_rsun": 0.2526200172778553,
+              "bbox_width_rsun": 0.027077419635141653,
+              "bbox_height_rsun": 0.024615836031946947,
+              "sum_component_pixels": 42,
+              "max_component_confidence": 0.15565500063325868
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 2,
+              "center_dx_rsun": -0.40831518017991963,
+              "center_dy_rsun": 0.24892764187306327,
+              "bbox_width_rsun": 0.027077419635141597,
+              "bbox_height_rsun": 0.01723108522236283,
+              "sum_component_pixels": 24,
+              "max_component_confidence": 0.08115397127736976
+            }
+          ]
+        }
+      }
+    },
+    {
+      "image_id": 194968091,
+      "features": {
+        "bright_off_limb": {
+          "local_components": 18,
+          "local_groups": 7,
+          "helioviewer_components": 13,
+          "helioviewer_groups": 8,
+          "group_matches": {
+            "matches": 6,
+            "left_unmatched": 1,
+            "right_unmatched": 2,
+            "median_match_center_distance_rsun": 0.0038914873192503145,
+            "pairs": [
+              {
+                "left_index": 0,
+                "right_index": 0,
+                "center_distance_rsun": 0.0034806520717688204
+              },
+              {
+                "left_index": 2,
+                "right_index": 3,
+                "center_distance_rsun": 0.003480652071768899
+              },
+              {
+                "left_index": 6,
+                "right_index": 7,
+                "center_distance_rsun": 0.0038914873192503145
+              },
+              {
+                "left_index": 4,
+                "right_index": 4,
+                "center_distance_rsun": 0.0049223853657975325
+              },
+              {
+                "left_index": 1,
+                "right_index": 2,
+                "center_distance_rsun": 0.01926187950640351
+              },
+              {
+                "left_index": 5,
+                "right_index": 5,
+                "center_distance_rsun": 0.020295514793177892
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 3,
+              "center_dx_rsun": 0.6869804076141179,
+              "center_dy_rsun": -0.8192695143199267,
+              "bbox_width_rsun": 0.08121935853565931,
+              "bbox_height_rsun": 0.07137458780406425,
+              "sum_component_pixels": 290,
+              "max_component_confidence": 0.17647058823529413
+            },
+            {
+              "component_count": 4,
+              "center_dx_rsun": -0.8500344228561612,
+              "center_dy_rsun": -0.6322188704196204,
+              "bbox_width_rsun": 0.11321486341334308,
+              "bbox_height_rsun": 0.14521036829102707,
+              "sum_component_pixels": 214,
+              "max_component_confidence": 0.07692307692307693
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.9546351118793588,
+              "center_dy_rsun": -0.46608836432395373,
+              "bbox_width_rsun": 0.012305963414493748,
+              "bbox_height_rsun": 0.024611926828987607,
+              "sum_component_pixels": 17,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0253944015126983,
+              "center_dy_rsun": -0.28149891310654634,
+              "bbox_width_rsun": 0.009844770731595176,
+              "bbox_height_rsun": 0.014767156097392542,
+              "sum_component_pixels": 8,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.0586205027318316,
+              "center_dy_rsun": -0.09937065457203767,
+              "bbox_width_rsun": 0.007383578048696382,
+              "bbox_height_rsun": 0.01968954146319013,
+              "sum_component_pixels": 15,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 5,
+              "center_dx_rsun": 1.0635428880976292,
+              "center_dy_rsun": 0.19474187103436486,
+              "bbox_width_rsun": 0.061529817072469184,
+              "bbox_height_rsun": 0.08121935853565923,
+              "sum_component_pixels": 93,
+              "max_component_confidence": 0.049773755656108594
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.031547383219945,
+              "center_dy_rsun": 0.26365526615553025,
+              "bbox_width_rsun": 0.01230596341449397,
+              "bbox_height_rsun": 0.02215073414608887,
+              "sum_component_pixels": 14,
+              "max_component_confidence": 0.12217194570135746
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 2,
+              "center_dx_rsun": 0.6845192149312193,
+              "center_dy_rsun": -0.8168083216370279,
+              "bbox_width_rsun": 0.08121935853565931,
+              "bbox_height_rsun": 0.07137458780406425,
+              "sum_component_pixels": 277,
+              "max_component_confidence": 0.167420814479638
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.8069635509054328,
+              "center_dy_rsun": -0.6912874948091908,
+              "bbox_width_rsun": 0.017228348780291336,
+              "bbox_height_rsun": 0.017228348780291336,
+              "sum_component_pixels": 19,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 4,
+              "center_dx_rsun": -0.8672627716364525,
+              "center_dy_rsun": -0.6236046960294748,
+              "bbox_width_rsun": 0.07875816585276052,
+              "bbox_height_rsun": 0.09844770731595065,
+              "sum_component_pixels": 139,
+              "max_component_confidence": 0.058823529411764705
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.95217391919646,
+              "center_dy_rsun": -0.4685495570068525,
+              "bbox_width_rsun": 0.007383578048696382,
+              "bbox_height_rsun": 0.014767156097392542,
+              "sum_component_pixels": 7,
+              "max_component_confidence": 0.03167420814479638
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0586205027318316,
+              "center_dy_rsun": -0.09444826920624014,
+              "bbox_width_rsun": 0.007383578048696382,
+              "bbox_height_rsun": 0.009844770731595065,
+              "sum_component_pixels": 8,
+              "max_component_confidence": 0.00904977375565611
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.0586205027318316,
+              "center_dy_rsun": 0.1750523295711747,
+              "bbox_width_rsun": 0.022150734146089146,
+              "bbox_height_rsun": 0.05168504634087406,
+              "sum_component_pixels": 26,
+              "max_component_confidence": 0.013574660633484163
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0389309612686415,
+              "center_dy_rsun": 0.23042916493639692,
+              "bbox_width_rsun": 0.01230596341449397,
+              "bbox_height_rsun": 0.014767156097392597,
+              "sum_component_pixels": 15,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0327779795613945,
+              "center_dy_rsun": 0.2599634771311821,
+              "bbox_width_rsun": 0.009844770731595176,
+              "bbox_height_rsun": 0.009844770731595065,
+              "sum_component_pixels": 12,
+              "max_component_confidence": 0.05429864253393665
+            }
+          ]
+        },
+        "dark_on_disk": {
+          "local_components": 2,
+          "local_groups": 2,
+          "helioviewer_components": 2,
+          "helioviewer_groups": 2,
+          "group_matches": {
+            "matches": 2,
+            "left_unmatched": 0,
+            "right_unmatched": 0,
+            "median_match_center_distance_rsun": 0.0017403260358844494,
+            "pairs": [
+              {
+                "left_index": 1,
+                "right_index": 1,
+                "center_distance_rsun": 0.0017403260358844494
+              },
+              {
+                "left_index": 0,
+                "right_index": 0,
+                "center_distance_rsun": 0.005503394144686688
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.4993144655430871,
+              "center_dy_rsun": 0.298111963716113,
+              "bbox_width_rsun": 0.01722834878029139,
+              "bbox_height_rsun": 0.022150734146088924,
+              "sum_component_pixels": 25,
+              "max_component_confidence": 0.10598764772933274
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.4537824009094599,
+              "center_dy_rsun": 0.37194774420307597,
+              "bbox_width_rsun": 0.009844770731595065,
+              "bbox_height_rsun": 0.012305963414493859,
+              "sum_component_pixels": 5,
+              "max_component_confidence": 0.27982338289307357
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.5017756582259858,
+              "center_dy_rsun": 0.3030343490819105,
+              "bbox_width_rsun": 0.0073835780486963265,
+              "bbox_height_rsun": 0.007383578048696271,
+              "sum_component_pixels": 5,
+              "max_component_confidence": 0.05632029482540678
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.45255180456801053,
+              "center_dy_rsun": 0.37317834054452537,
+              "bbox_width_rsun": 0.007383578048696271,
+              "bbox_height_rsun": 0.009844770731595065,
+              "sum_component_pixels": 5,
+              "max_component_confidence": 0.13082132418129572
+            }
+          ]
+        }
+      }
+    },
+    {
+      "image_id": 194974545,
+      "features": {
+        "bright_off_limb": {
+          "local_components": 12,
+          "local_groups": 9,
+          "helioviewer_components": 8,
+          "helioviewer_groups": 8,
+          "group_matches": {
+            "matches": 7,
+            "left_unmatched": 2,
+            "right_unmatched": 1,
+            "median_match_center_distance_rsun": 0.004435272574055667,
+            "pairs": [
+              {
+                "left_index": 5,
+                "right_index": 5,
+                "center_distance_rsun": 0.0012301232835705278
+              },
+              {
+                "left_index": 0,
+                "right_index": 0,
+                "center_distance_rsun": 0.0017396570310163652
+              },
+              {
+                "left_index": 7,
+                "right_index": 6,
+                "center_distance_rsun": 0.0017396570310163847
+              },
+              {
+                "left_index": 2,
+                "right_index": 2,
+                "center_distance_rsun": 0.004435272574055667
+              },
+              {
+                "left_index": 1,
+                "right_index": 1,
+                "center_distance_rsun": 0.005501278565537951
+              },
+              {
+                "left_index": 8,
+                "right_index": 7,
+                "center_distance_rsun": 0.011341176300829791
+              },
+              {
+                "left_index": 3,
+                "right_index": 3,
+                "center_distance_rsun": 0.017089418817121883
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": 0.669494597083267,
+              "center_dy_rsun": -0.8263353157385109,
+              "bbox_width_rsun": 0.07134715044709128,
+              "bbox_height_rsun": 0.056585671044244945,
+              "sum_component_pixels": 217,
+              "max_component_confidence": 0.09502262443438914
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": -0.8054232199178117,
+              "center_dy_rsun": -0.692251877829322,
+              "bbox_width_rsun": 0.03936394507425722,
+              "bbox_height_rsun": 0.049204931342821556,
+              "sum_component_pixels": 44,
+              "max_component_confidence": 0.04072398190045249
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.8743101237977621,
+              "center_dy_rsun": -0.6110637411136662,
+              "bbox_width_rsun": 0.07872789014851467,
+              "bbox_height_rsun": 0.08856887641707889,
+              "sum_component_pixels": 132,
+              "max_component_confidence": 0.058823529411764705
+            },
+            {
+              "component_count": 3,
+              "center_dx_rsun": -0.9333560414091481,
+              "center_dy_rsun": -0.5028128921594586,
+              "bbox_width_rsun": 0.05412542447710389,
+              "bbox_height_rsun": 0.09348936955136111,
+              "sum_component_pixels": 70,
+              "max_component_confidence": 0.058823529411764705
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0250002260351534,
+              "center_dy_rsun": -0.2813907011167613,
+              "bbox_width_rsun": 0.009840986268564222,
+              "bbox_height_rsun": 0.014761479402846445,
+              "sum_component_pixels": 9,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -1.062518986184055,
+              "center_dy_rsun": -0.020604564999806563,
+              "bbox_width_rsun": 0.007380739701423167,
+              "bbox_height_rsun": 0.03444345193997515,
+              "sum_component_pixels": 18,
+              "max_component_confidence": 0.04524886877828054
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0508328149901347,
+              "center_dy_rsun": 0.1786754069386211,
+              "bbox_width_rsun": 0.012301232835705278,
+              "bbox_height_rsun": 0.0147614794028465,
+              "sum_component_pixels": 12,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.090196760064392,
+              "center_dy_rsun": 0.19589713290860866,
+              "bbox_width_rsun": 0.022142219104269945,
+              "bbox_height_rsun": 0.024602465671410834,
+              "sum_component_pixels": 29,
+              "max_component_confidence": 0.04072398190045249
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.044682198572282,
+              "center_dy_rsun": 0.24633218753500086,
+              "bbox_width_rsun": 0.039363945074257334,
+              "bbox_height_rsun": 0.046744684775680584,
+              "sum_component_pixels": 75,
+              "max_component_confidence": 0.06787330316742081
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": 0.6707247203668375,
+              "center_dy_rsun": -0.8251051924549404,
+              "bbox_width_rsun": 0.06888690387995022,
+              "bbox_height_rsun": 0.05412542447710389,
+              "sum_component_pixels": 224,
+              "max_component_confidence": 0.07692307692307693
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.8078834664849529,
+              "center_dy_rsun": -0.6873313846950398,
+              "bbox_width_rsun": 0.019681972537128667,
+              "bbox_height_rsun": 0.024602465671410778,
+              "sum_component_pixels": 21,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.8767703703649031,
+              "center_dy_rsun": -0.6073733712629547,
+              "bbox_width_rsun": 0.06888690387995022,
+              "bbox_height_rsun": 0.08118813671565572,
+              "sum_component_pixels": 115,
+              "max_component_confidence": 0.049773755656108594
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.9247451784241543,
+              "center_dy_rsun": -0.5175743715623051,
+              "bbox_width_rsun": 0.03690369850711628,
+              "bbox_height_rsun": 0.06396641074566811,
+              "sum_component_pixels": 57,
+              "max_component_confidence": 0.04072398190045249
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0569834314079873,
+              "center_dy_rsun": -0.10179270171546227,
+              "bbox_width_rsun": 0.004920493134282111,
+              "bbox_height_rsun": 0.0147614794028465,
+              "sum_component_pixels": 7,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -1.0612888629004844,
+              "center_dy_rsun": -0.020604564999806563,
+              "bbox_width_rsun": 0.004920493134282111,
+              "bbox_height_rsun": 0.014761479402846493,
+              "sum_component_pixels": 7,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0889666367808215,
+              "center_dy_rsun": 0.19712725619217922,
+              "bbox_width_rsun": 0.019681972537128445,
+              "bbox_height_rsun": 0.022142219104269723,
+              "sum_component_pixels": 23,
+              "max_component_confidence": 0.013574660633484163
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0360713355872881,
+              "center_dy_rsun": 0.2537129272364241,
+              "bbox_width_rsun": 0.022142219104269945,
+              "bbox_height_rsun": 0.031983205372834056,
+              "sum_component_pixels": 46,
+              "max_component_confidence": 0.04072398190045249
+            }
+          ]
+        },
+        "dark_on_disk": {
+          "local_components": 1,
+          "local_groups": 1,
+          "helioviewer_components": 1,
+          "helioviewer_groups": 1,
+          "group_matches": {
+            "matches": 1,
+            "left_unmatched": 0,
+            "right_unmatched": 0,
+            "median_match_center_distance_rsun": 0.0012301232835705278,
+            "pairs": [
+              {
+                "left_index": 0,
+                "right_index": 0,
+                "center_distance_rsun": 0.0012301232835705278
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.26293885186320315,
+              "center_dy_rsun": 0.25248280395285355,
+              "bbox_width_rsun": 0.027062712238551917,
+              "bbox_height_rsun": 0.024602465671410806,
+              "sum_component_pixels": 54,
+              "max_component_confidence": 0.20532235353718464
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.26293885186320315,
+              "center_dy_rsun": 0.251252680669283,
+              "bbox_width_rsun": 0.027062712238551917,
+              "bbox_height_rsun": 0.022142219104269723,
+              "sum_component_pixels": 44,
+              "max_component_confidence": 0.15565500063325868
+            }
+          ]
+        }
+      }
+    },
+    {
+      "image_id": 194986589,
+      "features": {
+        "bright_off_limb": {
+          "local_components": 12,
+          "local_groups": 4,
+          "helioviewer_components": 6,
+          "helioviewer_groups": 5,
+          "group_matches": {
+            "matches": 3,
+            "left_unmatched": 1,
+            "right_unmatched": 2,
+            "median_match_center_distance_rsun": 0.01828918061112043,
+            "pairs": [
+              {
+                "left_index": 1,
+                "right_index": 3,
+                "center_distance_rsun": 0.0017398552169081948
+              },
+              {
+                "left_index": 2,
+                "right_index": 4,
+                "center_distance_rsun": 0.01828918061112043
+              },
+              {
+                "left_index": 0,
+                "right_index": 2,
+                "center_distance_rsun": 0.025242894941080753
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 9,
+              "center_dx_rsun": -0.8473439320117064,
+              "center_dy_rsun": -0.6271267794453247,
+              "bbox_width_rsun": 0.1574737180362954,
+              "bbox_height_rsun": 0.21898688914422326,
+              "sum_component_pixels": 318,
+              "max_component_confidence": 0.058823529411764705
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -1.062640030889454,
+              "center_dy_rsun": 0.0052286195441738695,
+              "bbox_width_rsun": 0.007381580532951126,
+              "bbox_height_rsun": 0.061513171107927866,
+              "sum_component_pixels": 37,
+              "max_component_confidence": 0.1493212669683258
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0632551626005333,
+              "center_dy_rsun": 0.24512998686509255,
+              "bbox_width_rsun": 0.08119738586246461,
+              "bbox_height_rsun": 0.07381580532951343,
+              "sum_component_pixels": 336,
+              "max_component_confidence": 0.13122171945701358
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": 1.0201959428249836,
+              "center_dy_rsun": 0.307873421395179,
+              "bbox_width_rsun": 0.014763161065902697,
+              "bbox_height_rsun": 0.012302634221585618,
+              "sum_component_pixels": 15,
+              "max_component_confidence": 0.058823529411764705
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.7624557558827659,
+              "center_dy_rsun": -0.7403110142839119,
+              "bbox_width_rsun": 0.012302634221585507,
+              "bbox_height_rsun": 0.007381580532951348,
+              "sum_component_pixels": 6,
+              "max_component_confidence": 0.004524886877828055
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.7907518145924127,
+              "center_dy_rsun": -0.7120149555742651,
+              "bbox_width_rsun": 0.024605268443171235,
+              "bbox_height_rsun": 0.014763161065902697,
+              "sum_component_pixels": 19,
+              "max_component_confidence": 0.02262443438914027
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.8645676199219262,
+              "center_dy_rsun": -0.6086728281129463,
+              "bbox_width_rsun": 0.0984210737726845,
+              "bbox_height_rsun": 0.13778950328175843,
+              "sum_component_pixels": 232,
+              "max_component_confidence": 0.049773755656108594
+            },
+            {
+              "component_count": 1,
+              "center_dx_rsun": -1.0614097674672953,
+              "center_dy_rsun": 0.006458882966332426,
+              "bbox_width_rsun": 0.00492105368863438,
+              "bbox_height_rsun": 0.05905264426361075,
+              "sum_component_pixels": 29,
+              "max_component_confidence": 0.07692307692307693
+            },
+            {
+              "component_count": 2,
+              "center_dx_rsun": 1.0571038454897406,
+              "center_dy_rsun": 0.26235367477531235,
+              "bbox_width_rsun": 0.08857896639541618,
+              "bbox_height_rsun": 0.10334212746131885,
+              "sum_component_pixels": 355,
+              "max_component_confidence": 0.13122171945701358
+            }
+          ]
+        },
+        "dark_on_disk": {
+          "local_components": 1,
+          "local_groups": 1,
+          "helioviewer_components": 1,
+          "helioviewer_groups": 1,
+          "group_matches": {
+            "matches": 1,
+            "left_unmatched": 0,
+            "right_unmatched": 0,
+            "median_match_center_distance_rsun": 0.0017398552169081629,
+            "pairs": [
+              {
+                "left_index": 0,
+                "right_index": 0,
+                "center_distance_rsun": 0.0017398552169081629
+              }
+            ]
+          },
+          "local_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.27158065044150154,
+              "center_dy_rsun": 0.2352878794878241,
+              "bbox_width_rsun": 0.024605268443171124,
+              "bbox_height_rsun": 0.014763161065902697,
+              "sum_component_pixels": 32,
+              "max_component_confidence": 0.2674065446670921
+            }
+          ],
+          "helioviewer_group_records": [
+            {
+              "component_count": 1,
+              "center_dx_rsun": -0.270350387019343,
+              "center_dy_rsun": 0.23651814290998266,
+              "bbox_width_rsun": 0.027065795287488315,
+              "bbox_height_rsun": 0.01722368791021983,
+              "sum_component_pixels": 39,
+              "max_component_confidence": 0.18048867708522168
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

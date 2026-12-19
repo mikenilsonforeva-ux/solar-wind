@@ -7,7 +7,7 @@ Disk geometry must be supplied by the caller; no WCS or limb is inferred here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import isfinite
+from math import atan2, isfinite, pi
 from statistics import median
 from typing import Callable
 
@@ -21,6 +21,7 @@ class FeatureCandidate:
     height: int
     pixels: int
     confidence: float
+    pixel_indices: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,9 @@ def _components(
     kind: str,
     threshold: float,
     direction: str,
+    center_x: float | None = None,
+    center_y: float | None = None,
+    radius: float | None = None,
 ) -> list[FeatureCandidate]:
     """Extract 8-connected regions and score only pixels in each region."""
     visited = bytearray(width * height)
@@ -53,6 +57,7 @@ def _components(
         visited[index] = 1
         stack = [index]
         component_values: list[int] = []
+        component_indices: list[int] = []
         min_x = max_x = index % width
         min_y = max_y = index // width
 
@@ -60,6 +65,7 @@ def _components(
             current = stack.pop()
             x, y = current % width, current // width
             component_values.append(pixels[current])
+            component_indices.append(current)
             min_x, max_x = min(min_x, x), max(max_x, x)
             min_y, max_y = min(min_y, y), max(max_y, y)
 
@@ -83,6 +89,39 @@ def _components(
         ):
             continue
 
+        # Large structures running along the limb are usually diffuse coronal
+        # background, not localized prominence candidates. Compare their
+        # radial and tangential extents in the local polar frame.
+        if (
+            direction == "bright"
+            and center_x is not None
+            and center_y is not None
+            and radius is not None
+            and count >= max(min_pixels, 20)
+        ):
+            mean_x = sum(i % width for i in component_indices) / count
+            mean_y = sum(i // width for i in component_indices) / count
+            dx, dy = mean_x - center_x, mean_y - center_y
+            distance = max(1e-6, (dx * dx + dy * dy) ** 0.5)
+            radial_x, radial_y = dx / distance, dy / distance
+            radial_values = [
+                ((i % width) - mean_x) * radial_x
+                + ((i // width) - mean_y) * radial_y
+                for i in component_indices
+            ]
+            tangent_values = [
+                -((i % width) - mean_x) * radial_y
+                + ((i // width) - mean_y) * radial_x
+                for i in component_indices
+            ]
+            radial_span = max(radial_values) - min(radial_values)
+            tangent_span = max(tangent_values) - min(tangent_values)
+            if (
+                tangent_span > max(radius * 0.12, radial_span * 1.8)
+                and tangent_span > radius * 0.20
+            ):
+                continue
+
         component_level = median(component_values)
         if direction == "bright":
             confidence = (component_level - threshold) / max(
@@ -99,6 +138,7 @@ def _components(
             height=max_y - min_y + 1,
             pixels=count,
             confidence=max(0.0, min(1.0, confidence)),
+            pixel_indices=tuple(component_indices),
         ))
 
     return found
@@ -128,13 +168,19 @@ def detect_aia304_candidates(
     center_y: float,
     radius: float,
     min_component_pixels: int = 5,
+    bright_threshold_override: float | None = None,
+    dark_threshold_override: float | None = None,
 ) -> DetectionResult:
     """Find bright off-limb and dark on-disk contrast candidates.
 
     Input is one byte per pixel (8-bit grayscale). Regions are selected by
     normalized distance from the supplied disk center. Radial median
-    backgrounds compensate for broad brightness gradients; robust median/MAD
-    thresholds are applied to positive contrast in each region.
+    backgrounds compensate for broad brightness gradients; the inner 6% beyond
+    the photospheric radius is excluded to avoid treating the bright 304 Å limb
+    halo as off-limb structure; robust median/MAD
+    thresholds are applied to positive contrast in each region. Large
+    tangential limb arcs are excluded from the prominence list because they
+    are more consistent with diffuse limb glow than localized structures.
 
     Candidate confidence is a normalized intensity distance from the relevant
     threshold. It is not a probability that the structure is a prominence or
@@ -149,62 +195,127 @@ def detect_aia304_candidates(
     if min_component_pixels < 1:
         raise ValueError("min_component_pixels должен быть положительным.")
 
-    inner2 = (radius * 1.02) ** 2
+    inner2 = (radius * 1.06) ** 2
     outer2 = (radius * 1.38) ** 2
     disk2 = (radius * 0.94) ** 2
 
     annulus = bytearray(width * height)
     disk = bytearray(width * height)
     radial_bands = 8
-    bright_bins: list[list[int]] = [[] for _ in range(radial_bands)]
-    dark_bins: list[list[int]] = [[] for _ in range(radial_bands)]
-    band_index = [0] * (width * height)
+    angular_sectors = 72
+    bright_bins: list[list[int]] = [
+        [] for _ in range(radial_bands * angular_sectors)
+    ]
+    dark_bins: list[list[int]] = [
+        [] for _ in range(radial_bands * angular_sectors)
+    ]
+    radial_bright_bins: list[list[int]] = [[] for _ in range(radial_bands)]
+    radial_dark_bins: list[list[int]] = [[] for _ in range(radial_bands)]
+    bright_bin_index = [-1] * (width * height)
+    dark_bin_index = [-1] * (width * height)
 
     for y in range(height):
-        dy2 = (y - center_y) ** 2
+        dy = y - center_y
+        dy2 = dy * dy
         row = y * width
         for x in range(width):
             index = row + x
-            distance = ((x - center_x) ** 2 + dy2) ** 0.5
-            if inner2 <= distance * distance <= outer2:
+            dx = x - center_x
+            distance2 = dx * dx + dy2
+            distance = distance2 ** 0.5
+            if inner2 <= distance2 <= outer2:
                 annulus[index] = 1
-                fraction = (distance / radius - 1.02) / 0.36
-                band = min(radial_bands - 1, max(0, int(fraction * radial_bands)))
-                band_index[index] = band
-                bright_bins[band].append(pixels[index])
-            elif distance * distance <= disk2:
+                fraction = (distance / radius - 1.06) / 0.32
+                radial_band = min(
+                    radial_bands - 1,
+                    max(0, int(fraction * radial_bands)),
+                )
+                angle = (atan2(dy, dx) + pi) / (2.0 * pi)
+                sector = min(
+                    angular_sectors - 1,
+                    max(0, int(angle * angular_sectors)),
+                )
+                bin_index = radial_band * angular_sectors + sector
+                bright_bin_index[index] = bin_index
+                bright_bins[bin_index].append(pixels[index])
+                radial_bright_bins[radial_band].append(pixels[index])
+            elif distance2 <= disk2:
                 disk[index] = 1
                 fraction = distance / (radius * 0.94)
-                band = min(radial_bands - 1, max(0, int(fraction * radial_bands)))
-                band_index[index] = band
-                dark_bins[band].append(pixels[index])
+                radial_band = min(
+                    radial_bands - 1,
+                    max(0, int(fraction * radial_bands)),
+                )
+                angle = (atan2(dy, dx) + pi) / (2.0 * pi)
+                sector = min(
+                    angular_sectors - 1,
+                    max(0, int(angle * angular_sectors)),
+                )
+                bin_index = radial_band * angular_sectors + sector
+                dark_bin_index[index] = bin_index
+                dark_bins[bin_index].append(pixels[index])
+                radial_dark_bins[radial_band].append(pixels[index])
 
-    def backgrounds(bins: list[list[int]]) -> list[float]:
-        all_values = [value for group in bins for value in group]
-        fallback = float(median(all_values)) if all_values else 0.0
-        return [
-            float(median(group)) if len(group) >= 16 else fallback
-            for group in bins
+    def backgrounds(
+        bins: list[list[int]],
+        radial_bins: list[list[int]],
+    ) -> list[float]:
+        radial_fallback = [
+            float(median(group)) if group else 0.0
+            for group in radial_bins
         ]
+        result: list[float] = []
+        for index, group in enumerate(bins):
+            radial_band = index // angular_sectors
+            # Local angular/radial background suppresses broad limb glow.
+            # Sparse sectors fall back to the corresponding radial median.
+            result.append(
+                float(median(group))
+                if len(group) >= 16
+                else radial_fallback[radial_band]
+            )
+        return result
 
-    bright_bg = backgrounds(bright_bins)
-    dark_bg = backgrounds(dark_bins)
+    bright_bg = backgrounds(bright_bins, radial_bright_bins)
+    dark_bg = backgrounds(dark_bins, radial_dark_bins)
     bright_residual = bytearray(width * height)
     dark_residual = bytearray(width * height)
     for index, value in enumerate(pixels):
         if annulus[index]:
             bright_residual[index] = max(
-                0, min(255, round(128 + value - bright_bg[band_index[index]]))
+                0,
+                min(255, round(
+                    128 + value - bright_bg[bright_bin_index[index]]
+                )),
             )
         elif disk[index]:
             dark_residual[index] = max(
-                0, min(255, round(128 + dark_bg[band_index[index]] - value))
+                0,
+                min(255, round(
+                    128 + dark_bg[dark_bin_index[index]] - value
+                )),
             )
 
     bright_samples = [bright_residual[i] for i, selected in enumerate(annulus) if selected]
     dark_samples = [dark_residual[i] for i, selected in enumerate(disk) if selected]
-    bright_threshold = _robust_threshold(bright_samples, "bright", 4.0)
-    dark_threshold = _robust_threshold(dark_samples, "bright", 3.5)
+    bright_threshold = (
+        float(bright_threshold_override)
+        if bright_threshold_override is not None
+        else _robust_threshold(bright_samples, "bright", 5.5)
+    )
+    dark_threshold = (
+        float(dark_threshold_override)
+        if dark_threshold_override is not None
+        else _robust_threshold(dark_samples, "bright", 4.5)
+    )
+    if bright_threshold is not None and (
+        not isfinite(bright_threshold) or not 0 <= bright_threshold <= 255
+    ):
+        raise ValueError("bright_threshold_override должен быть конечным числом от 0 до 255.")
+    if dark_threshold is not None and (
+        not isfinite(dark_threshold) or not 0 <= dark_threshold <= 255
+    ):
+        raise ValueError("dark_threshold_override должен быть конечным числом от 0 до 255.")
 
     bright: list[FeatureCandidate] = []
     if bright_threshold is not None:
@@ -217,6 +328,9 @@ def detect_aia304_candidates(
             kind="prominence_candidate",
             threshold=bright_threshold,
             direction="bright",
+            center_x=center_x,
+            center_y=center_y,
+            radius=radius,
         )
 
     dark: list[FeatureCandidate] = []

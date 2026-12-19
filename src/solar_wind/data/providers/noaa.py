@@ -9,12 +9,16 @@ from typing import Any
 
 import httpx
 
+from solar_wind.data.providers.network import normalize_proxy_environment
+
 BASE = "https://services.swpc.noaa.gov"
 ENDPOINTS = {
     "mag": "/json/rtsw/rtsw_mag_1m.json",
     "wind": "/json/rtsw/rtsw_wind_1m.json",
     "kp": "/products/noaa-planetary-k-index.json",
+    "kp_forecast": "/products/noaa-planetary-k-index-forecast.json",
     "xray": "/json/goes/primary/xrays-1-day.json",
+    "protons": "/json/goes/primary/integral-protons-1-day.json",
     "flares": "/json/goes/primary/xray-flares-7-day.json",
 }
 
@@ -34,7 +38,9 @@ class LiveSnapshot:
     metrics: dict[str, LiveMetric]
     errors: dict[str, str]
     kp_history: list[dict[str, Any]]
+    kp_forecast: list[dict[str, Any]]
     xray_history: list[dict[str, Any]]
+    proton_history: list[dict[str, Any]]
     flare_events: list[dict[str, Any]]
 
     def as_dict(self) -> dict[str, Any]:
@@ -43,7 +49,9 @@ class LiveSnapshot:
             "metrics": {key: asdict(value) for key, value in self.metrics.items()},
             "errors": self.errors,
             "kp_history": self.kp_history,
+            "kp_forecast": self.kp_forecast,
             "xray_history": self.xray_history,
+            "proton_history": self.proton_history,
             "flare_events": self.flare_events,
         }
 
@@ -128,6 +136,33 @@ def parse_flare_events(rows: Any) -> list[dict[str, Any]]:
     return sorted(events, key=lambda event: event["max_time"], reverse=True)
 
 
+def parse_kp_forecast(rows: Any) -> list[dict[str, Any]]:
+    """Нормализует официальный трёхчасовой прогноз Kp NOAA."""
+    if not isinstance(rows, list):
+        return []
+    result = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        stamp = _timestamp(row)
+        try:
+            if not stamp:
+                continue
+            datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        value = _number(row.get("kp", row.get("Kp")))
+        status = str(row.get("observed") or "").strip().lower()
+        if value is None or not 0 <= value <= 9:
+            continue
+        if status not in {"estimated", "predicted"}:
+            continue
+        result.append({
+            "time_tag": stamp, "kp": value, "status": status,
+            "noaa_scale": str(row.get("noaa_scale") or ""),
+        })
+    return sorted(result, key=lambda point: point["time_tag"])
+
 def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None = None,
                         errors: dict[str, str] | None = None) -> LiveSnapshot:
     """Преобразует ответы SWPC в единый набор актуальных показателей."""
@@ -136,7 +171,9 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
     mag_rows = payloads.get("mag", [])
     wind_rows = payloads.get("wind", [])
     kp_rows = payloads.get("kp", [])
+    kp_forecast_rows = payloads.get("kp_forecast", [])
     xray_rows = payloads.get("xray", [])
+    proton_rows = payloads.get("protons", [])
 
     mag = _latest(mag_rows)
     wind = _latest(wind_rows)
@@ -146,6 +183,11 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
         if isinstance(row, dict) and row.get("energy") == "0.1-0.8nm"
     ] if isinstance(xray_rows, list) else []
     xray = _latest(xray_channel or xray_rows, active_first=False)
+    proton_channel = [
+        row for row in proton_rows
+        if isinstance(row, dict) and row.get("energy") in (">=10 MeV", ">=10MeV")
+    ] if isinstance(proton_rows, list) else []
+    proton = _latest(proton_channel or proton_rows, active_first=False)
 
     metrics = {
         "wind_speed": _metric(wind, ("proton_speed", "speed"), "км/с", "NOAA SWPC"),
@@ -155,6 +197,7 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
         "bz": _metric(mag, ("bz_gsm", "bz"), "нТл", "NOAA SWPC", "Компонента GSM"),
         "kp": _metric(kp, ("Kp", "kp"), "", "NOAA SWPC"),
         "xray": _metric(xray, ("flux",), "Вт/м²", "GOES"),
+        "proton_flux": _metric(proton, ("flux",), "pfu", "GOES >10 MeV protons"),
     }
     clean_kp = []
     if isinstance(kp_rows, list):
@@ -170,22 +213,37 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
                 value = _number(row.get("flux"))
                 if value is not None and value > 0:
                     clean_xray.append({"time_tag": _timestamp(row), "flux": value})
+    clean_protons = []
+    if isinstance(proton_rows, list):
+        for row in proton_rows[-3000:]:
+            if isinstance(row, dict) and row.get("energy") in (">=10 MeV", ">=10MeV"):
+                value = _number(row.get("flux"))
+                if value is not None and value >= 0:
+                    clean_protons.append({"time_tag": _timestamp(row), "flux": value})
     return LiveSnapshot(
-        stamp, metrics, errors or {}, clean_kp, clean_xray,
+        stamp, metrics, errors or {}, clean_kp, parse_kp_forecast(kp_forecast_rows), clean_xray, clean_protons,
         parse_flare_events(payloads.get("flares", [])),
     )
 
 
 def fetch_live_snapshot(timeout: float = 12.0) -> LiveSnapshot:
-    """Получает пять независимых продуктов NOAA; сбой одного не отменяет остальные."""
+    """Получает независимые продукты NOAA; сбой сети не обрушает весь снимок."""
     payloads: dict[str, Any] = {}
     errors: dict[str, str] = {}
-    with httpx.Client(timeout=timeout, headers={"User-Agent": "SolarWind/0.3"}) as client:
-        for name, path in ENDPOINTS.items():
-            try:
-                response = client.get(BASE + path)
-                response.raise_for_status()
-                payloads[name] = response.json()
-            except (httpx.HTTPError, ValueError) as exc:
-                errors[name] = str(exc)
+    normalize_proxy_environment()
+    try:
+        with httpx.Client(
+            timeout=httpx.Timeout(timeout, connect=min(timeout, 6.0)),
+            headers={"User-Agent": "SolarWind/0.4"},
+            follow_redirects=True,
+        ) as client:
+            for name, path in ENDPOINTS.items():
+                try:
+                    response = client.get(BASE + path)
+                    response.raise_for_status()
+                    payloads[name] = response.json()
+                except Exception as exc:  # noqa: BLE001 - изолируем сбой отдельного продукта
+                    errors[name] = f"{type(exc).__name__}: {exc}"
+    except Exception as exc:  # noqa: BLE001 - включая ошибки proxy/DNS при создании клиента
+        errors["connection"] = f"{type(exc).__name__}: {exc}"
     return parse_live_payloads(payloads, errors=errors)

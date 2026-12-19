@@ -2,26 +2,43 @@
 
 from __future__ import annotations
 
+import logging
+from datetime import datetime, timezone, timedelta
+
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+    QAbstractItemView, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
     QMainWindow, QPushButton, QTabWidget, QTableWidget, QTableWidgetItem,
     QVBoxLayout, QWidget,
 )
 
 from solar_wind.data.providers.noaa import flare_class
+from solar_wind.data.database import Database
+from solar_wind.config import app_data_dir
+from solar_wind.models.observation import DataKind, Observation
+from solar_wind.ui.space_weather_pages import (
+    AnalyticsPage, GeomagneticPage, HistoryPage, SolarWindPage,
+)
 from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
 
+logger = logging.getLogger(__name__)
+
 
 class MetricCard(QFrame):
-    def __init__(self, title: str, unit: str = "") -> None:
+    def __init__(self, title: str, unit: str = "", description: str = "") -> None:
         super().__init__()
         self.setObjectName("metricCard")
+        if description:
+            self.setToolTip(description)
+            self.setToolTipDuration(15000)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 15, 18, 15)
         self.title = QLabel(title)
         self.title.setObjectName("cardTitle")
+        if description:
+            self.title.setToolTip(description)
+            self.title.setToolTipDuration(15000)
         self.value = QLabel("—")
         self.value.setObjectName("cardValue")
         self.unit = QLabel(unit)
@@ -53,32 +70,32 @@ class MetricCard(QFrame):
 class MainWindow(QMainWindow):
     REFRESH_INTERVAL_MS = 60_000
 
-    def __init__(self) -> None:
+    def __init__(self, database: Database | None = None) -> None:
         super().__init__()
+        self.database = database or Database(app_data_dir() / "solar_wind.sqlite3")
+        self.database.initialize()
         self.setWindowTitle("Solar Wind — солнечная обсерватория")
         self.resize(1240, 820)
         self.setMinimumSize(940, 640)
         self.worker: LiveDataWorker | None = None
+        self.offline_mode = False
 
         tabs = QTabWidget()
         tabs.addTab(self._overview_page(), "Обзор")
         tabs.addTab(self._activity_page(), "Активность")
         self.solar_page = SolarPage()
         tabs.addTab(self.solar_page, "Солнце")
-        tabs.addTab(self._placeholder_page(
-            "Скорость, плотность, температура и магнитное поле солнечного ветра"
-        ), "Солнечный ветер")
-        tabs.addTab(self._placeholder_page(
-            "Kp, Ap, Dst и шкала геомагнитных бурь NOAA"
-        ), "Геомагнетизм")
-        tabs.addTab(self._placeholder_page(
-            "Архивы, диапазоны дат и импорт исторических рядов"
-        ), "История")
-        tabs.addTab(self._placeholder_page(
-            "Графики, сравнение циклов и экспорт результатов"
-        ), "Аналитика")
+        self.wind_page = SolarWindPage()
+        tabs.addTab(self.wind_page, "Солнечный ветер")
+        self.geomagnetic_page = GeomagneticPage()
+        tabs.addTab(self.geomagnetic_page, "Геомагнетизм")
+        self.history_page = HistoryPage(self.database)
+        tabs.addTab(self.history_page, "История")
+        self.analytics_page = AnalyticsPage(self.database)
+        tabs.addTab(self.analytics_page, "Аналитика")
         self.setCentralWidget(tabs)
         self.statusBar().showMessage("Подключение к NOAA SWPC…")
+        self._load_cached_observations()
 
         self.refresh_timer = QTimer(self)
         self.refresh_timer.setInterval(self.REFRESH_INTERVAL_MS)
@@ -97,6 +114,12 @@ class MainWindow(QMainWindow):
         self.refresh_button = QPushButton("Обновить сейчас")
         self.refresh_button.clicked.connect(self.refresh_data)
         header.addWidget(self.refresh_button)
+        self.offline_toggle = QCheckBox("Автономный режим")
+        self.offline_toggle.setToolTip(
+            "Отключает сетевое обновление и оставляет работу с импортированным локальным архивом."
+        )
+        self.offline_toggle.toggled.connect(self._set_offline_mode)
+        header.addWidget(self.offline_toggle)
         layout.addLayout(header)
 
         self.connection_label = QLabel("NOAA SWPC · проверка соединения…")
@@ -106,13 +129,34 @@ class MainWindow(QMainWindow):
         grid = QGridLayout()
         grid.setSpacing(12)
         self.cards = {
-            "wind_speed": MetricCard("СКОРОСТЬ СОЛНЕЧНОГО ВЕТРА", "км/с"),
-            "density": MetricCard("ПЛОТНОСТЬ ПРОТОНОВ", "см⁻³"),
-            "temperature": MetricCard("ТЕМПЕРАТУРА ПРОТОНОВ", "K"),
-            "bt": MetricCard("МАГНИТНОЕ ПОЛЕ Bt", "нТл"),
-            "bz": MetricCard("КОМПОНЕНТА Bz (GSM)", "нТл"),
-            "kp": MetricCard("ПЛАНЕТАРНЫЙ ИНДЕКС Kp", ""),
-            "xray": MetricCard("РЕНТГЕНОВСКИЙ ПОТОК GOES", "Вт/м²"),
+            "wind_speed": MetricCard(
+                "СКОРОСТЬ СОЛНЕЧНОГО ВЕТРА", "км/с",
+                "Скорость потока плазмы (главным образом протонов), измеренная у точки наблюдения спутником DSCOVR/ACE перед её приходом к Земле. Типичные значения около 300–800 км/с. Устойчивое ускорение и резкие скачки могут сопровождать корональные выбросы массы и быстрые потоки из корональных дыр. Сама по себе скорость не определяет силу геомагнитной бури: важны также плотность и межпланетное магнитное поле, особенно Bz."
+            ),
+            "density": MetricCard(
+                "ПЛОТНОСТЬ ПРОТОНОВ", "см⁻³",
+                "Число протонов в кубическом сантиметре солнечного ветра. Рост плотности означает увеличение количества частиц в потоке и вместе со скоростью может указывать на прохождение ударной волны или плотной оболочки CME. Важны длительность повышения и сопутствующие параметры; один пик плотности не равен геомагнитной буре."
+            ),
+            "temperature": MetricCard(
+                "ТЕМПЕРАТУРА ПРОТОНОВ", "K",
+                "Температура протонной компоненты солнечного ветра в кельвинах — характеристика теплового разброса скоростей частиц, а не температуры поверхности Солнца. Повышение может сопровождать сжатие плазмы и ударные структуры. Оценивать её следует вместе со скоростью, плотностью и магнитным полем."
+            ),
+            "bt": MetricCard(
+                "МАГНИТНОЕ ПОЛЕ Bt", "нТл",
+                "Модуль межпланетного магнитного поля (IMF), то есть полная величина вектора магнитного поля, измеренная в нанотеслах. Чем сильнее поле, тем больше потенциальное влияние его южной компоненты на магнитосферу. Для оценки геомагнитного воздействия обязательно смотрите также Bz."
+            ),
+            "bz": MetricCard(
+                "КОМПОНЕНТА Bz (GSM)", "нТл",
+                "Компонента межпланетного магнитного поля по оси Z в системе GSM. Отрицательный (южный) Bz способствует магнитному пересоединению и передаче энергии солнечного ветра в магнитосферу Земли. Продолжительный отрицательный Bz при достаточно сильном поле и высокой скорости повышает вероятность бури. Положительный Bz обычно менее геоэффективен."
+            ),
+            "kp": MetricCard(
+                "ПЛАНЕТАРНЫЙ ИНДЕКС Kp", "",
+                "Планетарный индекс геомагнитной активности от 0 до 9, рассчитываемый по наземным магнитометрам. Это квазилогарифмическая шкала: рост на одну единицу означает заметное усиление возмущений. Ориентировочно Kp=5 соответствует слабой буре G1, 6 — G2, 7 — G3, 8 — G4, 9 — G5. Индекс публикуется с задержкой и не является прямым измерением солнечного ветра."
+            ),
+            "xray": MetricCard(
+                "РЕНТГЕНОВСКИЙ ПОТОК GOES", "Вт/м²",
+                "Поток рентгеновского излучения Солнца в диапазоне GOES 0,1–0,8 нм. По его пиковому значению классифицируют вспышки: A, B, C, M и X; каждая следующая буква соответствует увеличению потока в 10 раз. Текущий поток на панели — последнее измерение, а не обязательно пик отдельной вспышки и не запись каталога событий."
+            ),
         }
         positions = [
             ("wind_speed", 0, 0), ("density", 0, 1), ("temperature", 0, 2),
@@ -124,6 +168,11 @@ class MainWindow(QMainWindow):
 
         self.flare_label = QLabel("Класс текущего рентгеновского потока: —")
         self.flare_label.setObjectName("flareLabel")
+        self.flare_label.setToolTip(
+            "Оценочный класс текущего потока GOES 0,1–0,8 нм. "
+            "Класс вспышки в официальном каталоге определяется по пиковому потоку "
+            "конкретного события; текущая оценка может отличаться."
+        )
         layout.addWidget(self.flare_label)
         self.updated_label = QLabel("Время получения: —")
         self.updated_label.setObjectName("muted")
@@ -182,7 +231,84 @@ class MainWindow(QMainWindow):
         layout.addWidget(source)
         return page
 
+    def _load_cached_observations(self) -> None:
+        """Показывает локальный архив сразу при запуске, даже без сети."""
+        self.history_page.refresh()
+        self.analytics_page.refresh()
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        metrics = {}
+        wind_history = {}
+        for key in ("wind_speed", "density", "temperature", "bt", "bz", "kp", "xray", "proton_flux"):
+            rows = self.database.list_observations(metric=key, since=cutoff, limit=10000)
+            if not rows:
+                continue
+            latest = rows[-1]
+            metrics[key] = {
+                "value": latest["value"],
+                "observed_at": latest["observed_at"],
+                "source": latest["source"],
+                "unit": latest["unit"],
+            }
+            if key in ("wind_speed", "density", "temperature", "bt", "bz"):
+                wind_history[key] = rows[-1440:]
+        forecast_rows = self.database.list_observations(metric="kp_forecast", limit=200)
+        forecast = [
+            {"time_tag": row["observed_at"], "kp": row["value"],
+             "status": (row.get("quality") or "predicted").split("|", 1)[0],
+             "noaa_scale": (row.get("quality") or "").split("|", 1)[1]
+             if "|" in (row.get("quality") or "") else ""}
+            for row in forecast_rows if row["value"] is not None
+        ]
+        forecast_fetched_at = max((row["received_at"] for row in forecast_rows), default=None)
+        if not metrics and not forecast:
+            self.connection_label.setText(
+                "Нет локальных наблюдений или прогноза · подключитесь к сети или импортируйте архив"
+            )
+            return
+        snapshot = {
+            "metrics": metrics,
+            "kp_forecast": forecast,
+            "forecast_fetched_at": forecast_fetched_at,
+            "wind_history": wind_history,
+            "kp_history": [
+                {"kp": row["value"], "time_tag": row["observed_at"]}
+                for row in self.database.list_observations(metric="kp", since=cutoff, limit=10000)
+                if row["value"] is not None
+            ],
+        }
+        self.wind_page.update_snapshot(snapshot)
+        self.geomagnetic_page.update_snapshot(snapshot)
+        self.analytics_page.update_assessment(snapshot)
+        self.analytics_page.update_forecast(snapshot)
+        for key, card in self.cards.items():
+            card.set_metric(
+                metrics.get(key, {}),
+                precision=3 if key == "kp" else 2 if key == "xray" else 1,
+                scientific=(key == "xray"),
+            )
+        self.connection_label.setText(
+            "Локальный архив · показаны сохранённые измерения (не оперативные данные)"
+        )
+        self.updated_label.setText("Время загрузки: локальная база данных")
+
+    def _set_offline_mode(self, enabled: bool) -> None:
+        self.offline_mode = enabled
+        if enabled:
+            self.refresh_timer.stop()
+            self.refresh_button.setEnabled(False)
+            self.connection_label.setText(
+                "Автономный режим · используются только локальные архивные данные"
+            )
+            self.statusBar().showMessage("Сетевые запросы отключены · доступен локальный архив")
+        else:
+            self.refresh_button.setEnabled(True)
+            self.refresh_timer.start()
+            self.connection_label.setText("NOAA SWPC · возобновление оперативного обновления…")
+            self.refresh_data()
+
     def refresh_data(self) -> None:
+        if self.offline_mode:
+            return
         if self.worker is not None and self.worker.isRunning():
             return
         self.refresh_button.setEnabled(False)
@@ -197,7 +323,7 @@ class MainWindow(QMainWindow):
         if self.worker is not None:
             self.worker.deleteLater()
         self.worker = None
-        self.refresh_button.setEnabled(True)
+        self.refresh_button.setEnabled(not self.offline_mode)
 
     def _show_flare_events(self, events: list[dict]) -> None:
         self.flare_table.setRowCount(len(events))
@@ -220,8 +346,105 @@ class MainWindow(QMainWindow):
             "с оперативной сводкой"
         )
 
+    def _persist_metrics(self, metrics: dict) -> None:
+        received = datetime.now(timezone.utc)
+        for key, metric in metrics.items():
+            value = metric.get("value")
+            observed = metric.get("observed_at")
+            if value is None or not observed:
+                continue
+            try:
+                timestamp = datetime.fromisoformat(str(observed).replace("Z", "+00:00"))
+                if timestamp.tzinfo is None:
+                    timestamp = timestamp.replace(tzinfo=timezone.utc)
+            except ValueError:
+                logger.warning("Некорректное время измерения %s: %r", key, observed)
+                continue
+            try:
+                self.database.save_observation(Observation(
+                    metric=key,
+                    value=float(value),
+                    unit=str(metric.get("unit") or ""),
+                    observed_at=timestamp,
+                    received_at=received,
+                    source=str(metric.get("source") or "NOAA SWPC"),
+                    kind=DataKind.OBSERVATION,
+                ))
+            except (TypeError, ValueError):
+                logger.exception("Не удалось сохранить наблюдение %s", key)
+
+    def _persist_history_series(self, snapshot: dict) -> None:
+        received = datetime.now(timezone.utc)
+        observations = []
+        series = (
+            ("kp", snapshot.get("kp_history", []), "kp", "", "NOAA SWPC"),
+            ("xray", snapshot.get("xray_history", []), "flux", "Вт/м²", "GOES"),
+            ("proton_flux", snapshot.get("proton_history", []), "flux", "pfu", "GOES >10 MeV protons"),
+        )
+        for metric, points, field, unit, source in series:
+            for point in points:
+                value = point.get(field)
+                observed = point.get("time_tag")
+                if value is None or not observed:
+                    continue
+                try:
+                    timestamp = datetime.fromisoformat(str(observed).replace("Z", "+00:00"))
+                    if timestamp.tzinfo is None:
+                        timestamp = timestamp.replace(tzinfo=timezone.utc)
+                    observations.append(Observation(
+                        metric=metric, value=float(value), unit=unit,
+                        observed_at=timestamp, received_at=received,
+                        source=source, kind=DataKind.OBSERVATION,
+                    ))
+                except (TypeError, ValueError):
+                    logger.debug("Пропущена некорректная точка %s: %r", metric, point)
+        self.database.save_observations(observations)
+
+    def _persist_forecast(self, points: list[dict], fetched_at: str | None) -> None:
+        if not points or not fetched_at:
+            return
+        try:
+            received = datetime.fromisoformat(str(fetched_at).replace("Z", "+00:00"))
+            if received.tzinfo is None:
+                received = received.replace(tzinfo=timezone.utc)
+        except ValueError:
+            logger.warning("Некорректное время выпуска прогноза NOAA: %r", fetched_at)
+            return
+        observations = []
+        for point in points:
+            try:
+                stamp = datetime.fromisoformat(str(point["time_tag"]).replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                value = float(point["kp"])
+                if not 0 <= value <= 9:
+                    continue
+                observations.append(Observation(
+                    metric="kp_forecast", value=value, unit="Kp",
+                    observed_at=stamp, received_at=received,
+                    source="NOAA SWPC planetary Kp forecast",
+                    kind=DataKind.FORECAST, quality=(str(point.get("status") or "predicted") + "|" + str(point.get("noaa_scale") or "")),
+                ))
+            except (KeyError, TypeError, ValueError):
+                logger.debug("Пропущена некорректная точка прогноза: %r", point)
+        self.database.replace_forecast_observations(observations)
+
     def _show_snapshot(self, snapshot: dict) -> None:
         metrics = snapshot.get("metrics", {})
+        self._persist_metrics(metrics)
+        self._persist_history_series(snapshot)
+        self._persist_forecast(snapshot.get("kp_forecast", []), snapshot.get("fetched_at"))
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        snapshot["wind_history"] = {
+            key: self.database.list_observations(metric=key, since=cutoff, limit=1440)
+            for key in ("wind_speed", "density", "temperature", "bt", "bz")
+        }
+        self.wind_page.update_snapshot(snapshot)
+        self.geomagnetic_page.update_snapshot(snapshot)
+        self.history_page.refresh()
+        self.analytics_page.refresh()
+        self.analytics_page.update_assessment(snapshot)
+        self.analytics_page.update_forecast(snapshot)
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
@@ -238,6 +461,8 @@ class MainWindow(QMainWindow):
         )
 
         errors = snapshot.get("errors", {})
+        if errors:
+            logger.warning("Сводка получена с ошибками источников: %s", errors)
         success_count = len(metrics) - sum(
             1 for key in ("wind_speed", "density", "temperature", "bt", "bz", "kp", "xray")
             if metrics.get(key, {}).get("value") is None
@@ -259,8 +484,15 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Ошибки: " + "; ".join(errors.values())[:300])
 
     def _show_error(self, message: str) -> None:
-        self.connection_label.setText("NOAA SWPC · ошибка получения данных")
-        self.statusBar().showMessage(message[:300])
+        detail = message.strip() or "Причина не сообщена."
+        logger.error("Ошибка обновления обзора: %s", detail)
+        self.connection_label.setText(
+            "NOAA SWPC · сеть недоступна; отображаются последние локальные данные"
+        )
+        self.connection_label.setToolTip(
+            "Оперативное обновление не удалось. На экране остаются архивные измерения.\\n" + detail
+        )
+        self.statusBar().showMessage("Сеть недоступна · используется локальный архив: " + detail[:350])
 
     @staticmethod
     def _placeholder_page(description: str) -> QWidget:

@@ -75,6 +75,104 @@ class Database:
                 ),
             )
 
+    def save_observations(self, items: list[Observation]) -> None:
+        """Пакетно добавляет новые точки ряда, не переписывая уже сохранённые."""
+        records = [
+            (
+                item.metric, item.value, item.unit,
+                item.observed_at.astimezone(timezone.utc).isoformat(),
+                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.source, item.kind.value, item.quality,
+            )
+            for item in items
+        ]
+        if not records:
+            return
+        with self.connect() as connection:
+            connection.executemany(
+                """
+                INSERT INTO observations
+                    (metric, value, unit, observed_at, received_at, source, kind, quality)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(metric, observed_at, source, kind) DO NOTHING
+                """,
+                records,
+            )
+
+    def replace_forecast_observations(self, items: list[Observation]) -> None:
+        """Заменяет текущий выпуск прогноза, не смешивая его с измерениями."""
+        records = [
+            (
+                item.metric, item.value, item.unit,
+                item.observed_at.astimezone(timezone.utc).isoformat(),
+                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.source, item.kind.value, item.quality,
+            )
+            for item in items
+        ]
+        with self.connect() as connection:
+            connection.execute(
+                "DELETE FROM observations WHERE metric = ? AND kind = ?",
+                ("kp_forecast", "forecast"),
+            )
+            if records:
+                connection.executemany(
+                    """INSERT INTO observations
+                    (metric, value, unit, observed_at, received_at, source, kind, quality)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    records,
+                )
+
+    def import_observations(self, items: list[Observation]) -> int:
+        """Импортирует архивные записи, пропуская дубликаты; возвращает число новых строк."""
+        records = [
+            (
+                item.metric, item.value, item.unit,
+                item.observed_at.astimezone(timezone.utc).isoformat(),
+                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.source, item.kind.value, item.quality,
+            )
+            for item in items
+        ]
+        if not records:
+            return 0
+        with self.connect() as connection:
+            before = connection.total_changes
+            connection.executemany(
+                """
+                INSERT INTO observations
+                    (metric, value, unit, observed_at, received_at, source, kind, quality)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(metric, observed_at, source, kind) DO NOTHING
+                """,
+                records,
+            )
+            return connection.total_changes - before
+
+    def list_observations(
+        self, *, metric: str | None = None, since: str | None = None,
+        limit: int = 10000,
+    ) -> list[dict]:
+        """Возвращает наблюдения для архива и аналитики в хронологическом порядке."""
+        clauses = []
+        parameters: list[object] = []
+        if metric:
+            clauses.append("metric = ?")
+            parameters.append(metric)
+        if since:
+            clauses.append("observed_at >= ?")
+            parameters.append(since)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        parameters.append(max(1, min(int(limit), 100000)))
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT metric, value, unit, observed_at, received_at, source, kind, quality "
+                "FROM observations" + where +
+                " ORDER BY observed_at ASC LIMIT ?",
+                parameters,
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def save_payload(self, provider: str, received_at: str, endpoint: str, payload: object) -> None:
         with self.connect() as connection:
             connection.execute(
