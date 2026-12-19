@@ -148,6 +148,8 @@ def fetch_historical_month(
                 payload = response.json()
                 if not isinstance(payload, dict) or not isinstance(payload.get("datetime"), list) or not isinstance(payload.get(field), list):
                     raise ValueError(f"Некорректная структура GFZ для {field}")
+                if len(payload["datetime"]) != len(payload[field]):
+                    raise ValueError(f"Несовпадающая длина времён и значений GFZ для {field}")
                 points = parse_gfz_series(payload, field, output_field)
                 result[output_field] = _monthly_summary(points, output_field, status_field="status")
             except (httpx.HTTPError, ValueError, json.JSONDecodeError) as exc:
