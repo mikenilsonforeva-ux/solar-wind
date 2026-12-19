@@ -73,8 +73,18 @@ def _wcs(header: Mapping[str, object]):
         fits_header = Header()
         for key, value in header.items():
             try:
-                fits_header[str(key)] = value
-            except Exception:
+                normalized_key = str(key).upper()
+                if normalized_key in {
+                    "CRPIX1", "CRPIX2", "CRVAL1", "CRVAL2", "CDELT1", "CDELT2",
+                    "CROTA2", "DSUN_OBS", "HGLT_OBS", "CRLT_OBS", "CRLN_OBS",
+                    "RSUN_REF", "PC1_1", "PC1_2", "PC2_1", "PC2_2",
+                    "CD1_1", "CD1_2", "CD2_1", "CD2_2",
+                }:
+                    value = float(value)
+                elif normalized_key in {"NAXIS1", "NAXIS2"}:
+                    value = int(value)
+                fits_header[normalized_key] = value
+            except (TypeError, ValueError, KeyError):
                 continue
         result = WCS(fits_header, naxis=2)
     except Exception as exc:
@@ -143,7 +153,7 @@ def rotate_surface_pixel(
             obstime=source_time,
             frame=frames.HeliographicStonyhurst,
         )
-        target_hpc_frame = coordinate.frame.replicate_without_data(
+        target_hpc_frame = source_frame.replicate_without_data(
             observer=target_observer,
             obstime=target_time,
         )
