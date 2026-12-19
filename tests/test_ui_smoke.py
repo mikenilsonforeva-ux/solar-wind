@@ -28,6 +28,7 @@ def test_pages_accept_empty_and_partial_snapshots(app):
     cme_page = CmePage()
     cme_page.set_events([], "нет сети")
     cme_page.set_lasco_images({}, "нет сети")
+    cme_page.set_event_timeline([], "нет сети")
     cme_page.grab()
 
 
@@ -70,6 +71,8 @@ def test_main_window_shows_flare_links_and_notifies_once(app, tmp_path, monkeypa
     assert window.flare_table.item(0, 6).text() == "AR 3590 · N10E20"
     assert window.flare_table.item(0, 7).text() == "C-CME-001"
     assert window.flare_table.item(1, 6).text() == "DONKI недоступен"
+    assert window.cme_page.timeline_table.rowCount() == 2
+    assert "нет явной связи" in window.cme_page.timeline_table.item(0, 6).text() or "CME не связан" in window.cme_page.timeline_table.item(0, 6).text()
     assert len(window.alert_log) == 1
     window._show_snapshot(snapshot)
     assert len(window.alert_log) == 1  # повтор подавлен

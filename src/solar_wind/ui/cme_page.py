@@ -9,6 +9,9 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+TIMELINE_COLUMNS = ("Вспышка", "Пик вспышки (UTC)", "Область", "CME (UTC)",
+                    "Скорость, км/с", "Прибытие Enlil (UTC)", "Связь / качество сопоставления")
+
 COLUMNS = ("Начало (UTC)", "Источник", "Область AR", "Скорость, км/с", "Тип",
            "Полуугол, °", "Прогноз прибытия (модель)")
 
@@ -23,6 +26,25 @@ class CmePage(QWidget):
         self.status = QLabel("Ожидание данных DONKI…")
         self.status.setObjectName("muted")
         layout.addWidget(self.status)
+
+        timeline_title = QLabel("Цепочка событий · вспышка → CME → прогноз прибытия")
+        timeline_title.setObjectName("pageTitle")
+        layout.addWidget(timeline_title)
+        self.timeline_table = QTableWidget(0, len(TIMELINE_COLUMNS))
+        self.timeline_table.setHorizontalHeaderLabels(list(TIMELINE_COLUMNS))
+        self.timeline_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.timeline_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.timeline_table.setAlternatingRowColors(True)
+        self.timeline_table.verticalHeader().setVisible(False)
+        self.timeline_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.timeline_table.horizontalHeader().setStretchLastSection(True)
+        self.timeline_table.setMaximumHeight(230)
+        layout.addWidget(self.timeline_table)
+        self.timeline_status = QLabel("Ожидание связей GOES / NASA DONKI…")
+        self.timeline_status.setObjectName("muted")
+        layout.addWidget(self.timeline_status)
 
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels(list(COLUMNS))
@@ -89,6 +111,39 @@ class CmePage(QWidget):
             for col, value in enumerate(values):
                 self.table.setItem(row, col, QTableWidgetItem(str(value)))
         self.status.setText(f"Ошибка DONKI: {error}" if error else f"Событий: {len(events)}")
+
+
+    @staticmethod
+    def _utc_text(value) -> str:
+        if not value:
+            return "—"
+        return str(value).replace("T", " ").replace("Z", "").replace("+00:00", "")
+
+    def set_event_timeline(self, rows: list[dict], error: str | None = None) -> None:
+        self.timeline_table.setRowCount(len(rows))
+        for row_index, event in enumerate(rows):
+            speed = event.get("speed")
+            values = (
+                event.get("flare_class") or "—",
+                self._utc_text(event.get("flare_peak")),
+                str(event.get("region") or "—"),
+                self._utc_text(event.get("cme_time")),
+                f"{speed:.0f}" if isinstance(speed, (int, float)) else "—",
+                self._utc_text(event.get("arrival")),
+                f"{event.get('relation', '—')} · {event.get('flare_match', '—')}",
+            )
+            for column, value in enumerate(values):
+                self.timeline_table.setItem(row_index, column, QTableWidgetItem(str(value)))
+        if error:
+            self.timeline_status.setText(f"Ошибка построения временной шкалы: {error}")
+        elif rows:
+            linked = sum(1 for row in rows if row.get("kind") == "linked")
+            self.timeline_status.setText(
+                f"Записей: {len(rows)} · явных связей вспышка–CME: {linked}. "
+                "Совпадение GOES–DONKI по времени/классу не является доказательством причинности."
+            )
+        else:
+            self.timeline_status.setText("Нет событий для временной шкалы.")
 
     def set_lasco_images(self, images: dict, error: str | None = None) -> None:
         loaded = []
