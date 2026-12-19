@@ -5,7 +5,6 @@ excluded because their heights and three-dimensional trajectories are unknown.
 """
 from __future__ import annotations
 
-from datetime import datetime
 from math import hypot, isfinite
 from typing import Mapping
 
@@ -257,6 +256,43 @@ def track_surface_sequence(
         frame["detector"][source]["candidates"]["dark_on_disk"]
         for frame in frames
     ]
+    if not any(candidates):
+        transitions = [{
+            "from_image_id": frames[index]["image_id"],
+            "to_image_id": frames[index + 1]["image_id"],
+            "from_date_obs": frames[index].get("wcs", {}).get("DATE-OBS"),
+            "to_date_obs": frames[index + 1].get("wcs", {}).get("DATE-OBS"),
+            "previous_candidates": 0,
+            "current_candidates": 0,
+            "rotation_model": model,
+            "proximity_edges": 0,
+            "one_to_one_links": 0,
+            "previous_projection_failures": [],
+            "previous_without_link": [],
+            "current_without_link": [],
+            "pairs": [],
+            "note": "No dark on-disk candidates; no coordinate propagation required.",
+        } for index in range(len(frames) - 1)]
+        return {
+            "source": source,
+            "feature": "dark_on_disk",
+            "rotation_model": model,
+            "max_step_distance_rsun": max_distance_rsun,
+            "candidate_counts": [0 for _ in frames],
+            "transitions": transitions,
+            "tracks": [],
+            "summary": {
+                "track_count": 0,
+                "tracks_observed_in_2_or_more_snapshots": 0,
+                "tracks_observed_in_3_or_more_snapshots": 0,
+                "tracks_spanning_all_snapshots": 0,
+                "max_observations_per_track": 0,
+            },
+            "limitations": [
+                "No dark on-disk candidates were present in this sequence.",
+                "No physical persistence conclusion can be drawn from an empty candidate set.",
+            ],
+        }
     transitions = []
     for index in range(len(frames) - 1):
         geometry_key = "native_resampled" if source == "native_locally_resampled" else "helioviewer_1024"\n        radius = float(frames[index + 1]["geometry"][geometry_key]["radius"])
