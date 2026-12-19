@@ -14,14 +14,18 @@ import time
 from PySide6.QtGui import QImage
 
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
-from compare_aia304_resolutions import compare_frame
-from aia304_temporal_continuity import analyze
+try:
+    from .compare_aia304_resolutions import compare_frame
+    from .aia304_temporal_continuity import analyze
+except ImportError:
+    from compare_aia304_resolutions import compare_frame
+    from aia304_temporal_continuity import analyze
 
 
 def hourly_schedule(start: datetime, hours: int = 24) -> list[datetime]:
     if start.tzinfo is None or start.utcoffset() is None:
         raise ValueError("start must be timezone-aware")
-    if isinstance(hours, bool) or hours < 1:
+    if isinstance(hours, bool) or not isinstance(hours, int) or hours < 1:
         raise ValueError("hours must be a positive integer")
     utc_start = start.astimezone(timezone.utc)
     return [utc_start + timedelta(hours=step) for step in range(hours + 1)]
