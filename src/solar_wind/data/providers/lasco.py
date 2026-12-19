@@ -26,12 +26,12 @@ MAX_IMAGE_BYTES = 4 * 1024 * 1024
 class LascoImage:
     instrument: str
     image: bytes
-    observed_at: datetime | None
+    http_modified_at: datetime | None
     retrieved_at: datetime
     source_url: str
 
 
-def _observation_time(headers: Mapping[str, str]) -> datetime | None:
+def _http_modified_time(headers: Mapping[str, str]) -> datetime | None:
     raw = headers.get("Last-Modified") or headers.get("last-modified")
     if not raw:
         return None
@@ -69,7 +69,7 @@ def fetch_lasco_images(
             result[instrument] = LascoImage(
                 instrument=instrument,
                 image=image,
-                observed_at=_observation_time(response.headers),
+                http_modified_at=_http_modified_time(response.headers),
                 retrieved_at=datetime.now(timezone.utc),
                 source_url=url,
             )
