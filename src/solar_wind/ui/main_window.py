@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+    QAbstractItemView, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
     QMainWindow, QPushButton, QTabWidget, QTableWidget, QTableWidgetItem,
     QVBoxLayout, QWidget,
 )
@@ -78,6 +78,7 @@ class MainWindow(QMainWindow):
         self.resize(1240, 820)
         self.setMinimumSize(940, 640)
         self.worker: LiveDataWorker | None = None
+        self.offline_mode = False
 
         tabs = QTabWidget()
         tabs.addTab(self._overview_page(), "Обзор")
@@ -113,6 +114,12 @@ class MainWindow(QMainWindow):
         self.refresh_button = QPushButton("Обновить сейчас")
         self.refresh_button.clicked.connect(self.refresh_data)
         header.addWidget(self.refresh_button)
+        self.offline_toggle = QCheckBox("Автономный режим")
+        self.offline_toggle.setToolTip(
+            "Отключает сетевое обновление и оставляет работу с импортированным локальным архивом."
+        )
+        self.offline_toggle.toggled.connect(self._set_offline_mode)
+        header.addWidget(self.offline_toggle)
         layout.addLayout(header)
 
         self.connection_label = QLabel("NOAA SWPC · проверка соединения…")
@@ -271,7 +278,24 @@ class MainWindow(QMainWindow):
         )
         self.updated_label.setText("Время загрузки: локальная база данных")
 
+    def _set_offline_mode(self, enabled: bool) -> None:
+        self.offline_mode = enabled
+        if enabled:
+            self.refresh_timer.stop()
+            self.refresh_button.setEnabled(False)
+            self.connection_label.setText(
+                "Автономный режим · используются только локальные архивные данные"
+            )
+            self.statusBar().showMessage("Сетевые запросы отключены · доступен локальный архив")
+        else:
+            self.refresh_button.setEnabled(True)
+            self.refresh_timer.start()
+            self.connection_label.setText("NOAA SWPC · возобновление оперативного обновления…")
+            self.refresh_data()
+
     def refresh_data(self) -> None:
+        if self.offline_mode:
+            return
         if self.worker is not None and self.worker.isRunning():
             return
         self.refresh_button.setEnabled(False)
