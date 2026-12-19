@@ -6,6 +6,7 @@ on:
     branches: ["experiment/aia304-component-grouping"]
     paths:
       - ".github/workflows/aia304-mask-diagnostics.yml"
+      - "pyproject.toml"
       - "src/solar_wind/analysis/aia_features.py"
       - "tools/compare_aia304_resolutions.py"
       - "tools/aia304_chain_diagnostics.py"
