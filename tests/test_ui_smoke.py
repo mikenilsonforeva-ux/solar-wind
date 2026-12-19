@@ -5,7 +5,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6")
 
-from PySide6.QtWidgets import QApplication  # noqa: E402
+QtWidgets = pytest.importorskip("PySide6.QtWidgets", reason="Qt runtime libraries are unavailable")
+QApplication = QtWidgets.QApplication
 
 from solar_wind.ui.charts import SeriesChart  # noqa: E402
 from solar_wind.ui.cme_page import CmePage  # noqa: E402
