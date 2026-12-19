@@ -27,6 +27,45 @@ def test_flare_alert_includes_linked_region_when_known():
     assert "4300" in AlertEngine().evaluate(snapshot, NOW)[0].message
 
 
+def test_flare_alert_includes_exact_noaa_srs_context():
+    snapshot = {
+        "flare_events": [{**_flare(10, 6e-5), "region": 4300}],
+        "active_regions": [{
+            "region": 4300, "observed_date": "2026-12-19", "area": 315,
+            "number_spots": 14, "magnetic_class": "Beta-Gamma-Delta",
+        }],
+    }
+    event, = AlertEngine().evaluate(snapshot, NOW)
+    assert "SRS от 2026-12-19" in event.message
+    assert "площадь 315" in event.message
+    assert "пятен 14" in event.message
+    assert "Beta-Gamma-Delta" in event.message
+
+
+def test_flare_alert_does_not_guess_region_context():
+    snapshot = {
+        "flare_events": [{**_flare(10, 6e-5), "region": 4300}],
+        "active_regions": [{"region": 4301, "magnetic_class": "Beta-Gamma"}],
+    }
+    event, = AlertEngine().evaluate(snapshot, NOW)
+    assert "4300" in event.message
+    assert "SRS" not in event.message
+    assert "магнитный класс" not in event.message
+
+
+def test_flare_alert_ignores_invalid_srs_fields():
+    snapshot = {
+        "flare_events": [{**_flare(10, 6e-5), "region": 4300}],
+        "active_regions": [{
+            "region": 4300, "area": float("nan"), "number_spots": True,
+            "magnetic_class": " ", "observed_date": "",
+        }],
+    }
+    event, = AlertEngine().evaluate(snapshot, NOW)
+    assert "SRS" not in event.message
+    assert "площадь" not in event.message
+
+
 def test_geomagnetic_alert_uses_measured_kp_and_ignores_stale():
     kp = {"value": 5.33, "observed_at": "2026-12-19 09:00:00"}
     event, = AlertEngine().evaluate({"metrics": {"kp": kp}}, NOW)

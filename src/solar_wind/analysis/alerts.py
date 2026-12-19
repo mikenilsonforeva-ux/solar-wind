@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+import math
 from typing import Any
 
 from solar_wind.analysis.geomagnetic import G_SCALE_TEXT, kp_to_g_scale
@@ -65,13 +66,47 @@ class AlertEngine:
             if flux < self.thresholds.min_flare_flux or now - peak > self.thresholds.flare_max_age:
                 continue
             region = event.get("region")
-            where = f", область NOAA {region}" if region else ""
+            where = f", область NOAA {region}" if type(region) is int and region > 0 else ""
+            region_context = self._region_context(region, snapshot.get("active_regions") or [])
+            message = (
+                f"Пик {peak:%Y-%m-%d %H:%M} UTC, GOES-{event.get('satellite', '—')}{where}."
+            )
+            if region_context:
+                message += " " + region_context
             yield AlertEvent(
                 f"flare:{event.get('max_time')}", "flare",
                 f"Солнечная вспышка {event.get('max_class', '—')}",
-                f"Пик {peak:%Y-%m-%d %H:%M} UTC, GOES-{event.get('satellite', '—')}{where}.",
-                "измерение", peak,
+                message, "измерение", peak,
             )
+
+    @staticmethod
+    def _region_context(region, active_regions):
+        """Возвращает только точное совпадение NOAA region number из текущего SRS."""
+        if type(region) is not int or region <= 0 or not isinstance(active_regions, list):
+            return ""
+        match = next(
+            (item for item in active_regions
+             if isinstance(item, dict) and type(item.get("region")) is int
+             and item["region"] == region),
+            None,
+        )
+        if match is None:
+            return ""
+        details = []
+        observed = match.get("observed_date")
+        if isinstance(observed, str) and observed:
+            details.append(f"SRS от {observed}")
+        area = match.get("area")
+        if isinstance(area, (int, float)) and not isinstance(area, bool):
+            if math.isfinite(area) and area >= 0:
+                details.append(f"площадь {area:g}")
+        spots = match.get("number_spots")
+        if type(spots) is int and spots >= 0:
+            details.append(f"пятен {spots}")
+        magnetic = match.get("magnetic_class")
+        if isinstance(magnetic, str) and magnetic.strip():
+            details.append(f"магнитный класс {magnetic.strip()}")
+        return "Активная область: " + ", ".join(details) + "." if details else ""
 
     def _geomagnetic(self, snapshot, now):
         metric = (snapshot.get("metrics") or {}).get("kp") or {}
