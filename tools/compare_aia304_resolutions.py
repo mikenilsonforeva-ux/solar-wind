@@ -82,6 +82,25 @@ def _candidate_summary(result, solar_radius_pixels: float) -> dict:
     }
 
 
+def _mask_row_spans(item) -> list[list[int]]:
+    """Compact exact component mask as inclusive [y, x_start, x_end] runs."""
+    rows: dict[int, list[int]] = {}
+    for index in item.pixel_indices:
+        y, x = divmod(index, 1024)
+        rows.setdefault(y, []).append(x)
+    spans: list[list[int]] = []
+    for y, xs in sorted(rows.items()):
+        xs.sort()
+        start = previous = xs[0]
+        for x in xs[1:]:
+            if x > previous + 1:
+                spans.append([y, start, previous])
+                start = x
+            previous = x
+        spans.append([y, start, previous])
+    return spans
+
+
 def _candidate_records(items, geometry: SolarDiskGeometry) -> list[dict]:
     """Serialize candidate geometry in pixels and solar-radius-normalized units."""
     records = []
@@ -103,6 +122,7 @@ def _candidate_records(items, geometry: SolarDiskGeometry) -> list[dict]:
             "bbox_width_rsun": item.width / geometry.radius,
             "bbox_height_rsun": item.height / geometry.radius,
             "area_fraction_of_disk": item.pixels / (3.141592653589793 * geometry.radius ** 2),
+            "mask_row_spans": _mask_row_spans(item),
         })
     return records
 
