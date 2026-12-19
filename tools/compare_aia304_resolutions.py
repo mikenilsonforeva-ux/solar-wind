@@ -115,6 +115,8 @@ def compare_frame(
     native_record: dict,
     low_record: dict,
     target_width: int,
+    bright_threshold_override: float | None = None,
+    dark_threshold_override: float | None = None,
 ) -> dict:
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QImage
@@ -163,12 +165,16 @@ def compare_frame(
         center_x=native_geometry.center_x,
         center_y=native_geometry.center_y,
         radius=native_geometry.radius,
+        bright_threshold_override=bright_threshold_override,
+        dark_threshold_override=dark_threshold_override,
     )
     low_result = detect_aia304_candidates(
         low_pixels, target_width, target_width,
         center_x=low_geometry.center_x,
         center_y=low_geometry.center_y,
         radius=low_geometry.radius,
+        bright_threshold_override=bright_threshold_override,
+        dark_threshold_override=dark_threshold_override,
     )
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -218,6 +224,14 @@ def main() -> int:
         default=Path("artifacts/aia304-resampling-comparison"),
     )
     parser.add_argument("--target-width", type=int, default=1024)
+    parser.add_argument(
+        "--shared-bright-threshold", type=float, default=None,
+        help="Одинаковый порог яркого остатка для обеих версий изображения.",
+    )
+    parser.add_argument(
+        "--shared-dark-threshold", type=float, default=None,
+        help="Одинаковый порог тёмного остатка для обеих версий изображения.",
+    )
     args = parser.parse_args()
 
     if args.target_width < 64:
@@ -235,6 +249,7 @@ def main() -> int:
         compare_frame(
             args.native_dir, args.low_dir, args.output_dir,
             native_frames[image_id], low_frames[image_id], args.target_width,
+            args.shared_bright_threshold, args.shared_dark_threshold,
         )
         for image_id in common_ids
     ]
@@ -242,6 +257,10 @@ def main() -> int:
         "method": "same detector on native frames locally downsampled and Helioviewer 1024 downloads",
         "resampling": "PySide6 QImage SmoothTransformation",
         "target_width": args.target_width,
+        "threshold_overrides": {
+            "bright": args.shared_bright_threshold,
+            "dark": args.shared_dark_threshold,
+        },
         "frames_compared": len(frames),
         "image_ids": common_ids,
         "limitations": [
@@ -249,6 +268,7 @@ def main() -> int:
             "The local interpolation method is explicit but is not asserted to reproduce Helioviewer server resampling.",
             "Differences may include JPEG encoding, scaling kernel, registration, and image-product processing.",
             "Candidate confidence is not a probability; candidate counts are not event counts.",
+            "Threshold overrides are experimental and do not change production defaults.",
         ],
         "frames": frames,
     }
