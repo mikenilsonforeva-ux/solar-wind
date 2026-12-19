@@ -9,7 +9,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
+from solar_wind.data.database import Database
 from solar_wind.data.providers.noaa import flare_class
+from solar_wind.ui.cme_page import CmePage
+from solar_wind.ui.geomagnetic_page import GeomagneticPage
+from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
 
@@ -53,8 +57,9 @@ class MetricCard(QFrame):
 class MainWindow(QMainWindow):
     REFRESH_INTERVAL_MS = 60_000
 
-    def __init__(self) -> None:
+    def __init__(self, database: Database | None = None) -> None:
         super().__init__()
+        self.database = database
         self.setWindowTitle("Solar Wind — солнечная обсерватория")
         self.resize(1240, 820)
         self.setMinimumSize(940, 640)
@@ -65,12 +70,12 @@ class MainWindow(QMainWindow):
         tabs.addTab(self._activity_page(), "Активность")
         self.solar_page = SolarPage()
         tabs.addTab(self.solar_page, "Солнце")
-        tabs.addTab(self._placeholder_page(
-            "Скорость, плотность, температура и магнитное поле солнечного ветра"
-        ), "Солнечный ветер")
-        tabs.addTab(self._placeholder_page(
-            "Kp, Ap, Dst и шкала геомагнитных бурь NOAA"
-        ), "Геомагнетизм")
+        self.wind_page = SolarWindPage()
+        tabs.addTab(self.wind_page, "Солнечный ветер")
+        self.geo_page = GeomagneticPage()
+        tabs.addTab(self.geo_page, "Геомагнетизм")
+        self.cme_page = CmePage()
+        tabs.addTab(self.cme_page, "CME")
         tabs.addTab(self._placeholder_page(
             "Архивы, диапазоны дат и импорт исторических рядов"
         ), "История")
@@ -187,7 +192,7 @@ class MainWindow(QMainWindow):
             return
         self.refresh_button.setEnabled(False)
         self.connection_label.setText("NOAA SWPC · получение оперативных данных…")
-        self.worker = LiveDataWorker(self)
+        self.worker = LiveDataWorker(self, self.database)
         self.worker.completed.connect(self._show_snapshot)
         self.worker.failed.connect(self._show_error)
         self.worker.finished.connect(self._worker_finished)
@@ -236,6 +241,10 @@ class MainWindow(QMainWindow):
             snapshot.get("active_regions", []),
             snapshot.get("active_regions_error"),
         )
+
+        self.wind_page.set_data(snapshot)
+        self.geo_page.set_data(snapshot)
+        self.cme_page.set_events(snapshot.get("cme", []), snapshot.get("cme_error"))
 
         errors = snapshot.get("errors", {})
         success_count = len(metrics) - sum(

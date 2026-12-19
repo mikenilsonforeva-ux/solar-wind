@@ -20,14 +20,14 @@ def main() -> int:
     application = QApplication(sys.argv)
     application.setApplicationName("Solar Wind")
     application.setOrganizationName("Solar Wind")
-    application.setApplicationVersion("0.3.0")
+    application.setApplicationVersion("0.4.0")
 
     data_dir = app_data_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
     database = Database(data_dir / "solar_wind.sqlite3")
     database.initialize()
 
-    window = MainWindow()
+    window = MainWindow(database)
     window.show()
     return application.exec()
 

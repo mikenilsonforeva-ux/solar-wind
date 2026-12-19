@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Iterable
 from datetime import timezone
 from pathlib import Path
 
@@ -57,11 +58,26 @@ class Database:
             )
 
     def save_observation(self, item: Observation) -> None:
-        observed = item.observed_at.astimezone(timezone.utc).isoformat()
-        received = item.received_at.astimezone(timezone.utc).isoformat()
-        with self.connect() as connection:
-            connection.execute(
-                """
+        self.save_observations([item])
+
+    def save_observations(self, items: Iterable[Observation]) -> int:
+        """Сохраняет пачку наблюдений одной транзакцией (upsert); возвращает их число."""
+        rows = [
+            (
+                item.metric, item.value, item.unit,
+                item.observed_at.astimezone(timezone.utc).isoformat(),
+                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.source, item.kind.value, item.quality,
+            )
+            for item in items
+        ]
+        if not rows:
+            return 0
+        connection = self.connect()
+        try:
+            with connection:
+                connection.executemany(
+                    """
                 INSERT INTO observations
                     (metric, value, unit, observed_at, received_at, source, kind, quality)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -69,11 +85,28 @@ class Database:
                     value=excluded.value, unit=excluded.unit,
                     received_at=excluded.received_at, quality=excluded.quality
                 """,
-                (
-                    item.metric, item.value, item.unit, observed, received,
-                    item.source, item.kind.value, item.quality,
-                ),
-            )
+                    rows,
+                )
+        finally:
+            connection.close()
+        return len(rows)
+
+    def load_series(self, metric: str, since: str | None = None,
+                    limit: int = 10_000) -> list[tuple[str, float]]:
+        """Возвращает (observed_at, value) по возрастанию времени; пропуски не включаются."""
+        query = "SELECT observed_at, value FROM observations WHERE metric = ? AND value IS NOT NULL"
+        args: list[object] = [metric]
+        if since:
+            query += " AND observed_at >= ?"
+            args.append(since)
+        query += " ORDER BY observed_at DESC LIMIT ?"
+        args.append(limit)
+        connection = self.connect()
+        try:
+            rows = connection.execute(query, args).fetchall()
+        finally:
+            connection.close()
+        return [(row["observed_at"], row["value"]) for row in reversed(rows)]
 
     def save_payload(self, provider: str, received_at: str, endpoint: str, payload: object) -> None:
         with self.connect() as connection:

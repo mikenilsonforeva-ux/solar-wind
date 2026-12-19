@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import math
 from typing import Any
@@ -17,6 +17,9 @@ ENDPOINTS = {
     "xray": "/json/goes/primary/xrays-1-day.json",
     "flares": "/json/goes/primary/xray-flares-7-day.json",
 }
+
+
+WIND_HISTORY_POINTS = 720  # последние 12 часов при шаге 1 мин
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +39,8 @@ class LiveSnapshot:
     kp_history: list[dict[str, Any]]
     xray_history: list[dict[str, Any]]
     flare_events: list[dict[str, Any]]
+    wind_history: list[dict[str, Any]] = field(default_factory=list)
+    mag_history: list[dict[str, Any]] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -45,6 +50,8 @@ class LiveSnapshot:
             "kp_history": self.kp_history,
             "xray_history": self.xray_history,
             "flare_events": self.flare_events,
+            "wind_history": self.wind_history,
+            "mag_history": self.mag_history,
         }
 
 
@@ -88,17 +95,33 @@ def flare_class(flux: float | None) -> str:
         return "Нет данных"
     if flux < 1e-8:
         return "<A1"
-    if flux >= 1e-4:
-        letter, threshold = "X", 1e-4
-    elif flux >= 1e-5:
-        letter, threshold = "M", 1e-5
-    elif flux >= 1e-6:
-        letter, threshold = "C", 1e-6
-    elif flux >= 1e-7:
-        letter, threshold = "B", 1e-7
-    else:
-        letter, threshold = "A", 1e-8
-    return f"{letter}{flux / threshold:.1f}"
+    letters = ("A", "B", "C", "M", "X")
+    index = min(max(int(math.floor(math.log10(flux))) + 8, 0), 4)  # 1e-8 -> A
+    threshold = 10.0 ** (index - 8)
+    ratio = round(flux / threshold, 1)
+    # Защита от артефактов округления: 9.96e-6 -> C10.0, а должно быть M1.0.
+    if ratio >= 10.0 and index < 4:
+        index += 1
+        ratio = 1.0
+    return f"{letters[index]}{ratio:.1f}"
+
+
+def _history(rows: Any, fields: dict[str, tuple[str, ...]], limit: int) -> list[dict[str, Any]]:
+    """Ряд 1-минутных значений активного спутника; пропуски остаются None."""
+    if not isinstance(rows, list):
+        return []
+    valid = [row for row in rows if isinstance(row, dict) and _timestamp(row)]
+    active = [row for row in valid if row.get("active") is True]
+    ordered = sorted(active or valid, key=lambda row: _timestamp(row) or "")
+    result = []
+    for row in ordered[-limit:]:
+        point: dict[str, Any] = {"time_tag": _timestamp(row)}
+        for name, candidates in fields.items():
+            point[name] = next(
+                (v for v in (_number(row.get(c)) for c in candidates) if v is not None), None
+            )
+        result.append(point)
+    return result
 
 
 def parse_flare_events(rows: Any) -> list[dict[str, Any]]:
@@ -173,6 +196,14 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
     return LiveSnapshot(
         stamp, metrics, errors or {}, clean_kp, clean_xray,
         parse_flare_events(payloads.get("flares", [])),
+        wind_history=_history(wind_rows, {
+            "speed": ("proton_speed", "speed"),
+            "density": ("proton_density", "density"),
+            "temperature": ("proton_temperature", "temperature"),
+        }, WIND_HISTORY_POINTS),
+        mag_history=_history(mag_rows, {
+            "bt": ("bt", "bt_gsm"), "bz": ("bz_gsm", "bz"),
+        }, WIND_HISTORY_POINTS),
     )
 
 
