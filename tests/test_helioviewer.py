@@ -47,6 +47,7 @@ def test_aia304_image_and_geometry_use_the_same_helioviewer_frame():
 
     assert result.image == b"\xff\xd8\xffjpeg-frame"
     assert result.image_id == 987654
+    assert result.requested_width == 1024
     assert result.observed_at == "2026-12-19 11:59:48"
     assert result.geometry.center_x == 2047.5
     assert result.geometry.center_y == 2047.5
@@ -147,3 +148,28 @@ def test_fetch_wcs_metadata_rejects_invalid_image_id():
 
     with pytest.raises(ValueError, match="положительным целым"):
         fetch_aia304_wcs_metadata(0, client=FakeClient())
+
+
+
+def test_aia304_provider_can_request_native_resolution():
+    client = FakeClient()
+    result = fetch_aia304_image(
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        image_width=4096,
+        client=client,
+    )
+
+    assert result.requested_width == 4096
+    assert client.calls[1][1] == {
+        "id": 987654,
+        "width": 4096,
+        "type": "jpg",
+    }
+
+
+def test_aia304_provider_rejects_invalid_requested_width():
+    import pytest
+
+    for width in (0, -1, 4097, True, 1024.0):
+        with pytest.raises(ValueError, match="image_width"):
+            fetch_aia304_image(image_width=width, client=FakeClient())
