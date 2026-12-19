@@ -14,6 +14,7 @@ import time
 from PySide6.QtGui import QImage
 
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
+from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
 try:
     from .compare_aia304_resolutions import compare_frame
     from .aia304_temporal_continuity import analyze
@@ -94,15 +95,22 @@ def acquire(start: datetime, output: Path, bright: float, dark: float) -> dict:
                 "source": native.geometry.source,
             },
         }
+        low_geometry = scale_solar_disk_geometry(
+            native.geometry,
+            source_width=4096,
+            source_height=4096,
+            target_width=1024,
+            target_height=1024,
+        )
         low_record = {
             "image_id": low.image_id,
             "requested_at": moment.isoformat(),
             "files": {"original_png": low_name},
             "disk_geometry": {
-                "center_x": low.geometry.center_x,
-                "center_y": low.geometry.center_y,
-                "radius": low.geometry.radius,
-                "source": low.geometry.source,
+                "center_x": low_geometry.center_x,
+                "center_y": low_geometry.center_y,
+                "radius": low_geometry.radius,
+                "source": low_geometry.source,
             },
         }
         frame = compare_frame(
