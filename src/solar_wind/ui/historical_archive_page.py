@@ -177,6 +177,24 @@ class HistoricalArchivePage(QWidget):
         self.cycle_table.setAlternatingRowColors(True)
         self.cycle_table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.cycle_table, 1)
+        coverage_title = QLabel("Полнота покрытия по солнечным циклам")
+        coverage_title.setObjectName("pageTitle")
+        layout.addWidget(coverage_title)
+        coverage_note = QLabel(
+            "Доля рассчитывается отдельно для каждого цикла как число месяцев "
+            "с сохранённой сводкой / выбранный горизонт. Самый длинный пропуск "
+            "показывает максимальную последовательность месяцев без данных."
+        )
+        coverage_note.setWordWrap(True)
+        layout.addWidget(coverage_note)
+        self.cycle_coverage_table = QTableWidget(0, 5)
+        self.cycle_coverage_table.setHorizontalHeaderLabels([
+            "Цикл", "Есть данные", "Нет данных", "Покрытие", "Макс. пропуск подряд",
+        ])
+        self.cycle_coverage_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.cycle_coverage_table.setAlternatingRowColors(True)
+        self.cycle_coverage_table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.cycle_coverage_table)
         self.refresh()
         self.refresh_cycle_comparison()
 
@@ -344,6 +362,31 @@ class HistoricalArchivePage(QWidget):
                 )
         total = len(rows)
         percent = 100.0 * present / total if total else 0.0
+
+        cycles = sorted({item["cycle"] for item in rows})
+        self.cycle_coverage_table.setRowCount(len(cycles))
+        for row_index, cycle in enumerate(cycles):
+            cycle_rows = [item for item in rows if item["cycle"] == cycle]
+            available = sum(item["value"] is not None for item in cycle_rows)
+            missing = len(cycle_rows) - available
+            longest_gap = 0
+            current_gap = 0
+            for item in cycle_rows:
+                if item["value"] is None:
+                    current_gap += 1
+                    longest_gap = max(longest_gap, current_gap)
+                else:
+                    current_gap = 0
+            cycle_percent = 100.0 * available / len(cycle_rows) if cycle_rows else 0.0
+            values = (
+                f"Цикл {cycle}", f"{available}/{len(cycle_rows)}", str(missing),
+                f"{cycle_percent:.1f}%", str(longest_gap),
+            )
+            for column, value in enumerate(values):
+                self.cycle_coverage_table.setItem(
+                    row_index, column, QTableWidgetItem(value)
+                )
+
         self.cycle_status.setText(
             f"{metric}: заполнено {present} из {total} месячных точек "
             f"({percent:.1f}%). В выборку включены только сохранённые сводки; "
