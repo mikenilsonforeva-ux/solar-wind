@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
@@ -12,6 +14,8 @@ from PySide6.QtWidgets import (
 from solar_wind.data.providers.noaa import flare_class
 from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
+
+logger = logging.getLogger(__name__)
 
 
 class MetricCard(QFrame):
@@ -270,6 +274,8 @@ class MainWindow(QMainWindow):
         )
 
         errors = snapshot.get("errors", {})
+        if errors:
+            logger.warning("Сводка получена с ошибками источников: %s", errors)
         success_count = len(metrics) - sum(
             1 for key in ("wind_speed", "density", "temperature", "bt", "bz", "kp", "xray")
             if metrics.get(key, {}).get("value") is None
@@ -292,6 +298,7 @@ class MainWindow(QMainWindow):
 
     def _show_error(self, message: str) -> None:
         detail = message.strip() or "Причина не сообщена."
+        logger.error("Ошибка обновления обзора: %s", detail)
         self.connection_label.setText(f"NOAA SWPC · ошибка: {detail[:180]}")
         self.connection_label.setToolTip(detail)
         self.statusBar().showMessage(detail[:500])
