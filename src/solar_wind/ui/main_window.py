@@ -310,7 +310,7 @@ class MainWindow(QMainWindow):
         if self.worker is not None:
             self.worker.deleteLater()
         self.worker = None
-        self.refresh_button.setEnabled(True)
+        self.refresh_button.setEnabled(not self.offline_mode)
 
     def _show_flare_events(self, events: list[dict]) -> None:
         self.flare_table.setRowCount(len(events))
