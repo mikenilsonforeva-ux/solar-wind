@@ -101,3 +101,33 @@ def test_solar_page_exposes_hmi_magnetogram_controls(app, monkeypatch):
     assert page.hmi_refresh_button.text() == "Обновить магнитограмму"
     assert "HMI" in page.hmi_info.text()
     page.grab()
+
+
+def test_aurora_page_edits_and_saves_observing_location(app, monkeypatch):
+    from solar_wind.ui import aurora_page
+
+    saved = {}
+
+    def fake_save(location):
+        normalized = {
+            "name": location["name"].strip(),
+            "latitude": float(location["latitude"]),
+            "longitude": float(location["longitude"]),
+        }
+        saved.update(normalized)
+        return normalized
+
+    monkeypatch.setattr(aurora_page, "load_observing_location", lambda: {
+        "name": "Gravelines, France", "latitude": 50.986, "longitude": 2.128,
+    })
+    monkeypatch.setattr(aurora_page, "save_observing_location", fake_save)
+    page = AuroraPage()
+    assert page.location_name.text() == "Gravelines, France"
+    page.location_name.setText("Dunkerque, France")
+    page.latitude.setText("51,034")
+    page.longitude.setText("2,377")
+    page.save_location_button.click()
+    assert saved == {
+        "name": "Dunkerque, France", "latitude": 51.034, "longitude": 2.377,
+    }
+    assert "Сохранено" in page.location_status.text()
