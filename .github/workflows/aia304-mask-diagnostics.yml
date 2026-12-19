@@ -36,7 +36,7 @@ jobs:
       - name: Install project and diagnostics dependencies
         run: python -m pip install -e ".[dev]"
       - name: Run mask-diagnostics unit tests
-        run: python -m pytest -q tests/test_aia304_chain_diagnostics.py tests/test_aia304_mask_stability.py tests/test_aia304_mask_sensitivity.py tests/test_compare_aia304_resolutions.py
+        run: python -m pytest -q tests/test_aia304_chain_diagnostics.py tests/test_aia304_mask_stability.py tests/test_aia304_mask_sensitivity.py tests/test_aia304_candidate_overlap.py tests/test_compare_aia304_resolutions.py
       - name: Recompute candidates and exact pixel masks
         run: |
           python tools/compare_aia304_resolutions.py \
