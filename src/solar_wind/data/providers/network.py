@@ -21,3 +21,31 @@ def normalize_proxy_environment() -> None:
         value = os.environ.get(name)
         if value and value.lower().startswith("socks://"):
             os.environ[name] = "socks5://" + value[len("socks://"):]
+
+
+def get_json_with_retry(client, url: str, *, attempts: int = 2, retry_delay: float = 0.2):
+    """GET JSON with bounded retries for transient transport and server failures.
+
+    Client-side errors and invalid JSON are returned immediately: retrying them
+    would hide contract errors and waste requests.
+    """
+    import time
+
+    import httpx
+
+    if attempts < 1:
+        raise ValueError("attempts must be at least 1")
+    for attempt in range(attempts):
+        try:
+            response = client.get(url)
+            response.raise_for_status()
+            return response.json()
+        except httpx.HTTPStatusError as exc:
+            transient = exc.response.status_code == 429 or exc.response.status_code >= 500
+            if not transient or attempt + 1 >= attempts:
+                raise
+        except httpx.TransportError:
+            if attempt + 1 >= attempts:
+                raise
+        if retry_delay > 0:
+            time.sleep(min(retry_delay * (2 ** attempt), 1.0))
