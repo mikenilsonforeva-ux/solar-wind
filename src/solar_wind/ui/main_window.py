@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from solar_wind.analysis.alerts import AlertEngine, AlertEvent
-from solar_wind.analysis.freshness import age_seconds, format_age, is_stale
+from solar_wind.analysis.freshness import age_seconds, format_age
 from solar_wind.analysis.event_linking import STATUS_TEXT
 from solar_wind.data.providers.noaa import flare_class
 from solar_wind.data.database import Database
@@ -35,6 +35,16 @@ from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
 
 logger = logging.getLogger(__name__)
+
+LIVE_METRIC_STALE_LIMITS = {
+    "wind_speed": 900,
+    "density": 900,
+    "temperature": 900,
+    "bt": 900,
+    "bz": 900,
+    "kp": 14_400,
+    "xray": 900,
+}
 
 
 class MetricCard(QFrame):
@@ -79,7 +89,7 @@ class MetricCard(QFrame):
         timestamp = metric.get("observed_at")
         source = metric.get("source") or "NOAA SWPC"
         age = age_seconds(timestamp)
-        stale = is_stale(timestamp, stale_after_seconds=stale_after_seconds)
+        stale = None if age is None else age > stale_after_seconds
         if stale is True:
             state = f"УСТАРЕЛО · {format_age(age)}"
         elif stale is False:
@@ -671,13 +681,9 @@ class MainWindow(QMainWindow):
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
-            stale_limits = {
-                "wind_speed": 900, "density": 900, "temperature": 900,
-                "bt": 900, "bz": 900, "kp": 14_400, "xray": 900,
-            }
             card.set_metric(
                 metric, precision=precision, scientific=(key == "xray"),
-                stale_after_seconds=stale_limits.get(key, 1200),
+                stale_after_seconds=LIVE_METRIC_STALE_LIMITS.get(key, 1200),
             )
 
         events = snapshot.get("flare_events", [])
