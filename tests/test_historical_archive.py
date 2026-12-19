@@ -42,7 +42,8 @@ def test_historical_archive_persists_months_and_resumes_per_metric(tmp_path):
     assert rows[0]["average"] == 100
     state = db.list_historical_import_state()
     assert {(item["metric"], item["status"]) for item in state} == {
-        ("F10.7", "imported"), ("Ap", "error"), ("SYM-H", "error")
+        ("F10.7", "imported"), ("Ap", "error"), ("SYM-H", "error"),
+        ("Sunspot Number", "empty")
     }
     assert calls == [(2026, 11), (2026, 11)]
 
@@ -82,3 +83,32 @@ def test_historical_archive_rejects_unbounded_range(tmp_path):
         assert "24 месяцев" in str(exc)
     else:
         raise AssertionError("unbounded import range was accepted")
+
+
+
+def test_historical_archive_persists_silso_sunspot_metadata(tmp_path):
+    db = Database(tmp_path / "silso.sqlite3")
+    db.initialize()
+
+    archive = HistoricalIndexArchive(
+        db,
+        fetcher=lambda *_: {"month": "2026-10", "errors": {}},
+        sunspot_fetcher=lambda *_: {
+            "month": "2026-10",
+            "retrieved_at": "2026-12-19T20:00:00+00:00",
+            "summary": {
+                "count": 184, "minimum": 125.4, "average": 125.4,
+                "maximum": 125.4, "standard_deviation": 12.3,
+                "provisional": True, "data_marker": "*",
+            },
+            "error": None,
+        },
+    )
+    outcomes = archive.import_month(2026, 10)
+    assert outcomes["sunspots"]["status"] == "imported"
+    rows = db.list_historical_months("Sunspot Number")
+    assert len(rows) == 1
+    assert rows[0]["average"] == 125.4
+    assert rows[0]["count"] == 184
+    assert rows[0]["metadata"]["standard_deviation"] == 12.3
+    assert rows[0]["metadata"]["provisional"] is True
