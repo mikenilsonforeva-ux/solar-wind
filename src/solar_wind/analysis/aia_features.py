@@ -306,10 +306,14 @@ def detect_aia304_candidates(
         if dark_threshold_override is not None
         else _robust_threshold(dark_samples, "bright", 4.5)
     )
-    if bright_threshold is not None and not isfinite(bright_threshold):
-        raise ValueError("bright_threshold_override должен быть конечным числом.")
-    if dark_threshold is not None and not isfinite(dark_threshold):
-        raise ValueError("dark_threshold_override должен быть конечным числом.")
+    if bright_threshold is not None and (
+        not isfinite(bright_threshold) or not 0 <= bright_threshold <= 255
+    ):
+        raise ValueError("bright_threshold_override должен быть конечным числом от 0 до 255.")
+    if dark_threshold is not None and (
+        not isfinite(dark_threshold) or not 0 <= dark_threshold <= 255
+    ):
+        raise ValueError("dark_threshold_override должен быть конечным числом от 0 до 255.")
 
     bright: list[FeatureCandidate] = []
     if bright_threshold is not None:
