@@ -254,7 +254,9 @@ class MainWindow(QMainWindow):
         forecast_rows = self.database.list_observations(metric="kp_forecast", limit=200)
         forecast = [
             {"time_tag": row["observed_at"], "kp": row["value"],
-             "status": row.get("quality") or "predicted", "noaa_scale": ""}
+             "status": (row.get("quality") or "predicted").split("|", 1)[0],
+             "noaa_scale": (row.get("quality") or "").split("|", 1)[1]
+             if "|" in (row.get("quality") or "") else ""}
             for row in forecast_rows if row["value"] is not None
         ]
         forecast_fetched_at = max((row["received_at"] for row in forecast_rows), default=None)
@@ -421,7 +423,7 @@ class MainWindow(QMainWindow):
                     metric="kp_forecast", value=value, unit="Kp",
                     observed_at=stamp, received_at=received,
                     source="NOAA SWPC planetary Kp forecast",
-                    kind=DataKind.FORECAST, quality=str(point.get("status") or "predicted"),
+                    kind=DataKind.FORECAST, quality=(str(point.get("status") or "predicted") + "|" + str(point.get("noaa_scale") or "")),
                 ))
             except (KeyError, TypeError, ValueError):
                 logger.debug("Пропущена некорректная точка прогноза: %r", point)
