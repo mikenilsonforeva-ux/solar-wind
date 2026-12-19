@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from solar_wind.analysis.alerts import AlertEngine, AlertEvent
+from solar_wind.analysis.freshness import age_seconds, format_age
 from solar_wind.analysis.event_linking import STATUS_TEXT
 from solar_wind.data.providers.noaa import flare_class
 from solar_wind.data.database import Database
@@ -34,6 +35,16 @@ from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
 
 logger = logging.getLogger(__name__)
+
+LIVE_METRIC_STALE_LIMITS = {
+    "wind_speed": 900,
+    "density": 900,
+    "temperature": 900,
+    "bt": 900,
+    "bz": 900,
+    "kp": 14_400,
+    "xray": 900,
+}
 
 
 class MetricCard(QFrame):
@@ -65,17 +76,28 @@ class MetricCard(QFrame):
         layout.addLayout(row)
         layout.addWidget(self.meta)
 
-    def set_metric(self, metric: dict, *, precision: int = 1,
-                   scientific: bool = False) -> None:
+    def set_metric(
+        self, metric: dict, *, precision: int = 1, scientific: bool = False,
+        stale_after_seconds: float = 1200,
+    ) -> None:
         value = metric.get("value")
         if value is None:
             self.value.setText("—")
             self.meta.setText("Нет актуальных данных")
             return
         self.value.setText(f"{value:.2e}" if scientific else f"{value:.{precision}f}")
-        timestamp = metric.get("observed_at") or "время не указано"
+        timestamp = metric.get("observed_at")
         source = metric.get("source") or "NOAA SWPC"
-        self.meta.setText(f"{source} · измерение: {timestamp} UTC")
+        age = age_seconds(timestamp)
+        stale = None if age is None else age > stale_after_seconds
+        if stale is True:
+            state = f"УСТАРЕЛО · {format_age(age)}"
+        elif stale is False:
+            state = format_age(age)
+        else:
+            state = "возраст неизвестен"
+        observed = timestamp or "время не указано"
+        self.meta.setText(f"{source} · измерение: {observed} UTC · {state}")
 
 
 class MainWindow(QMainWindow):
@@ -659,7 +681,10 @@ class MainWindow(QMainWindow):
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
-            card.set_metric(metric, precision=precision, scientific=(key == "xray"))
+            card.set_metric(
+                metric, precision=precision, scientific=(key == "xray"),
+                stale_after_seconds=LIVE_METRIC_STALE_LIMITS.get(key, 1200),
+            )
 
         events = snapshot.get("flare_events", [])
         self._show_flare_events(events, snapshot.get("active_regions", []))
