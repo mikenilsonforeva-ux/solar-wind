@@ -34,7 +34,7 @@ def geomagnetic_level(kp: float | None) -> tuple[str, str]:
         return "Нет оценки", "Индекс Kp отсутствует или некорректен."
     if kp < 5:
         return "G0 · без бури", "Геомагнитная буря по шкале NOAA не достигла уровня G1."
-    level = min(5, int(kp))
+    level = min(5, int(kp) - 4)
     names = {
         1: "G1 · слабая", 2: "G2 · умеренная", 3: "G3 · сильная",
         4: "G4 · очень сильная", 5: "G5 · экстремальная",
