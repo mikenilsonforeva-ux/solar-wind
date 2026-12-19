@@ -173,3 +173,15 @@ def test_aia304_provider_rejects_invalid_requested_width():
     for width in (0, -1, 4097, True, 1024.0):
         with pytest.raises(ValueError, match="image_width"):
             fetch_aia304_image(image_width=width, client=FakeClient())
+
+
+
+def test_aia304_provider_normalizes_nokoray_socks_proxy(monkeypatch):
+    monkeypatch.setenv("ALL_PROXY", "socks://127.0.0.1:2080")
+    fetch_aia304_image(
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        client=FakeClient(),
+    )
+    import os
+
+    assert os.environ["ALL_PROXY"] == "socks5://127.0.0.1:2080"
