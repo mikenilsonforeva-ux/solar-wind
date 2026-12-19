@@ -109,6 +109,7 @@ def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict
         raise OSError(f"Не удалось сохранить {overlay_path}")
 
     return {
+        "sequence_index": index,
         "requested_at": requested_at.isoformat(),
         "observed_at": result.observed_at,
         "image_id": result.image_id,
