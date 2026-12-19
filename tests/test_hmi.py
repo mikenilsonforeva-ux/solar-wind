@@ -20,7 +20,7 @@ class FakeResponse:
 
 
 class FakeClient:
-    def __init__(self, image=b"GIF89a-frame", timestamps="continuum:\\t20261219_120000\\nmagnetogram:\\t20261219_121038\\ndopplergram:\\t20261219_121038"):
+    def __init__(self, image=b"GIF89a-frame", timestamps="continuum:\t20261219_120000\nmagnetogram:\t20261219_121038\ndopplergram:\t20261219_121038"):
         self.calls = []
         self.image = image
         self.timestamps = timestamps
@@ -33,7 +33,7 @@ class FakeClient:
 
 
 def test_parse_hmi_timestamp_as_utc():
-    assert _parse_timestamp("magnetogram: 20261219_121038") == datetime(
+    assert _parse_timestamp("continuum:\\t20261219_120000\\nmagnetogram:\\t20261219_121038\\ndopplergram:\\t20261219_121038") == datetime(
         2026, 12, 19, 12, 10, 38, tzinfo=timezone.utc
     )
 
