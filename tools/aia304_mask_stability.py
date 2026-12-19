@@ -39,21 +39,19 @@ def group_mask_candidates(candidates: list[dict], gap_threshold_rsun: float,
                 if a != b:
                     parents[b] = a
 
-    clusters: dict[int, list[dict]] = {}
-    for index, item in enumerate(candidates):
-        clusters.setdefault(root(index), []).append(item)
+    clusters: dict[int, list[int]] = {}
+    for index in range(len(candidates)):
+        clusters.setdefault(root(index), []).append(index)
 
     groups = []
-    for members in clusters.values():
+    for member_indices in clusters.values():
+        members = [candidates[index] for index in member_indices]
         x0 = min(item["center_dx_rsun"] - item["bbox_width_rsun"] / 2 for item in members)
         x1 = max(item["center_dx_rsun"] + item["bbox_width_rsun"] / 2 for item in members)
         y0 = min(item["center_dy_rsun"] - item["bbox_height_rsun"] / 2 for item in members)
         y1 = max(item["center_dy_rsun"] + item["bbox_height_rsun"] / 2 for item in members)
         groups.append({
-            "candidate_indices": [
-                index for index, candidate in enumerate(candidates)
-                if candidate in members
-            ],
+            "candidate_indices": member_indices,
             "component_count": len(members),
             "center_dx_rsun": (x0 + x1) / 2,
             "center_dy_rsun": (y0 + y1) / 2,
