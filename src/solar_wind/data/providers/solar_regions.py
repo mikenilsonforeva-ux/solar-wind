@@ -5,11 +5,13 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import math
+import re
 from typing import Any
 
 import httpx
 
 URL = "https://services.swpc.noaa.gov/json/solar_regions.json"
+_LOCATION_RE = re.compile(r"^([NS])(\d{1,2})([EW])(\d{1,3})\*?$", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +58,38 @@ def _integer(value: Any) -> int | None:
     return int(number) if number is not None else None
 
 
+def parse_noaa_location(value: Any) -> tuple[float, float] | None:
+    """Возвращает (широта, CMD): восток отрицательный, запад положительный.
+
+    NOAA поле longitude — Carrington longitude, а не долгота от центрального
+    меридиана. Для положения на видимом диске используется поле location.
+    """
+    if not isinstance(value, str):
+        return None
+    match = _LOCATION_RE.fullmatch(value.strip())
+    if match is None:
+        return None
+
+    lat_hemi, lat_value, cmd_hemi, cmd_value = match.groups()
+    latitude = float(lat_value) * (1.0 if lat_hemi.upper() == "N" else -1.0)
+    cmd = float(cmd_value) * (1.0 if cmd_hemi.upper() == "W" else -1.0)
+    if abs(latitude) > 90 or abs(cmd) > 180:
+        return None
+    return latitude, cmd
+
+
+def latest_active_regions(
+    regions: list[ActiveRegion],
+) -> list[ActiveRegion]:
+    """Оставляет последнюю запись каждого NOAA-региона без потери истории."""
+    latest: dict[int, ActiveRegion] = {}
+    for item in regions:
+        previous = latest.get(item.region)
+        if previous is None or item.observed_date >= previous.observed_date:
+            latest[item.region] = item
+    return sorted(latest.values(), key=lambda item: item.region)
+
+
 def parse_active_regions(payload: Any) -> list[ActiveRegion]:
     """Преобразует JSON NOAA в проверенный список активных областей."""
     if not isinstance(payload, list):
@@ -96,7 +130,7 @@ def parse_active_regions(payload: Any) -> list[ActiveRegion]:
             ),
         ))
 
-    return sorted(regions, key=lambda item: item.region)
+    return sorted(regions, key=lambda item: (item.region, item.observed_date))
 
 
 def match_donki_region(

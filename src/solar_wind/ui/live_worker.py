@@ -3,7 +3,10 @@
 from PySide6.QtCore import QThread, Signal
 
 from solar_wind.data.providers.noaa import fetch_live_snapshot
-from solar_wind.data.providers.solar_regions import fetch_active_regions
+from solar_wind.data.providers.solar_regions import (
+    fetch_active_regions,
+    latest_active_regions,
+)
 
 
 class LiveDataWorker(QThread):
@@ -17,7 +20,7 @@ class LiveDataWorker(QThread):
             # Активные области — независимый продукт NOAA.
             # Их недоступность не должна обнулять оперативную сводку.
             try:
-                regions = fetch_active_regions()
+                regions = latest_active_regions(fetch_active_regions())
                 snapshot["active_regions"] = [
                     region.as_dict() for region in regions
                 ]

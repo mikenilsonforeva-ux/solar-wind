@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import httpx
 from PySide6.QtCore import QThread, Qt, Signal
@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton,
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QSplitter,
 )
-
 
 from solar_wind.ui.solar_globe import SolarGlobe
 
@@ -83,13 +82,11 @@ class SolarPage(QWidget):
         controls.addStretch()
         layout.addLayout(controls)
 
-        # Две независимые визуализации: художественная 3D-модель
-        # и реальное наблюдение NASA SDO.
         visual_splitter = QSplitter(Qt.Orientation.Horizontal)
 
         globe_panel = QFrame()
         globe_layout = QVBoxLayout(globe_panel)
-        globe_title = QLabel("3D-модель Солнца")
+        globe_title = QLabel("3D-модель Солнца · вращение мышью, масштаб колесом")
         globe_title.setObjectName("sectionTitle")
         globe_layout.addWidget(globe_title)
 
@@ -133,11 +130,11 @@ class SolarPage(QWidget):
         self.region_status.setObjectName("muted")
         layout.addWidget(self.region_status)
 
-        self.region_table = QTableWidget(0, 9)
+        self.region_table = QTableWidget(0, 10)
         self.region_table.setHorizontalHeaderLabels([
-            "NOAA", "NASA DONKI", "Широта", "Долгота",
-            "Площадь", "Пятна", "Класс пятен", "Магнитный класс",
-            "Вероятность M/X",
+            "NOAA", "NASA DONKI", "Широта", "Положение / CMD",
+            "Carrington Lo", "Площадь", "Пятна", "Класс пятен",
+            "Магнитный класс", "Вероятность M/X",
         ])
         self.region_table.setEditTriggers(
             QTableWidget.EditTrigger.NoEditTriggers
@@ -152,11 +149,12 @@ class SolarPage(QWidget):
         layout.addWidget(self.region_table, 2)
 
         note = QLabel(
-            "Снимок — реальное наблюдение видимого диска. Таблица содержит "
-            "сводку NOAA активных областей. Координаты и снимок могут иметь "
-            "разное время наблюдения. Маркеры на 3D-модели показывают "
-            "положение из каталога NOAA, а не распознанные детали снимка. "
-            "Обратная сторона Солнца этим снимком не наблюдается."
+            "Фотосфера, грануляция и корональные дуги в 3D-модели "
+            "анимированы художественно и не являются реконструкцией "
+            "измеренного магнитного поля. Бирюзовые метки — активные области "
+            "NOAA по координатам CMD; Carrington longitude не используется "
+            "как долгота от центра диска. Снимок SDO показывает наблюдаемый "
+            "диск, а не обратную сторону Солнца."
         )
         note.setWordWrap(True)
         note.setObjectName("muted")
@@ -238,9 +236,23 @@ class SolarPage(QWidget):
             )
             return
 
-        # Передаём каталог NOAA в 3D-модель.
-        self.globe.regions = regions
-        self.globe.update()
+        observed_dates = []
+        for region in regions:
+            raw_date = region.get("observed_date")
+            try:
+                observed_dates.append(date.fromisoformat(raw_date))
+            except (TypeError, ValueError):
+                continue
+
+        latest_date = max(observed_dates, default=None)
+        age_days = (
+            (datetime.now(timezone.utc).date() - latest_date).days
+            if latest_date is not None else None
+        )
+        is_stale = age_days is None or age_days > 3
+
+        # Не показываем исторические координаты как текущие маркеры.
+        self.globe.set_regions([] if is_stale else regions)
 
         self.region_table.setRowCount(len(regions))
         for row_index, region in enumerate(regions):
@@ -252,6 +264,7 @@ class SolarPage(QWidget):
                 region.get("region", "—"),
                 region.get("nasa_region_number", "—"),
                 self._fmt(region.get("latitude")),
+                region.get("location", "—"),
                 self._fmt(region.get("longitude")),
                 self._fmt(region.get("area")),
                 region.get("number_spots", "—"),
@@ -261,16 +274,21 @@ class SolarPage(QWidget):
             ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(str(value))
-                if column in (0, 1, 2, 3, 4, 5):
-                    item.setTextAlignment(
-                        Qt.AlignmentFlag.AlignCenter
-                    )
+                if column != 9:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.region_table.setItem(row_index, column, item)
 
-        self.region_status.setText(
-            f"Активных областей: {len(regions)} · "
-            "источник: NOAA SWPC solar_regions.json"
-        )
+        if is_stale:
+            date_label = latest_date.isoformat() if latest_date else "неизвестна"
+            self.region_status.setText(
+                f"Каталог NOAA устарел: последняя дата наблюдения {date_label}. "
+                "Исторические строки оставлены в таблице, маркеры скрыты."
+            )
+        else:
+            self.region_status.setText(
+                f"Активных областей: {len(regions)} · данные на "
+                f"{latest_date.isoformat()} UTC · источник: NOAA SWPC"
+            )
 
     @staticmethod
     def _fmt(value) -> str:

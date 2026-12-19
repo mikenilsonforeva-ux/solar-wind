@@ -1,6 +1,8 @@
 from solar_wind.data.providers.solar_regions import (
+    latest_active_regions,
     match_donki_region,
     parse_active_regions,
+    parse_noaa_location,
 )
 
 
@@ -95,3 +97,37 @@ def test_missing_optional_values():
     assert regions[0].latitude is None
     assert regions[0].area is None
     assert regions[0].magnetic_class == "—"
+
+
+def test_parse_noaa_location_west():
+    assert parse_noaa_location("N17W31") == (17.0, 31.0)
+
+
+def test_parse_noaa_location_east_and_south():
+    assert parse_noaa_location("S08E23") == (-8.0, -23.0)
+
+
+def test_parse_noaa_location_accepts_limbed_marker():
+    assert parse_noaa_location("N12W0*") == (12.0, 0.0)
+
+
+def test_parse_noaa_location_rejects_invalid_values():
+    assert parse_noaa_location("N99W20") is None
+    assert parse_noaa_location("not-a-location") is None
+    assert parse_noaa_location(None) is None
+
+
+def test_latest_active_regions_keeps_latest_row_per_region():
+    regions = parse_active_regions([
+        sample_region(observed_date="2026-12-17", area=12),
+        sample_region(observed_date="2026-12-18", area=20),
+        sample_region(region=4593, observed_date="2026-12-18"),
+    ])
+
+    latest = latest_active_regions(regions)
+
+    assert [(item.region, item.observed_date) for item in latest] == [
+        (4592, "2026-12-18"),
+        (4593, "2026-12-18"),
+    ]
+    assert latest[0].area == 20
