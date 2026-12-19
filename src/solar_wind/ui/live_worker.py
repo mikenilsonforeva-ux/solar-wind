@@ -9,6 +9,7 @@ from solar_wind.analysis.cme_impact import assess_cme_impacts
 from solar_wind.analysis.event_linking import link_flares
 from solar_wind.data.providers.donki import fetch_cme, fetch_flr
 from solar_wind.data.providers.lasco import fetch_lasco_images
+from solar_wind.data.providers.aurora import fetch_ovation
 from solar_wind.data.providers.geomagnetic import fetch_geomagnetic
 from solar_wind.data.providers.noaa import fetch_live_snapshot
 from solar_wind.data.providers.solar_regions import (
@@ -64,6 +65,14 @@ class LiveDataWorker(QThread):
                 kp_history=snapshot.get("kp_history", []),
                 dst_history=geo.get("dst_history", []),
             )
+
+            try:
+                snapshot["aurora"] = fetch_ovation()
+                snapshot["aurora_error"] = None
+            except Exception as exc:  # noqa: BLE001 - прогноз сияния независим от остальных продуктов
+                logger.exception("Не удалось получить прогноз сияния NOAA OVATION")
+                snapshot["aurora"] = None
+                snapshot["aurora_error"] = str(exc)
 
             # Quick-look изображения короны загружаются независимо от каталога CME.
             try:
