@@ -101,7 +101,7 @@ def _mask_row_spans(item, image_width: int) -> list[list[int]]:
     return spans
 
 
-def _candidate_records(items, geometry: SolarDiskGeometry, image_width: int) -> list[dict]:
+def _candidate_records(items, geometry: SolarDiskGeometry, image_width: int = 1024) -> list[dict]:
     """Serialize candidate geometry in pixels and solar-radius-normalized units."""
     records = []
     for item in items:
