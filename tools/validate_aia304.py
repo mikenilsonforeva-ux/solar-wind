@@ -1,0 +1,210 @@
+"""Build a visual review set for the experimental AIA 304 detector.
+
+Example:
+  python tools/validate_aia304.py \
+    --at 2026-12-18T00:00:00Z \
+    --at 2026-12-18T12:00:00Z \
+    --at 2026-12-19T00:00:00Z
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+from PySide6.QtCore import QRect
+from PySide6.QtGui import QColor, QImage, QPainter, QPen
+
+from solar_wind.analysis.aia_features import detect_aia304_candidates
+from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
+from solar_wind.data.providers.helioviewer import fetch_aia304_image
+
+
+def parse_timestamp(value: str) -> datetime:
+    """Parse an ISO-8601 timestamp and require an explicit timezone."""
+    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+    try:
+        moment = datetime.fromisoformat(normalized)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"Некорректная дата: {value}") from exc
+    if moment.tzinfo is None:
+        raise argparse.ArgumentTypeError(
+            f"Укажите часовой пояс в timestamp: {value}"
+        )
+    return moment.astimezone(timezone.utc)
+
+
+def image_pixels(image: QImage) -> bytes:
+    gray = image.convertToFormat(QImage.Format.Format_Grayscale8)
+    stride = gray.bytesPerLine()
+    raw = bytes(gray.constBits())
+    return b"".join(
+        raw[row * stride:row * stride + gray.width()]
+        for row in range(gray.height())
+    )
+
+
+def candidate_record(candidate) -> dict:
+    record = asdict(candidate)
+    record["confidence_interpretation"] = (
+        "normalized contrast score; not a probability"
+    )
+    return record
+
+
+def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict:
+    result = fetch_aia304_image(requested_at=requested_at)
+    source = QImage.fromData(result.image, "JPG")
+    if source.isNull():
+        raise ValueError(f"Не удалось декодировать кадр Helioviewer #{result.image_id}")
+
+    gray = source.convertToFormat(QImage.Format.Format_Grayscale8)
+    metadata = result.metadata
+    geometry = scale_solar_disk_geometry(
+        result.geometry,
+        source_width=int(metadata["width"]),
+        source_height=int(metadata["height"]),
+        target_width=gray.width(),
+        target_height=gray.height(),
+    )
+    detected = detect_aia304_candidates(
+        image_pixels(gray),
+        gray.width(),
+        gray.height(),
+        center_x=geometry.center_x,
+        center_y=geometry.center_y,
+        radius=geometry.radius,
+    )
+
+    stem = f"frame_{index:02d}_{result.image_id}"
+    original_path = output_dir / f"{stem}.png"
+    overlay_path = output_dir / f"{stem}_candidates.png"
+    if not source.save(str(original_path), "PNG"):
+        raise OSError(f"Не удалось сохранить {original_path}")
+
+    overlay = source.convertToFormat(QImage.Format.Format_RGB32)
+    painter = QPainter(overlay)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    for candidate in (*detected.prominences, *detected.filaments):
+        color = (
+            QColor(255, 190, 60)
+            if candidate.kind == "prominence_candidate"
+            else QColor(70, 220, 230)
+        )
+        painter.setPen(QPen(color, max(2, round(overlay.width() / 512))))
+        painter.drawRect(QRect(
+            candidate.x,
+            candidate.y,
+            candidate.width,
+            candidate.height,
+        ))
+    painter.end()
+    if not overlay.save(str(overlay_path), "PNG"):
+        raise OSError(f"Не удалось сохранить {overlay_path}")
+
+    return {
+        "requested_at": requested_at.isoformat(),
+        "observed_at": result.observed_at,
+        "image_id": result.image_id,
+        "source_id": 13,
+        "source": "SDO/AIA 304 Å via Helioviewer",
+        "image_size": {"width": gray.width(), "height": gray.height()},
+        "disk_geometry": {
+            "center_x": geometry.center_x,
+            "center_y": geometry.center_y,
+            "radius": geometry.radius,
+            "source": geometry.source,
+        },
+        "thresholds": {
+            "bright_residual": detected.bright_threshold,
+            "dark_residual": detected.dark_threshold,
+        },
+        "candidate_counts": {
+            "bright_off_limb": len(detected.prominences),
+            "dark_on_disk": len(detected.filaments),
+        },
+        "candidates": {
+            "bright_off_limb": [
+                candidate_record(item) for item in detected.prominences
+            ],
+            "dark_on_disk": [
+                candidate_record(item) for item in detected.filaments
+            ],
+        },
+        "files": {
+            "original_png": original_path.name,
+            "candidate_overlay_png": overlay_path.name,
+        },
+        "scientific_status": (
+            "Unvalidated experimental contrast candidates; visual review "
+            "and independent annotations are required."
+        ),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--at",
+        dest="timestamps",
+        action="append",
+        type=parse_timestamp,
+        required=True,
+        help="ISO-8601 timestamp with timezone; may be supplied multiple times",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("artifacts/aia304-validation"),
+    )
+    args = parser.parse_args()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+
+    frames = []
+    errors = []
+    for index, moment in enumerate(args.timestamps, start=1):
+        try:
+            frame = validate_frame(moment, args.output_dir, index)
+            frames.append(frame)
+            print(
+                f"[OK] requested={frame['requested_at']} "
+                f"observed={frame['observed_at']} id={frame['image_id']} "
+                f"bright={frame['candidate_counts']['bright_off_limb']} "
+                f"dark={frame['candidate_counts']['dark_on_disk']}"
+            )
+        except Exception as exc:
+            errors.append({"requested_at": moment.isoformat(), "error": str(exc)})
+            print(f"[ERROR] {moment.isoformat()}: {exc}", file=sys.stderr)
+
+    ids = [frame["image_id"] for frame in frames]
+    report = {
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "frames_requested": len(args.timestamps),
+        "frames_succeeded": len(frames),
+        "duplicate_image_ids": sorted({
+            image_id for image_id in ids if ids.count(image_id) > 1
+        }),
+        "frames": frames,
+        "errors": errors,
+        "limitations": [
+            "Candidate counts are not detection accuracy metrics.",
+            "No ground-truth labels or confirmed event catalogue is used.",
+            "Confidence is a normalized contrast score, not a probability.",
+            "Frames may resolve to the same nearest Helioviewer image; inspect image IDs.",
+        ],
+    }
+    report_path = args.output_dir / "report.json"
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"Отчёт: {report_path}")
+    print(f"Кадров обработано: {len(frames)}/{len(args.timestamps)}")
+    return 0 if frames and not errors else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
