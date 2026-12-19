@@ -52,3 +52,18 @@ def test_sweep_rejects_empty_or_negative_thresholds():
         summarize_sweep(make_report(), [], [0.03])
     with pytest.raises(ValueError):
         summarize_sweep(make_report(), [0.01], [-0.01])
+
+
+def test_adjusted_rand_index_detects_same_and_different_partitions():
+    from tools.aia304_mask_sensitivity import adjusted_rand_index
+
+    assert adjusted_rand_index([[0, 1], [2, 3]], [[0, 1], [2, 3]]) == pytest.approx(1.0)
+    assert adjusted_rand_index([[0, 1], [2, 3]], [[0, 2], [1, 3]]) == pytest.approx(-0.5)
+
+
+def test_adjusted_rand_index_validates_component_identity_and_small_samples():
+    from tools.aia304_mask_sensitivity import adjusted_rand_index
+
+    with pytest.raises(ValueError):
+        adjusted_rand_index([[0, 1]], [[0, 2]])
+    assert adjusted_rand_index([[0]], [[0]]) is None
