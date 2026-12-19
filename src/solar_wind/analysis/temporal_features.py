@@ -57,6 +57,7 @@ def build_candidate_tracks(
         if image_id is not None:
             seen_image_ids.add(image_id)
         candidates = frame.get("candidates", {}).get(kind, [])
+        sequence_index = int(frame.get("sequence_index", frame_index))
         current: list[tuple[int, float, float]] = [
             (index, *_polar(candidate, frame))
             for index, candidate in enumerate(candidates)
@@ -64,6 +65,8 @@ def build_candidate_tracks(
         possible: list[tuple[float, float, int, int]] = []
         for track_index in previous_indices:
             previous = tracks[track_index]["observations"][-1]
+            if sequence_index != previous["sequence_index"] + 1:
+                continue
             for candidate_index, angle, radial in current:
                 da = _angular_distance(previous["polar_angle_deg"], angle)
                 dr = abs(previous["radial_coordinate_rsun"] - radial)
@@ -88,6 +91,7 @@ def build_candidate_tracks(
             candidate = candidates[candidate_index]
             observation = {
                 "frame_index": frame_index,
+                "sequence_index": sequence_index,
                 "requested_at": frame.get("requested_at"),
                 "observed_at": frame.get("observed_at"),
                 "image_id": frame.get("image_id"),
