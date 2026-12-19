@@ -1,9 +1,11 @@
-"""Rescale FITS WCS metadata to match a uniformly resized image.
+"""Rescale FITS WCS metadata under an explicit resize-coordinate assumption.
 
-The mapping follows the pixel-center convention used by the Helioviewer
-geometry adapter: zero-based output pixel coordinates map to source pixels
-by multiplication with source_size / target_size. No solar-coordinate
-transformation is performed here.
+The current mapping assumes zero-based output pixel coordinates map to source
+coordinates by multiplication with source_size / target_size. Helioviewer's
+public API documents the requested output width, but does not specify the
+resampling pixel-origin convention. Therefore this mapping is provisional and
+must not be treated as empirically calibrated for downloadImage(width<source).
+No solar-coordinate transformation is performed here.
 """
 from __future__ import annotations
 
