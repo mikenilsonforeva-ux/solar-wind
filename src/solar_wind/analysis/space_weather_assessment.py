@@ -65,6 +65,23 @@ def xray_level(flux: float | None) -> tuple[str, str]:
     return "R0 · ниже порога R1", "Текущий поток ниже порога M1; это не классификация отдельной вспышки."
 
 
+def solar_radiation_level(proton_flux: float | None) -> tuple[str, str]:
+    """Шкала NOAA S по интегральному потоку протонов >10 MeV в pfu."""
+    if proton_flux is None or proton_flux < 0:
+        return "Нет оценки", "Нет измерения GOES протонного потока >10 MeV."
+    if proton_flux >= 100000:
+        return "S5 · экстремальная", "Порог NOAA S5: 100000 pfu."
+    if proton_flux >= 10000:
+        return "S4 · тяжёлая", "Порог NOAA S4: 10000 pfu."
+    if proton_flux >= 1000:
+        return "S3 · сильная", "Порог NOAA S3: 1000 pfu."
+    if proton_flux >= 100:
+        return "S2 · умеренная", "Порог NOAA S2: 100 pfu."
+    if proton_flux >= 10:
+        return "S1 · слабая", "Порог NOAA S1: 10 pfu."
+    return "S0 · ниже порога S1", "Поток протонов >10 MeV ниже порога S1 (10 pfu)."
+
+
 def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict[str, str]:
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     metrics = snapshot.get("metrics", {})
@@ -83,6 +100,8 @@ def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict
 
     xray = _value(metrics, "xray")
     r_label, r_effect = xray_level(xray)
+    proton_flux = _value(metrics, "proton_flux")
+    s_label, s_effect = solar_radiation_level(proton_flux)
     bz = _value(metrics, "bz")
     bt = _value(metrics, "bt")
     wind = _value(metrics, "wind_speed")
@@ -105,20 +124,36 @@ def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict
         flare_summary = "В переданном каталоге нет зарегистрированных вспышек классов M/X."
 
     # G-scale describes geomagnetic/technological impacts, not a medical severity scale.
-    health = (
-        "Для населения на поверхности Земли геомагнитный класс G сам по себе "
-        "не означает доказанный серьёзный медицинский риск. Эта программа не "
-        "диагностирует влияние на самочувствие и не даёт медицинских рекомендаций. "
-        "Повышенное радиационное воздействие относится прежде всего к космонавтам "
-        "и отдельным авиационным маршрутам на больших высотах и высоких широтах "
-        "при солнечных радиационных бурях S1–S5; индекс S здесь пока не получен."
-    )
+    if proton_flux is None:
+        health = (
+            "Нет измерения протонного потока GOES, поэтому оценить солнечную "
+            "радиационную бурю нельзя. Геомагнитный индекс G не является медицинской "
+            "шкалой. Для населения на поверхности Земли он сам по себе не доказывает "
+            "серьёзный медицинский риск."
+        )
+    elif proton_flux >= 10:
+        health = (
+            f"Зафиксирован уровень {s_label} по протонному потоку GOES >10 MeV. "
+            "Такие события важны прежде всего для космонавтов и авиации на больших "
+            "высотах и высоких широтах. Это не означает автоматически серьёзную "
+            "опасность для людей на поверхности Земли. Программа не оценивает "
+            "индивидуальное здоровье и не заменяет авиационные предупреждения."
+        )
+    else:
+        health = (
+            "По доступному измерению GOES протонный поток ниже порога S1. "
+            "Геомагнитный индекс G не является медицинской шкалой; для населения "
+            "на поверхности Земли он сам по себе не доказывает серьёзный "
+            "медицинский риск. Программа не диагностирует самочувствие."
+        )
     source = "Источники: NOAA SWPC Kp, GOES X-ray и каталог вспышек. " + freshness
     return {
         "geomagnetic": g_label,
         "geomagnetic_effect": g_effect,
         "solar_radiation": r_label,
         "solar_radiation_effect": r_effect,
+        "particle_radiation": s_label,
+        "particle_radiation_effect": s_effect,
         "solar_wind": solar_wind,
         "flares": flare_summary,
         "health": health,
