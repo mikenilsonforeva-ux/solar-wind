@@ -42,3 +42,22 @@ In the existing reports, median bright-component area fractions at native resolu
 ## Status
 
 Experimental screening only. No prominence or filament detections are confirmed by this analysis.
+
+## Controlled 4096 → 1024 resampling comparison
+
+The controlled comparison tool was run locally against the five matching image IDs. It downsamples each native 4096 × 4096 PNG with Qt `SmoothTransformation`, then compares that result with the separate 1024 × 1024 Helioviewer download. The earlier 1024 report did not retain the original PNGs, so the tool re-fetched those frames from Helioviewer and verified each returned image ID against the report before comparison.
+
+| Image ID | Local-resample bright | Helioviewer-1024 bright | Local-resample dark | Helioviewer-1024 dark | Grayscale MAE (0–255) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 194951987 | 17 | 11 | 0 | 2 | 3.258 |
+| 194961321 | 16 | 13 | 2 | 1 | 3.262 |
+| 194968091 | 18 | 13 | 0 | 2 | 3.248 |
+| 194974545 | 12 | 8 | 2 | 1 | 3.254 |
+| 194986589 | 12 | 6 | 1 | 1 | 3.242 |
+| **Total** | **75** | **51** | **5** | **7** | **3.253 mean** |
+
+The mean absolute grayscale difference is about 3.253 intensity levels out of 255 (about 1.28% of the full 8-bit range). Despite this modest average pixel difference, the detector produces different component counts: local resampling yields 75 bright and 5 dark candidates, versus 51 bright and 7 dark candidates from the Helioviewer 1024 frames. The detector is therefore sensitive to image-generation/resampling differences near its segmentation thresholds.
+
+This experiment does **not** prove which 1024 image is more faithful to the native data. The discrepancy may include interpolation kernel, registration, JPEG encoding, and server-side image processing. It also does not provide ground truth for candidate validity. Keep thresholds unchanged; next inspect the per-frame difference maps and candidate-level correspondence before considering a standardized preprocessing path.
+
+The local run completed successfully with exit code 0 and wrote `artifacts/aia304-resampling-comparison/report.json`. Its generated comparison artifacts remain local until explicitly committed to the review branch.
