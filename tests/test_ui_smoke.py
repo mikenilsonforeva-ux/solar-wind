@@ -262,12 +262,6 @@ def test_historical_archive_page_displays_per_index_errors_and_retries(app, tmp_
     assert page.table.item(0, 9).text() == "temporary outage"
     assert page.retry_button.isEnabled()
 
-    captured = {}
-    class FakeWorker:
-        def __init__(self, db, months):
-            captured["months"] = months
-        def progress_connect(self, callback):
-            pass
     monkeypatch.setattr(
         "solar_wind.ui.historical_archive_page._ImportWorker",
         lambda db, months: type("Worker", (), {
@@ -280,4 +274,3 @@ def test_historical_archive_page_displays_per_index_errors_and_retries(app, tmp_
     page.retry_failed()
     assert page.start_button.isEnabled() is False
     assert page.cancel_button.isEnabled()
-    page.worker.cancel_event = None if hasattr(page.worker, "cancel_event") else None
