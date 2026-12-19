@@ -85,3 +85,69 @@ def test_get_json_with_retry_retries_transport_errors():
     client = Client()
     assert get_json_with_retry(client, "https://example.test/data", retry_delay=0) == {"ok": True}
     assert client.calls == 2
+
+
+def test_get_json_with_retry_honors_bounded_retry_after(monkeypatch):
+    import httpx
+
+    from solar_wind.data.providers.network import get_json_with_retry
+
+    sleeps = []
+    monkeypatch.setattr("time.sleep", sleeps.append)
+
+    class Client:
+        calls = 0
+
+        def get(self, url):
+            self.calls += 1
+            request = httpx.Request("GET", url)
+            if self.calls == 1:
+                response = httpx.Response(429, headers={"Retry-After": "9"}, request=request)
+                raise httpx.HTTPStatusError("rate limited", request=request, response=response)
+            return httpx.Response(200, json={"ok": True}, request=request)
+
+    client = Client()
+    assert get_json_with_retry(client, "https://example.test/data") == {"ok": True}
+    assert sleeps == [5.0]
+    assert client.calls == 2
+
+
+def test_get_json_with_retry_does_not_retry_invalid_json():
+    import httpx
+    import pytest
+
+    from solar_wind.data.providers.network import get_json_with_retry
+
+    class Client:
+        calls = 0
+
+        def get(self, url):
+            self.calls += 1
+            request = httpx.Request("GET", url)
+            return httpx.Response(200, content=b"{invalid", request=request)
+
+    client = Client()
+    with pytest.raises(ValueError):
+        get_json_with_retry(client, "https://example.test/data", retry_delay=0)
+    assert client.calls == 1
+
+
+def test_get_json_with_retry_stops_after_configured_attempts():
+    import httpx
+    import pytest
+
+    from solar_wind.data.providers.network import get_json_with_retry
+
+    class Client:
+        calls = 0
+
+        def get(self, url):
+            self.calls += 1
+            request = httpx.Request("GET", url)
+            response = httpx.Response(503, request=request)
+            raise httpx.HTTPStatusError("unavailable", request=request, response=response)
+
+    client = Client()
+    with pytest.raises(httpx.HTTPStatusError):
+        get_json_with_retry(client, "https://example.test/data", attempts=3, retry_delay=0)
+    assert client.calls == 3
