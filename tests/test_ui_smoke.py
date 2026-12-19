@@ -131,3 +131,59 @@ def test_aurora_page_edits_and_saves_observing_location(app, monkeypatch):
         "name": "Dunkerque, France", "latitude": 51.034, "longitude": 2.377,
     }
     assert "Сохранено" in page.location_status.text()
+
+def test_cme_impact_uses_archived_wind_and_magnetic_histories(app, tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from solar_wind.data.database import Database
+    from solar_wind.models.observation import DataKind, Observation
+    from solar_wind.ui import main_window as mw
+    from solar_wind.analysis.cme_impact import assess_cme_impacts as real_assess
+
+    monkeypatch.setattr(mw.MainWindow, "refresh_data", lambda self: None)
+    monkeypatch.setattr(mw.SolarPage, "refresh_image", lambda self, *args: None)
+    captured = {}
+
+    def capture(cmes, **kwargs):
+        captured.update(kwargs)
+        return real_assess(cmes, **kwargs)
+
+    monkeypatch.setattr(mw, "assess_cme_impacts", capture)
+    database = Database(tmp_path / "impact.sqlite3")
+    database.initialize()
+    arrival = datetime.now(timezone.utc) - timedelta(hours=2)
+    received = datetime.now(timezone.utc)
+    observations = []
+    series = {
+        "wind_speed": ("км/с", [400, 410, 390, 520, 530, 510]),
+        "density": ("см⁻³", [4, 5, 4, 8, 9, 8]),
+        "bt": ("нТл", [6, 7, 6, 12, 13, 12]),
+        "bz": ("нТл", [-2, -3, -2, -12, -13, -12]),
+    }
+    offsets = (-5, -4, -3, 0, 1, 2)
+    for metric, (unit, values) in series.items():
+        for offset, value in zip(offsets, values):
+            observations.append(Observation(
+                metric=metric, value=value, unit=unit,
+                observed_at=arrival + timedelta(hours=offset),
+                received_at=received, source="NOAA SWPC",
+                kind=DataKind.OBSERVATION,
+            ))
+    database.save_observations(observations)
+    window = mw.MainWindow(database)
+    window.refresh_timer.stop()
+    window._show_snapshot({
+        "metrics": {}, "errors": {}, "fetched_at": None,
+        "flare_events": [],
+        "cme": [{
+            "id": "CME-TEST", "earth_directed_model": True,
+            "start_time": (arrival - timedelta(hours=20)).isoformat(),
+            "forecast_arrival": arrival.isoformat(),
+        }],
+        "geomagnetic": {"dst_history": []},
+        "kp_history": [],
+    })
+    assert len(captured["wind_history"]) == 6
+    assert len(captured["mag_history"]) == 6
+    assert window.cme_page.impact_status.text().find("скорость") >= 0
+    window.close()

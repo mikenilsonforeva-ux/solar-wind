@@ -20,8 +20,22 @@ def test_save_and_load_latest_image_per_channel(tmp_path, monkeypatch):
 
 def test_archive_keeps_only_five_images_per_channel(tmp_path, monkeypatch):
     monkeypatch.setattr(image_archive, "_archive_dir", lambda: tmp_path)
+    # Deterministic creation order even on filesystems with coarse timestamp resolution.
+    base = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+    ticks = iter(base + timedelta(seconds=index) for index in range(7))
+
+    class Clock:
+        @staticmethod
+        def now(tz=None):
+            value = next(ticks)
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(image_archive, "datetime", Clock)
     for index in range(7):
         image_archive.save_image("0304", bytes((255, 216, 255)) + bytes((index,)))
+    assert len(list(tmp_path.glob("aia_0304_*.jpg"))) == 5
+    assert image_archive.load_latest_image("0304")["data"] == bytes((255, 216, 255, 6))
+
     assert len(list(tmp_path.glob("aia_0304_*.jpg"))) == 5
     assert image_archive.load_latest_image("0304")["data"] == bytes((255, 216, 255, 6))
 
