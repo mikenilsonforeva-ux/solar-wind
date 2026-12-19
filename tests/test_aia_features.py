@@ -97,3 +97,38 @@ def test_rejects_non_finite_disk_geometry():
         assert "конечной" in str(exc)
     else:
         raise AssertionError("Ожидалась ошибка неконечной геометрии")
+
+
+def test_radial_background_gradient_does_not_create_candidates():
+    width = height = 96
+    center = 48
+    radius = 27
+    pixels = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            distance = ((x - center) ** 2 + (y - center) ** 2) ** 0.5
+            # Smooth radial brightness trend without localized structures.
+            value = int(75 + min(55, distance * 0.65))
+            pixels[y * width + x] = value
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=center, center_y=center, radius=radius,
+    )
+
+    assert result.prominences == ()
+    assert result.filaments == ()
+
+
+def test_rejects_components_touching_image_crop_edge():
+    width = height = 64
+    pixels = _image(width, height, background=100)
+    _paint(pixels, width, 0, 20, 5, 25, 255)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height,
+        center_x=32, center_y=32, radius=18,
+        min_component_pixels=4,
+    )
+
+    assert all(candidate.x > 0 for candidate in result.prominences)
