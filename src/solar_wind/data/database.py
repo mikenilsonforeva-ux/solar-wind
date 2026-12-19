@@ -99,6 +99,30 @@ class Database:
                 records,
             )
 
+    def replace_forecast_observations(self, items: list[Observation]) -> None:
+        """Заменяет текущий выпуск прогноза, не смешивая его с измерениями."""
+        records = [
+            (
+                item.metric, item.value, item.unit,
+                item.observed_at.astimezone(timezone.utc).isoformat(),
+                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.source, item.kind.value, item.quality,
+            )
+            for item in items
+        ]
+        with self.connect() as connection:
+            connection.execute(
+                "DELETE FROM observations WHERE metric = ? AND kind = ?",
+                ("kp_forecast", "forecast"),
+            )
+            if records:
+                connection.executemany(
+                    """INSERT INTO observations
+                    (metric, value, unit, observed_at, received_at, source, kind, quality)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    records,
+                )
+
     def import_observations(self, items: list[Observation]) -> int:
         """Импортирует архивные записи, пропуская дубликаты; возвращает число новых строк."""
         records = [
