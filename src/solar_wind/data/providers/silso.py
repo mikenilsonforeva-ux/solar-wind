@@ -113,7 +113,8 @@ def fetch_smoothed_sunspot_month(
         "month": f"{year:04d}-{month:02d}",
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "summary": summary,
-        "error": None if summary else (
+        "error": None,
+        "empty_reason": None if summary else (
             "13-месячное сглаженное значение SILSO отсутствует "
             "(первые/последние 6 месяцев ряда или нет наблюдения)"
         ),
