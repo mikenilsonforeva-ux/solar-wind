@@ -25,6 +25,7 @@ from solar_wind.analysis.event_timeline import build_event_timeline
 from solar_wind.analysis.cme_impact import assess_cme_impacts
 from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
 from solar_wind.ui.geomagnetic_page import GeomagneticPage
+from solar_wind.ui.solar_indices_page import SolarIndicesPage
 from solar_wind.ui.aurora_page import AuroraPage
 from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.cme_page import CmePage
@@ -102,6 +103,8 @@ class MainWindow(QMainWindow):
         tabs.addTab(self.wind_page, "Солнечный ветер")
         self.geomagnetic_page = GeomagneticPage()
         tabs.addTab(self.geomagnetic_page, "Геомагнетизм")
+        self.solar_indices_page = SolarIndicesPage()
+        tabs.addTab(self.solar_indices_page, "Солнечные индексы")
         self.aurora_page = AuroraPage()
         tabs.addTab(self.aurora_page, "Полярные сияния")
         self.cme_page = CmePage()
@@ -341,6 +344,7 @@ class MainWindow(QMainWindow):
         snapshot["g_scale_estimate"] = kp_to_g_scale(metrics.get("kp", {}).get("value"))
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
+        self.solar_indices_page.set_data(snapshot.get("solar_indices") or {})
         self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
         self.aurora_page.set_conditions(
             snapshot.get("aurora_conditions"), snapshot.get("aurora_conditions_error")
@@ -587,6 +591,14 @@ class MainWindow(QMainWindow):
         )
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
+        self.solar_indices_page.set_data({
+            "f107_history": [{"time_tag": r["observed_at"], "flux": r["value"]}
+                             for r in self.database.list_observations(metric="f107", since=cutoff, limit=1000)],
+            "ap_history": [{"time_tag": r["observed_at"], "ap": r["value"]}
+                           for r in self.database.list_observations(metric="ap", since=cutoff, limit=1000)],
+            "symh_history": [{"time_tag": r["observed_at"], "symh": r["value"]}
+                             for r in self.database.list_observations(metric="symh", since=(datetime.now(timezone.utc) - timedelta(hours=6)).isoformat(), limit=1000)],
+        })
         self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
         self.aurora_page.set_conditions(
             snapshot.get("aurora_conditions"), snapshot.get("aurora_conditions_error")

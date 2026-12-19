@@ -13,6 +13,7 @@ from solar_wind.data.providers.aurora_conditions import fetch_local_conditions
 from solar_wind.config import load_observing_location
 from solar_wind.data.providers.geomagnetic import fetch_geomagnetic
 from solar_wind.data.providers.noaa import fetch_live_snapshot
+from solar_wind.data.providers.solar_indices import fetch_solar_indices
 from solar_wind.data.providers.solar_regions import (
     fetch_active_regions,
     latest_active_regions,
@@ -30,6 +31,12 @@ class LiveDataWorker(QThread):
             snapshot = fetch_live_snapshot().as_dict()
             for source, message in snapshot.get("errors", {}).items():
                 logger.warning("Ошибка получения продукта NOAA %s: %s", source, message)
+
+            try:
+                snapshot["solar_indices"] = fetch_solar_indices()
+            except Exception as exc:  # noqa: BLE001 - новые индексы независимы от основной сводки
+                logger.exception("Не удалось получить дополнительные солнечные индексы")
+                snapshot["solar_indices"] = {"errors": {"all": str(exc)}}
 
             # Независимые продукты не должны обнулять основную сводку при сбое.
             try:
