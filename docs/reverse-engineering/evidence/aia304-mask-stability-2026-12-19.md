@@ -155,3 +155,41 @@ The broad “any shared pixel” criterion overstates strong correspondence. For
 - Artifact: `aia304-pixel-mask-diagnostics` (ID 17309360639), containing `candidate-overlap.json`, the input candidate report, group diagnostics, sensitivity report, and resampled frame images. Retention expires 2027-01-18.
 
 The overlap calculation uses the nominal common 1024-pixel grid and does not perform subpixel image registration. Interpolation, JPEG encoding, processing differences, and small geometric offsets can change exact mask overlap. No independent expert annotations or physical event catalogue were used as ground truth. These results therefore measure detector-output reproducibility between two image products, not solar-event detection accuracy. No production detector thresholds or event classifications were changed.
+
+
+## Temporal candidate continuity screening — 2026-12-19
+
+A further diagnostic follows candidate centroids through the five ordered snapshots already used in the cross-resolution experiment (image IDs 194951987, 194961321, 194968091, 194974545, 194986589). Native-resampled and Helioviewer detections are tracked independently. For each adjacent pair of snapshots, every candidate pair within a tested normalized-center distance is recorded as a proximity edge; a deterministic greedy nearest-distance assignment then creates one-to-one links. Tracks continue only across immediately adjacent snapshots. Unmatched candidates start new tracks; missing frames are not bridged.
+
+The threshold sweep is 0.020, 0.040, 0.060, 0.100, and 0.150 R☉. Selected summary counts:
+
+| Source / feature | Gate R☉ | Total tracks | Tracks in ≥2 snapshots | Tracks in ≥3 snapshots | Tracks across all 5 |
+|---|---:|---:|---:|---:|---:|
+| Native-resampled bright off-limb | 0.020 | 40 | 19 | 12 | 0 |
+| Native-resampled bright off-limb | 0.060 | 34 | 18 | 14 | 2 |
+| Native-resampled bright off-limb | 0.150 | 29 | 18 | 15 | 4 |
+| Helioviewer bright off-limb | 0.020 | 30 | 14 | 6 | 0 |
+| Helioviewer bright off-limb | 0.060 | 23 | 15 | 10 | 0 |
+| Helioviewer bright off-limb | 0.150 | 21 | 15 | 11 | 1 |
+| Native-resampled dark on-disk | 0.060 | 4 | 1 | 0 | 0 |
+| Helioviewer dark on-disk | 0.060 | 5 | 1 | 0 | 0 |
+
+For bright off-limb detections, the number of tracks persisting across at least three snapshots changes with the proximity gate. At 0.060 R☉, 14 native-resampled tracks and 10 Helioviewer tracks have at least three observations; only two native-resampled tracks span all five snapshots, and none of the Helioviewer tracks do. At the looser 0.150 R☉ gate, four and one tracks respectively span all five snapshots. The higher gate also produces many ambiguous proximity edges, so the increased persistence cannot be interpreted as stronger evidence of physical identity.
+
+Dark on-disk detections are sparse in this five-frame sample. At the 0.060 R☉ gate, only one track in each source appears in two snapshots, and none reaches three snapshots. These counts are too small to characterize filament persistence.
+
+### Interpretation and limitations
+
+- This is a centroid-proximity screening experiment, not a physical feature tracker.
+- No solar-rotation compensation, differential-rotation model, projection correction, temporal image registration, mask-shape motion model, or gap bridging is applied.
+- The input candidate report does not include exact observation timestamps. Snapshot order is preserved, but no velocity or lifetime is calculated.
+- Greedy one-to-one matching is deterministic, not globally optimal. Ambiguous multi-neighbor relations are retained separately in each transition.
+- Larger gates create more candidate links and longer tracks but also more ambiguous associations. The sweep does not identify a scientifically optimal gate.
+- Tracks do not prove that a prominence or filament is the same physical structure in successive images. Independent annotation and timestamp-aware solar-rotation correction are required before such claims.
+- The analysis is diagnostic only; detector thresholds and production classifications are unchanged.
+
+### Reproducibility
+
+- [Temporal continuity diagnostic workflow — run 23](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50486322867) — all steps succeeded, including the new unit tests, recomputation of five frames, temporal continuity analysis, sensitivity sweep, and artifact upload.
+- [Full test matrix — run 222](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50486322850) — Ubuntu, Windows, and Astronomy jobs all succeeded.
+- Artifact: `aia304-pixel-mask-diagnostics` (ID 17309147471), including `temporal-continuity.json`; retention through 2027-01-18.
