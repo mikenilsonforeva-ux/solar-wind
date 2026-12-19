@@ -56,6 +56,33 @@ def mask_overlap(left: dict, right: dict) -> dict:
     }
 
 
+def _threshold_sensitivity(edges: list[dict], thresholds=(0.1, 0.25, 0.5)) -> dict:
+    """Recompute deterministic one-to-one pairing after minimum-IoU filtering."""
+    result = {}
+    for threshold in thresholds:
+        eligible = [edge for edge in edges if edge["iou"] >= threshold]
+        ordered = sorted(eligible, key=lambda e: (
+            -e["dice"], -e["intersection_pixels"], e["centroid_distance_rsun"],
+            e["native_candidate_index"], e["helioviewer_candidate_index"],
+        ))
+        used_left: set[int] = set()
+        used_right: set[int] = set()
+        pairs = 0
+        for edge in ordered:
+            i = edge["native_candidate_index"]
+            j = edge["helioviewer_candidate_index"]
+            if i not in used_left and j not in used_right:
+                used_left.add(i)
+                used_right.add(j)
+                pairs += 1
+        result[f"{threshold:.2f}"] = {
+            "minimum_iou": threshold,
+            "overlap_edges": len(eligible),
+            "one_to_one_pairs": pairs,
+        }
+    return result
+
+
 def compare_candidates(left: list[dict], right: list[dict],
                        max_centroid_distance_rsun: float = 0.05) -> dict:
     """Build overlap links, split/merge diagnostics, and a greedy one-to-one pairing."""
@@ -136,6 +163,7 @@ def compare_candidates(left: list[dict], right: list[dict],
         "helioviewer_merge_candidates": merge_candidates,
         "one_to_one_pairs": pairs,
         "all_overlap_edges": edges,
+        "iou_threshold_sensitivity": _threshold_sensitivity(edges),
         "nearby_nonoverlap_pairs": nearby_nonoverlap,
         "nearest_centroid_without_overlap_filter": {
             "native_to_helioviewer": nearest_left,
@@ -176,6 +204,18 @@ def analyze(report: dict, max_centroid_distance_rsun: float = 0.05) -> dict:
             len(frame["features"][kind]["native_split_candidates"]) for frame in frames)
         totals[kind]["helioviewer_merge_candidates"] = sum(
             len(frame["features"][kind]["helioviewer_merge_candidates"]) for frame in frames)
+        totals[kind]["iou_threshold_sensitivity"] = {
+            threshold: {
+                "minimum_iou": float(threshold),
+                "overlap_edges": sum(
+                    frame["features"][kind]["iou_threshold_sensitivity"][threshold]["overlap_edges"]
+                    for frame in frames),
+                "one_to_one_pairs": sum(
+                    frame["features"][kind]["iou_threshold_sensitivity"][threshold]["one_to_one_pairs"]
+                    for frame in frames),
+            }
+            for threshold in ("0.10", "0.25", "0.50")
+        }
     return {
         "method": "exact inclusive pixel-mask overlap in the common 1024x1024 grid",
         "max_centroid_distance_rsun_for_context": max_centroid_distance_rsun,
