@@ -416,9 +416,22 @@ class AnalyticsPage(QScrollArea):
         else:
             age_hours = max(0.0, (now - fetched).total_seconds() / 3600)
             freshness = "АКТУАЛЬНЫЙ выпуск" if age_hours <= 18 else "УСТАРЕВШИЙ выпуск"
+            peak = max(points, key=lambda point: float(point.get("kp") or 0))
+            peak_time = _parse_time(peak.get("time_tag"))
+            peak_when = peak_time.astimezone().strftime("%d.%m %H:%M") if peak_time else "время неизвестно"
+            peak_scale = _forecast_g_scale(peak)
+            expected = f"Максимум прогноза: Kp {float(peak.get('kp') or 0):.2f}"
+            if peak_scale != "—":
+                expected += f" ({peak_scale})"
+            expected += f" · {peak_when}."
+            storm_note = (
+                "В прогнозе достигается порог геомагнитной бури G1."
+                if peak_scale != "—" else "Порог G1 в прогнозных интервалах не достигается."
+            )
             self.forecast_status.setText(
                 f"{freshness} · получен {fetched.astimezone().strftime('%d.%m.%Y %H:%M %Z')} · "
-                f"возраст {age_hours:.1f} ч · {len(points)} трёхчасовых интервалов. Прогноз не является измерением."
+                f"возраст {age_hours:.1f} ч · {len(points)} трёхчасовых интервалов. "
+                f"{expected} {storm_note} Прогноз не является измерением."
             )
 
     def refresh(self, *_args) -> None:
