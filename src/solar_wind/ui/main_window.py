@@ -229,6 +229,9 @@ class MainWindow(QMainWindow):
 
         events = snapshot.get("flare_events", [])
         self._show_flare_events(events)
+        self.solar_page.set_flare_events(
+            events, snapshot.get("errors", {}).get("flares")
+        )
         self.solar_page.set_regions(
             snapshot.get("active_regions", []),
             snapshot.get("active_regions_error"),
