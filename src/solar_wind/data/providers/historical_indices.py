@@ -112,8 +112,11 @@ def fetch_historical_month(
     GFZ Ap и Fobs передаются как ежедневные ряды. WDC SYM-H загружается
     поминутно, затем агрегируется локально. Пустые ряды остаются пустыми.
     """
-    if not 1 <= month <= 12 or not 1932 <= year <= datetime.now(timezone.utc).year:
+    current = datetime.now(timezone.utc).date()
+    if not 1 <= month <= 12 or not 1932 <= year <= current.year:
         raise ValueError("Месяц или год вне поддерживаемого диапазона")
+    if (year, month) > (current.year, current.month):
+        raise ValueError("Нельзя запрашивать ещё не наступивший календарный месяц")
     start = date(year, month, 1)
     stop = _next_month(year, month)
     if (stop - start).days > MAX_MONTH_DAYS:
@@ -145,7 +148,12 @@ def fetch_historical_month(
                     "index": field,
                 })
                 response.raise_for_status()
-                points = parse_gfz_series(response.json(), field, output_field)
+                payload = response.json()
+                if not isinstance(payload, dict) or not isinstance(payload.get("datetime"), list) or not isinstance(payload.get(field), list):
+                    raise ValueError(f"Некорректная структура GFZ для {field}")
+                if len(payload["datetime"]) != len(payload[field]):
+                    raise ValueError(f"Несовпадающая длина времён и значений GFZ для {field}")
+                points = parse_gfz_series(payload, field, output_field)
                 result[output_field] = _monthly_summary(points, output_field, status_field="status")
             except (httpx.HTTPError, ValueError, json.JSONDecodeError) as exc:
                 result["errors"][index_name] = f"{type(exc).__name__}: {exc}"
@@ -159,6 +167,8 @@ def fetch_historical_month(
             }) as response:
                 response.raise_for_status()
                 payload = json.loads(_read_limited(response, MAX_HAPI_BYTES))
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+                raise ValueError("Некорректная структура WDC Kyoto HAPI")
             points = parse_symh(payload)
             result["symh"] = _monthly_summary(
                 points, "symh", status_field="version_code",

@@ -226,3 +226,17 @@ def test_analytics_page_shows_monthly_observation_statistics(app, tmp_path):
     assert page.monthly_table.item(0, 1).text() == "1"
     assert "2026-12" in page.monthly_status.text()
     page.grab()
+
+
+
+def test_historical_archive_page_starts_with_resumable_range_controls(app, tmp_path):
+    from solar_wind.data.database import Database
+    from solar_wind.ui.historical_archive_page import HistoricalArchivePage
+
+    db = Database(tmp_path / "historical.sqlite3")
+    db.initialize()
+    page = HistoricalArchivePage(db)
+    assert page.start_year.value() == 1981
+    assert page.end_year.value() >= 2026
+    assert page.table.rowCount() == 0
+    page.grab()

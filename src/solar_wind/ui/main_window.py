@@ -24,6 +24,7 @@ from solar_wind.analysis.geomagnetic import kp_to_g_scale
 from solar_wind.analysis.event_timeline import build_event_timeline
 from solar_wind.analysis.cme_impact import assess_cme_impacts
 from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
+from solar_wind.ui.historical_archive_page import HistoricalArchivePage
 from solar_wind.ui.geomagnetic_page import GeomagneticPage
 from solar_wind.ui.solar_indices_page import SolarIndicesPage
 from solar_wind.ui.aurora_page import AuroraPage
@@ -113,6 +114,8 @@ class MainWindow(QMainWindow):
         tabs.addTab(self.history_page, "История")
         self.analytics_page = AnalyticsPage(self.database)
         tabs.addTab(self.analytics_page, "Аналитика")
+        self.historical_archive_page = HistoricalArchivePage(self.database)
+        tabs.addTab(self.historical_archive_page, "Многолетний архив")
         self.setCentralWidget(tabs)
         self.statusBar().showMessage("Подключение к NOAA SWPC…")
         self._load_cached_observations()
@@ -695,4 +698,8 @@ class MainWindow(QMainWindow):
         self.refresh_timer.stop()
         if self.worker is not None and self.worker.isRunning():
             self.worker.wait(15_000)
+        archive_worker = getattr(self.historical_archive_page, "worker", None)
+        if archive_worker is not None and archive_worker.isRunning():
+            archive_worker.cancel()
+            archive_worker.wait(95_000)
         super().closeEvent(event)
