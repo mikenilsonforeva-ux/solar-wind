@@ -144,7 +144,7 @@ class SolarPage(QWidget):
         self.image_frame.setFrameShape(QFrame.Shape.StyledPanel)
         image_layout = QVBoxLayout(self.image_frame)
 
-        image_title = QLabel("Реальное наблюдение NASA SDO / AIA")
+        image_title = QLabel("Реальное наблюдение SDO / AIA")
         image_title.setObjectName("sectionTitle")
         image_layout.addWidget(image_title)
 
@@ -244,7 +244,7 @@ class SolarPage(QWidget):
         label = self.channel_box.currentText()
         channel = CHANNELS[label]
         self.refresh_button.setEnabled(False)
-        self.image_label.setText("Загрузка снимка NASA SDO…")
+        self.image_label.setText("Загрузка снимка SDO / Helioviewer…")
 
         self.image_worker = SolarImageWorker(channel, self)
         self.image_worker.completed.connect(self._show_image)
@@ -252,20 +252,44 @@ class SolarPage(QWidget):
         self.image_worker.finished.connect(self._image_finished)
         self.image_worker.start()
 
-    def _show_image(self, data: bytes, modified: str, channel: str) -> None:
+    def _show_image(
+        self, data: bytes, modified: str, channel: str, analysis: dict | None
+    ) -> None:
         pixmap = QPixmap()
         if not pixmap.loadFromData(data, "JPG"):
             self._image_failed("Не удалось декодировать JPEG-изображение.")
             return
 
         self.current_pixmap = pixmap
-        self._fit_image()
+        self.current_image_size = (pixmap.width(), pixmap.height())
+        self.current_candidates = ()
         received = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        stamp = modified or "время файла не предоставлено сервером"
-        self.image_info.setText(
-            f"NASA SDO / AIA · канал {channel} · Last-Modified: {stamp} · "
-            f"получено приложением: {received} UTC"
-        )
+        if analysis is not None:
+            self.current_candidates = (
+                tuple(analysis["prominences"]) + tuple(analysis["filaments"])
+            )
+            self.image_info.setText(
+                f"Helioviewer / SDO AIA 304 Å · кадр #{analysis['image_id']} · "
+                f"наблюдение: {analysis['observed_at']} UTC · "
+                f"получено: {received}"
+            )
+            self.feature_summary.setText(
+                f"Экспериментальные кандидаты: яркие вне диска — "
+                f"{len(analysis['prominences'])}; тёмные на диске — "
+                f"{len(analysis['filaments'])}. "
+                "Это контрастные области, не подтверждённая классификация "
+                "протуберанцев и филаментов."
+            )
+        else:
+            stamp = modified or "время файла не предоставлено сервером"
+            self.image_info.setText(
+                f"NASA SDO / AIA · канал {channel} · Last-Modified: {stamp} · "
+                f"получено приложением: {received} UTC"
+            )
+            self.feature_summary.setText(
+                "Экспериментальный анализ структур включён только для AIA 304 Å."
+            )
+        self._fit_image()
 
     def _fit_image(self) -> None:
         if self.current_pixmap.isNull():
