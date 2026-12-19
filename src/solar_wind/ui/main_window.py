@@ -698,12 +698,8 @@ class MainWindow(QMainWindow):
         self.refresh_timer.stop()
         if self.worker is not None and self.worker.isRunning():
             self.worker.wait(15_000)
-        super().closeEvent(event)
-
-
-    def closeEvent(self, event) -> None:
-        worker = getattr(self.historical_archive_page, "worker", None)
-        if worker is not None and worker.isRunning():
-            worker.cancel()
-            worker.wait(35_000)
+        archive_worker = getattr(self.historical_archive_page, "worker", None)
+        if archive_worker is not None and archive_worker.isRunning():
+            archive_worker.cancel()
+            archive_worker.wait(95_000)
         super().closeEvent(event)
