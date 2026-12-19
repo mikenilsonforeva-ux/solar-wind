@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from datetime import timezone
 from pathlib import Path
@@ -242,7 +243,7 @@ class Database:
                 average = float(summary["average"])
                 maximum = float(summary["maximum"])
                 if count <= 0 or not all(
-                    __import__("math").isfinite(value)
+                    math.isfinite(value)
                     for value in (minimum, average, maximum)
                 ):
                     raise ValueError("Некорректная месячная сводка")
