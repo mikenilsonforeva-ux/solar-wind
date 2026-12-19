@@ -15,9 +15,6 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from PySide6.QtCore import QRect
-from PySide6.QtGui import QColor, QImage, QPainter, QPen
-
 from solar_wind.analysis.aia_features import detect_aia304_candidates
 from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
@@ -37,7 +34,9 @@ def parse_timestamp(value: str) -> datetime:
     return moment.astimezone(timezone.utc)
 
 
-def image_pixels(image: QImage) -> bytes:
+def image_pixels(image) -> bytes:
+    from PySide6.QtGui import QImage
+
     gray = image.convertToFormat(QImage.Format.Format_Grayscale8)
     stride = gray.bytesPerLine()
     raw = bytes(gray.constBits())
@@ -56,6 +55,9 @@ def candidate_record(candidate) -> dict:
 
 
 def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict:
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QColor, QImage, QPainter, QPen
+
     result = fetch_aia304_image(requested_at=requested_at)
     source = QImage.fromData(result.image, "JPG")
     if source.isNull():
