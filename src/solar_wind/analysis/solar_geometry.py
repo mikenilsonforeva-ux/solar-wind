@@ -135,3 +135,25 @@ def solar_disk_geometry_from_helioviewer(
         source="Helioviewer getClosestImage: refPixelX/Y, rsun",
     )
 
+def scale_solar_disk_geometry(
+    geometry: SolarDiskGeometry,
+    *,
+    source_width: int,
+    source_height: int,
+    target_width: int,
+    target_height: int,
+) -> SolarDiskGeometry:
+    """Scale source-pixel disk geometry to a resized image without guessing."""
+    if min(source_width, source_height, target_width, target_height) <= 0:
+        raise ValueError("Размеры исходного и целевого изображения должны быть положительными.")
+    scale_x = target_width / source_width
+    scale_y = target_height / source_height
+    if abs(scale_x - scale_y) > max(scale_x, scale_y) * 1e-3:
+        raise ValueError("Изображение изменено с неодинаковым масштабом по осям.")
+    scale = (scale_x + scale_y) / 2.0
+    return SolarDiskGeometry(
+        center_x=geometry.center_x * scale,
+        center_y=geometry.center_y * scale,
+        radius=geometry.radius * scale,
+        source=f"{geometry.source}; resized ×{scale:.6g}",
+    )
