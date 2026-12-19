@@ -260,10 +260,13 @@ class SolarPage(QWidget):
     def refresh_image(self, *_args) -> None:
         if self.image_worker is not None and self.image_worker.isRunning():
             return
+        self.archive_timer.stop()
+        self.archive_play_button.setText("▶ Анимация")
 
         label = self.channel_box.currentText()
         channel = CHANNELS[label]
         has_cached_image = self._show_cached_image(channel)
+        self._refresh_archive_frames(select_latest=True)
         self.refresh_button.setEnabled(False)
         if not has_cached_image:
             self.image_label.setText("Загрузка снимка SDO / Helioviewer…")
