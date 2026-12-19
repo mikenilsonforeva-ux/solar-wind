@@ -145,7 +145,10 @@ def fetch_historical_month(
                     "index": field,
                 })
                 response.raise_for_status()
-                points = parse_gfz_series(response.json(), field, output_field)
+                payload = response.json()
+                if not isinstance(payload, dict) or not isinstance(payload.get("datetime"), list) or not isinstance(payload.get(field), list):
+                    raise ValueError(f"Некорректная структура GFZ для {field}")
+                points = parse_gfz_series(payload, field, output_field)
                 result[output_field] = _monthly_summary(points, output_field, status_field="status")
             except (httpx.HTTPError, ValueError, json.JSONDecodeError) as exc:
                 result["errors"][index_name] = f"{type(exc).__name__}: {exc}"
@@ -159,6 +162,8 @@ def fetch_historical_month(
             }) as response:
                 response.raise_for_status()
                 payload = json.loads(_read_limited(response, MAX_HAPI_BYTES))
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+                raise ValueError("Некорректная структура WDC Kyoto HAPI")
             points = parse_symh(payload)
             result["symh"] = _monthly_summary(
                 points, "symh", status_field="version_code",
