@@ -33,3 +33,18 @@ def test_database_lists_observations_by_period_and_metric(tmp_path):
     assert len(rows) == 1
     assert rows[0]["metric"] == "kp"
     assert rows[0]["value"] == 5.0
+
+
+
+def test_database_bulk_saves_history_without_replacing_existing_rows(tmp_path):
+    db = Database(tmp_path / "solar.sqlite3")
+    db.initialize()
+    now = datetime.now(timezone.utc)
+    original = Observation("kp", 2.0, "", now, now, "NOAA")
+    db.save_observations([original])
+    db.save_observations([Observation("kp", 7.0, "", now, now, "NOAA")])
+
+    rows = db.list_observations(metric="kp")
+
+    assert len(rows) == 1
+    assert rows[0]["value"] == 2.0
