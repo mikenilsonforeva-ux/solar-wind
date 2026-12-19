@@ -251,11 +251,6 @@ class MainWindow(QMainWindow):
             }
             if key in ("wind_speed", "density", "temperature", "bt", "bz"):
                 wind_history[key] = rows[-1440:]
-        if not metrics:
-            self.connection_label.setText(
-                "Нет локальных наблюдений · подключитесь к сети или импортируйте архив"
-            )
-            return
         forecast_rows = self.database.list_observations(metric="kp_forecast", limit=200)
         forecast = [
             {"time_tag": row["observed_at"], "kp": row["value"],
@@ -263,6 +258,11 @@ class MainWindow(QMainWindow):
             for row in forecast_rows if row["value"] is not None
         ]
         forecast_fetched_at = max((row["received_at"] for row in forecast_rows), default=None)
+        if not metrics and not forecast:
+            self.connection_label.setText(
+                "Нет локальных наблюдений или прогноза · подключитесь к сети или импортируйте архив"
+            )
+            return
         snapshot = {
             "metrics": metrics,
             "kp_forecast": forecast,
