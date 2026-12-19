@@ -177,15 +177,22 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
 
 
 def fetch_live_snapshot(timeout: float = 12.0) -> LiveSnapshot:
-    """Получает пять независимых продуктов NOAA; сбой одного не отменяет остальные."""
+    """Получает независимые продукты NOAA; сбой сети не обрушает весь снимок."""
     payloads: dict[str, Any] = {}
     errors: dict[str, str] = {}
-    with httpx.Client(timeout=timeout, headers={"User-Agent": "SolarWind/0.3"}) as client:
-        for name, path in ENDPOINTS.items():
-            try:
-                response = client.get(BASE + path)
-                response.raise_for_status()
-                payloads[name] = response.json()
-            except (httpx.HTTPError, ValueError) as exc:
-                errors[name] = str(exc)
+    try:
+        with httpx.Client(
+            timeout=httpx.Timeout(timeout, connect=min(timeout, 6.0)),
+            headers={"User-Agent": "SolarWind/0.4"},
+            follow_redirects=True,
+        ) as client:
+            for name, path in ENDPOINTS.items():
+                try:
+                    response = client.get(BASE + path)
+                    response.raise_for_status()
+                    payloads[name] = response.json()
+                except Exception as exc:  # noqa: BLE001 - изолируем сбой отдельного продукта
+                    errors[name] = f"{type(exc).__name__}: {exc}"
+    except Exception as exc:  # noqa: BLE001 - включая ошибки proxy/DNS при создании клиента
+        errors["connection"] = f"{type(exc).__name__}: {exc}"
     return parse_live_payloads(payloads, errors=errors)
