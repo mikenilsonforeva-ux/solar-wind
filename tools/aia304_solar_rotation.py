@@ -70,7 +70,7 @@ def _wcs(header: Mapping[str, object]):
     if missing:
         raise ValueError(f"Неполный WCS: {', '.join(missing)}.")
     try:
-        result = WCS(dict(header), naxis=2)
+        from astropy.io.fits import Header\n        fits_header = Header()\n        for key, value in header.items():\n            try:\n                fits_header[str(key)] = value\n            except Exception:\n                continue\n        result = WCS(fits_header, naxis=2)
     except Exception as exc:
         raise ValueError("Не удалось построить двумерный AIA WCS.") from exc
     if result.pixel_n_dim != 2 or result.world_n_dim != 2:
@@ -218,6 +218,30 @@ def match_rotated_adjacent(
     }
 
 
+def _comparison_header(frame: dict) -> dict:
+    """Rescale native FITS WCS onto the 1024px comparison grid."""
+    header = dict(frame["wcs"])
+    source_width, source_height = frame["native_size"]
+    target_width, target_height = frame["comparison_size"]
+    scale_x = float(source_width) / float(target_width)
+    scale_y = float(source_height) / float(target_height)
+    if abs(scale_x - scale_y) > max(scale_x, scale_y) * 1e-3:
+        raise ValueError("WCS resampling requires an isotropic image scale.")
+    scale = (scale_x + scale_y) / 2.0
+    header["CRPIX1"] = str((float(header["CRPIX1"]) - 0.5) / scale + 0.5)
+    header["CRPIX2"] = str((float(header["CRPIX2"]) - 0.5) / scale + 0.5)
+    has_cd = all(key in header for key in ("CD1_1", "CD1_2", "CD2_1", "CD2_2"))
+    if has_cd:
+        for key in ("CD1_1", "CD1_2", "CD2_1", "CD2_2"):
+            header[key] = str(float(header[key]) * scale)
+    else:
+        header["CDELT1"] = str(float(header["CDELT1"]) * scale)
+        header["CDELT2"] = str(float(header["CDELT2"]) * scale)
+    header["NAXIS1"] = str(target_width)
+    header["NAXIS2"] = str(target_height)
+    return header
+
+
 def track_surface_sequence(
     frames: list[dict],
     max_distance_rsun: float,
@@ -235,7 +259,7 @@ def track_surface_sequence(
     ]
     transitions = []
     for index in range(len(frames) - 1):
-        radius = float(frames[index + 1]["geometry"][source]["radius"])
+        geometry_key = "native_resampled" if source == "native_locally_resampled" else "helioviewer_1024"\n        radius = float(frames[index + 1]["geometry"][geometry_key]["radius"])
         transitions.append({
             "from_image_id": frames[index]["image_id"],
             "to_image_id": frames[index + 1]["image_id"],
@@ -244,8 +268,8 @@ def track_surface_sequence(
             **match_rotated_adjacent(
                 candidates[index],
                 candidates[index + 1],
-                frames[index]["wcs"],
-                frames[index + 1]["wcs"],
+                _comparison_header(frames[index]),
+                _comparison_header(frames[index + 1]),
                 radius,
                 max_distance_rsun,
                 model=model,
