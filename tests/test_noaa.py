@@ -64,3 +64,18 @@ def test_flare_events_are_sorted_newest_first():
     ]
     events = parse_flare_events(rows)
     assert events[0]["max_time"] == "2026-12-18T10:00:00Z"
+
+
+
+def test_fetch_snapshot_reports_client_initialization_error(monkeypatch):
+    from solar_wind.data.providers import noaa
+
+    def broken_client(**_kwargs):
+        raise RuntimeError("proxy configuration is invalid")
+
+    monkeypatch.setattr(noaa.httpx, "Client", broken_client)
+    result = noaa.fetch_live_snapshot(timeout=1)
+
+    assert result.metrics["wind_speed"].value is None
+    assert "connection" in result.errors
+    assert "proxy configuration is invalid" in result.errors["connection"]
