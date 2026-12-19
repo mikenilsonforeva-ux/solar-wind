@@ -9,6 +9,8 @@ from typing import Any
 
 import httpx
 
+from solar_wind.data.providers.network import normalize_proxy_environment
+
 BASE = "https://services.swpc.noaa.gov"
 ENDPOINTS = {
     "mag": "/json/rtsw/rtsw_mag_1m.json",
@@ -180,6 +182,7 @@ def fetch_live_snapshot(timeout: float = 12.0) -> LiveSnapshot:
     """Получает независимые продукты NOAA; сбой сети не обрушает весь снимок."""
     payloads: dict[str, Any] = {}
     errors: dict[str, str] = {}
+    normalize_proxy_environment()
     try:
         with httpx.Client(
             timeout=httpx.Timeout(timeout, connect=min(timeout, 6.0)),
