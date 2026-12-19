@@ -48,6 +48,31 @@ class Database:
                 );
                 CREATE INDEX IF NOT EXISTS idx_payloads_provider_time
                     ON provider_payloads(provider, received_at);
+                CREATE TABLE IF NOT EXISTS historical_monthly_indices (
+                    month TEXT NOT NULL,
+                    metric TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    count INTEGER NOT NULL,
+                    minimum REAL NOT NULL,
+                    average REAL NOT NULL,
+                    maximum REAL NOT NULL,
+                    metadata_json TEXT NOT NULL DEFAULT '{}',
+                    retrieved_at TEXT NOT NULL,
+                    PRIMARY KEY(month, metric, source)
+                );
+                CREATE INDEX IF NOT EXISTS idx_historical_indices_metric_month
+                    ON historical_monthly_indices(metric, month);
+                CREATE TABLE IF NOT EXISTS historical_import_state (
+                    month TEXT NOT NULL,
+                    metric TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    last_attempt_at TEXT NOT NULL,
+                    successful_at TEXT,
+                    last_error TEXT,
+                    PRIMARY KEY(month, metric)
+                );
+                CREATE INDEX IF NOT EXISTS idx_historical_import_status
+                    ON historical_import_state(status, month);
                 CREATE TABLE IF NOT EXISTS schema_version (
                     version INTEGER NOT NULL
                 );
@@ -195,6 +220,106 @@ class Database:
                 "MIN(value) AS minimum, AVG(value) AS average, MAX(value) AS maximum "
                 "FROM observations WHERE " + " AND ".join(clauses) +
                 " GROUP BY substr(observed_at, 1, 7) ORDER BY month ASC LIMIT ?",
+                parameters,
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+
+    def save_historical_month_result(
+        self, *, month: str, metric: str, source: str, summary: dict | None,
+        status: str, attempted_at: str, error: str | None = None,
+    ) -> None:
+        """Сохраняет месячную сводку и состояние импорта независимо по каждому индексу.
+
+        Ошибка или пустой ответ не стирают ранее успешно сохранённую сводку.
+        """
+        if status not in {"imported", "empty", "error"}:
+            raise ValueError("Недопустимый статус исторического импорта")
+        with self.connect() as connection:
+            if summary is not None:
+                count = int(summary["count"])
+                minimum = float(summary["minimum"])
+                average = float(summary["average"])
+                maximum = float(summary["maximum"])
+                if count <= 0 or not all(
+                    __import__("math").isfinite(value)
+                    for value in (minimum, average, maximum)
+                ):
+                    raise ValueError("Некорректная месячная сводка")
+                metadata = {
+                    key: value for key, value in summary.items()
+                    if key not in {"count", "minimum", "average", "maximum"}
+                }
+                connection.execute(
+                    """
+                    INSERT INTO historical_monthly_indices
+                        (month, metric, source, count, minimum, average, maximum,
+                         metadata_json, retrieved_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(month, metric, source) DO UPDATE SET
+                        count=excluded.count, minimum=excluded.minimum,
+                        average=excluded.average, maximum=excluded.maximum,
+                        metadata_json=excluded.metadata_json,
+                        retrieved_at=excluded.retrieved_at
+                    """,
+                    (month, metric, source, count, minimum, average, maximum,
+                     json.dumps(metadata, ensure_ascii=False), attempted_at),
+                )
+            connection.execute(
+                """
+                INSERT INTO historical_import_state
+                    (month, metric, status, last_attempt_at, successful_at, last_error)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(month, metric) DO UPDATE SET
+                    status=excluded.status,
+                    last_attempt_at=excluded.last_attempt_at,
+                    successful_at=COALESCE(excluded.successful_at,
+                                           historical_import_state.successful_at),
+                    last_error=excluded.last_error
+                """,
+                (month, metric, status, attempted_at,
+                 attempted_at if summary is not None else None, error),
+            )
+
+    def list_historical_months(
+        self, metric: str | None = None, *, limit: int = 1200,
+    ) -> list[dict]:
+        """Возвращает только реально сохранённые месячные сводки."""
+        parameters: list[object] = []
+        where = ""
+        if metric:
+            where = " WHERE metric = ?"
+            parameters.append(metric)
+        parameters.append(max(1, min(int(limit), 1200)))
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT month, metric, source, count, minimum, average, maximum, "
+                "metadata_json, retrieved_at FROM historical_monthly_indices"
+                + where + " ORDER BY month ASC, metric ASC LIMIT ?",
+                parameters,
+            ).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            item["metadata"] = json.loads(item.pop("metadata_json"))
+            result.append(item)
+        return result
+
+    def list_historical_import_state(
+        self, *, status: str | None = None, limit: int = 1200,
+    ) -> list[dict]:
+        """Возвращает журнал попыток; ошибки и пустые месяцы можно повторить."""
+        parameters: list[object] = []
+        where = ""
+        if status:
+            where = " WHERE status = ?"
+            parameters.append(status)
+        parameters.append(max(1, min(int(limit), 1200)))
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT month, metric, status, last_attempt_at, successful_at, last_error "
+                "FROM historical_import_state" + where
+                + " ORDER BY month ASC, metric ASC LIMIT ?",
                 parameters,
             ).fetchall()
         return [dict(row) for row in rows]
