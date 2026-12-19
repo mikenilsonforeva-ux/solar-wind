@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 
 from solar_wind.data.database import Database
 from solar_wind.data.historical_archive import HistoricalIndexArchive
+from solar_wind.analysis.solar_cycles import align_cycle_months
 
 _INDEX_INFO = {
     "F10.7": "GFZ Potsdam Fobs",
@@ -127,7 +128,47 @@ class HistoricalArchivePage(QWidget):
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table, 1)
+
+        cycle_title = QLabel("Сравнение солнечных циклов по фазе от минимума")
+        cycle_title.setObjectName("pageTitle")
+        layout.addWidget(cycle_title)
+        cycle_note = QLabel(
+            "Месяц 0 — официальный месяц минимума WDC-SILSO. Сравниваются месячные "
+            "средние одного и того же индекса; отсутствующие месяцы показаны как пропуски, "
+            "без интерполяции. Это сравнение фаз, а не прогноз."
+        )
+        cycle_note.setWordWrap(True)
+        layout.addWidget(cycle_note)
+        cycle_controls = QHBoxLayout()
+        self.cycle_metric = QComboBox()
+        for metric in ("F10.7", "Ap", "SYM-H"):
+            self.cycle_metric.addItem(metric, metric)
+        self.cycle_horizon = QComboBox()
+        for months in (12, 24, 36, 60, 120):
+            self.cycle_horizon.addItem(f"{months} месяцев", months)
+        self.cycle_horizon.setCurrentIndex(3)
+        self.cycle_metric.currentIndexChanged.connect(self.refresh_cycle_comparison)
+        self.cycle_horizon.currentIndexChanged.connect(self.refresh_cycle_comparison)
+        cycle_controls.addWidget(QLabel("Индекс:"))
+        cycle_controls.addWidget(self.cycle_metric)
+        cycle_controls.addWidget(QLabel("Фаза:"))
+        cycle_controls.addWidget(self.cycle_horizon)
+        cycle_controls.addStretch()
+        layout.addLayout(cycle_controls)
+        self.cycle_status = QLabel("Сравнение появится после импорта исторических месяцев.")
+        self.cycle_status.setWordWrap(True)
+        layout.addWidget(self.cycle_status)
+        self.cycle_table = QTableWidget(0, 6)
+        self.cycle_table.setHorizontalHeaderLabels([
+            "Цикл", "Месяцев от минимума", "Календарный месяц UTC",
+            "Среднее значение", "Точек в месяце", "Статус покрытия",
+        ])
+        self.cycle_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.cycle_table.setAlternatingRowColors(True)
+        self.cycle_table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.cycle_table, 1)
         self.refresh()
+        self.refresh_cycle_comparison()
 
     def _start_worker(self, months: list[tuple[int, int]], label: str) -> None:
         if not months:
@@ -223,3 +264,35 @@ class HistoricalArchivePage(QWidget):
             self.worker.cancel()
             self.worker.wait(60_000)
         super().closeEvent(event)
+
+    def refresh_cycle_comparison(self) -> None:
+        metric = self.cycle_metric.currentData()
+        horizon = self.cycle_horizon.currentData()
+        records = self.database.list_historical_months(metric, limit=1200)
+        rows = align_cycle_months(
+            records, metric=metric, months_after_minimum=horizon,
+        )
+        self.cycle_table.setRowCount(len(rows))
+        present = 0
+        for row_index, item in enumerate(rows):
+            has_value = item["value"] is not None
+            present += int(has_value)
+            values = (
+                f'Цикл {item["cycle"]}',
+                item["elapsed_month"],
+                item["calendar_month"],
+                f'{item["value"]:.4g}' if has_value else "—",
+                item["count"] if has_value else "—",
+                "Есть данные" if has_value else "Нет данных",
+            )
+            for column, value in enumerate(values):
+                self.cycle_table.setItem(
+                    row_index, column, QTableWidgetItem(str(value))
+                )
+        total = len(rows)
+        percent = 100.0 * present / total if total else 0.0
+        self.cycle_status.setText(
+            f"{metric}: заполнено {present} из {total} месячных точек "
+            f"({percent:.1f}%). В выборку включены только сохранённые сводки; "
+            "сравниваются одинаковые номера месяцев от официальных минимумов."
+        )
