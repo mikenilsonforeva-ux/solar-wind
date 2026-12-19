@@ -81,14 +81,17 @@ def fetch_aia304_image(
         )
         image_response.raise_for_status()
         content_type = image_response.headers.get("content-type", "").lower()
-        if "image" not in content_type:
-            raise ValueError(
-                "Helioviewer вернул неожиданный тип изображения: "
-                f"{content_type or 'не указан'}"
-            )
         image = image_response.content
         if not image or len(image) > MAX_IMAGE_BYTES:
             raise ValueError("Helioviewer вернул пустое или слишком большое изображение.")
+        # The API documents a binary image response, but deployments/proxies
+        # may label it application/octet-stream. Validate the requested JPEG
+        # by its file signature instead of relying on the HTTP MIME label.
+        if not image.startswith(b"\\xff\\xd8\\xff"):
+            raise ValueError(
+                "Helioviewer вернул данные, не являющиеся JPEG-изображением "
+                f"(Content-Type: {content_type or 'не указан'})."
+            )
 
         observed_at = str(metadata.get("date") or "")
         if not observed_at:
