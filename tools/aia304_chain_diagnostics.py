@@ -134,7 +134,7 @@ def analyze(report: dict, thresholds: list[float]) -> dict:
                     "pixel_mask": {
                         str(threshold): summarize_masks(
                             candidates, threshold,
-                            frame["detector"]["geometry"][
+                            frame["geometry"][
                                 "native_resampled" if side == "native_locally_resampled" else "helioviewer_1024"
                             ]["radius"],
                         )
