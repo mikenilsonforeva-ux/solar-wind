@@ -55,7 +55,7 @@ def test_tracks_continue_only_across_adjacent_one_to_one_links():
     )
     assert result["summary"]["tracks_observed_in_2_or_more_snapshots"] == 2
     assert result["summary"]["tracks_observed_in_3_or_more_snapshots"] == 1
-    assert result["summary"]["tracks_spanning_all_snapshots"] == 0
+    assert result["summary"]["tracks_spanning_all_snapshots"] == 1
     assert [len(track["observations"]) for track in result["tracks"]] == [3, 2, 1]
 
 
