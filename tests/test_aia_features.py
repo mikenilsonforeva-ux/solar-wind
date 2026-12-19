@@ -49,3 +49,51 @@ def test_empty_image_returns_no_candidates():
     )
     assert result.prominences == ()
     assert result.filaments == ()
+
+
+def test_discards_small_isolated_bright_and_dark_noise():
+    width = height = 64
+    pixels = _image()
+    # Three-pixel components are below the default minimum area.
+    _paint(pixels, width, 32, 8, 35, 9, 255)
+    _paint(pixels, width, 31, 31, 34, 32, 0)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height, center_x=32, center_y=32, radius=18,
+    )
+
+    assert result.prominences == ()
+    assert result.filaments == ()
+
+
+def test_candidate_confidence_is_bounded_and_positive():
+    width = height = 64
+    pixels = _image()
+    for y in range(height):
+        for x in range(width):
+            if (x - 32) ** 2 + (y - 32) ** 2 <= 18 ** 2:
+                pixels[y * width + x] = 150
+    _paint(pixels, width, 32, 8, 36, 12, 250)
+    _paint(pixels, width, 29, 29, 34, 31, 5)
+
+    result = detect_aia304_candidates(
+        bytes(pixels), width, height, center_x=32, center_y=32, radius=18,
+        min_component_pixels=4,
+    )
+
+    assert 0 < result.prominences[0].confidence <= 1
+    assert 0 < result.filaments[0].confidence <= 1
+
+
+def test_rejects_non_finite_disk_geometry():
+    import math
+
+    pixels = bytes([80] * (64 * 64))
+    try:
+        detect_aia304_candidates(
+            pixels, 64, 64, center_x=math.nan, center_y=32, radius=18,
+        )
+    except ValueError as exc:
+        assert "конечными" in str(exc)
+    else:
+        raise AssertionError("Ожидалась ошибка неконечной геометрии")
