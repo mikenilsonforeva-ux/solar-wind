@@ -117,6 +117,7 @@ class MainWindow(QMainWindow):
 
     def _overview_page(self) -> QWidget:
         page = QWidget()
+        page.setObjectName("overviewPage")
         layout = QVBoxLayout(page)
         header = QHBoxLayout()
         title = QLabel("Космическая погода · оперативная сводка")
@@ -210,11 +211,22 @@ class MainWindow(QMainWindow):
             QLabel#connection { color: palette(highlight); padding: 4px 0 10px 0; }
             QFrame#metricCard { background: palette(alternate-base); border: 1px solid palette(mid);
                                 border-radius: 10px; }
-            QLabel#cardTitle { color: palette(mid); font-size: 10px; font-weight: 700; }
-            QLabel#cardValue { font-size: 27px; font-weight: 650; }
-            QLabel#cardUnit { color: palette(mid); padding-bottom: 4px; }
-            QLabel#cardMeta, QLabel#muted { color: palette(mid); font-size: 10px; }
-            QLabel#flareLabel { font-size: 15px; font-weight: 600; padding: 10px 0; }
+            QWidget#overviewPage QLabel#cardTitle {
+                color: palette(text); font-size: 11px; font-weight: 700;
+            }
+            QWidget#overviewPage QLabel#cardValue {
+                color: palette(text); font-size: 27px; font-weight: 650;
+            }
+            QWidget#overviewPage QLabel#cardUnit {
+                color: palette(text); padding-bottom: 4px; font-size: 12px;
+            }
+            QWidget#overviewPage QLabel#cardMeta,
+            QWidget#overviewPage QLabel#muted {
+                color: palette(text); font-size: 11px;
+            }
+            QWidget#overviewPage QLabel#flareLabel {
+                color: palette(text); font-size: 15px; font-weight: 600; padding: 10px 0;
+            }
             QPushButton { padding: 8px 14px; }
         """)
         return page
