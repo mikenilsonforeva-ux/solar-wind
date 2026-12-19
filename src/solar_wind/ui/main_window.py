@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone, timedelta
 
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
@@ -12,6 +13,11 @@ from PySide6.QtWidgets import (
 )
 
 from solar_wind.data.providers.noaa import flare_class
+from solar_wind.data.database import Database
+from solar_wind.models.observation import DataKind, Observation
+from solar_wind.ui.space_weather_pages import (
+    AnalyticsPage, GeomagneticPage, HistoryPage, SolarWindPage,
+)
 from solar_wind.ui.live_worker import LiveDataWorker
 from solar_wind.ui.solar_page import SolarPage
 
@@ -63,8 +69,12 @@ class MetricCard(QFrame):
 class MainWindow(QMainWindow):
     REFRESH_INTERVAL_MS = 60_000
 
-    def __init__(self) -> None:
+    def __init__(self, database: Database | None = None) -> None:
         super().__init__()
+        self.database = database or Database(
+            __import__('solar_wind.config', fromlist=['app_data_dir']).app_data_dir() / 'solar_wind.sqlite3'
+        )
+        self.database.initialize()
         self.setWindowTitle("Solar Wind — солнечная обсерватория")
         self.resize(1240, 820)
         self.setMinimumSize(940, 640)
@@ -75,18 +85,14 @@ class MainWindow(QMainWindow):
         tabs.addTab(self._activity_page(), "Активность")
         self.solar_page = SolarPage()
         tabs.addTab(self.solar_page, "Солнце")
-        tabs.addTab(self._placeholder_page(
-            "Скорость, плотность, температура и магнитное поле солнечного ветра"
-        ), "Солнечный ветер")
-        tabs.addTab(self._placeholder_page(
-            "Kp, Ap, Dst и шкала геомагнитных бурь NOAA"
-        ), "Геомагнетизм")
-        tabs.addTab(self._placeholder_page(
-            "Архивы, диапазоны дат и импорт исторических рядов"
-        ), "История")
-        tabs.addTab(self._placeholder_page(
-            "Графики, сравнение циклов и экспорт результатов"
-        ), "Аналитика")
+        self.wind_page = SolarWindPage()
+        tabs.addTab(self.wind_page, "Солнечный ветер")
+        self.geomagnetic_page = GeomagneticPage()
+        tabs.addTab(self.geomagnetic_page, "Геомагнетизм")
+        self.history_page = HistoryPage(self.database)
+        tabs.addTab(self.history_page, "История")
+        self.analytics_page = AnalyticsPage(self.database)
+        tabs.addTab(self.analytics_page, "Аналитика")
         self.setCentralWidget(tabs)
         self.statusBar().showMessage("Подключение к NOAA SWPC…")
 
@@ -256,8 +262,45 @@ class MainWindow(QMainWindow):
             "с оперативной сводкой"
         )
 
+    def _persist_metrics(self, metrics: dict) -> None:
+        received = datetime.now(timezone.utc)
+        for key, metric in metrics.items():
+            value = metric.get("value")
+            observed = metric.get("observed_at")
+            if value is None or not observed:
+                continue
+            try:
+                timestamp = datetime.fromisoformat(str(observed).replace("Z", "+00:00"))
+                if timestamp.tzinfo is None:
+                    timestamp = timestamp.replace(tzinfo=timezone.utc)
+            except ValueError:
+                logger.warning("Некорректное время измерения %s: %r", key, observed)
+                continue
+            try:
+                self.database.save_observation(Observation(
+                    metric=key,
+                    value=float(value),
+                    unit=str(metric.get("unit") or ""),
+                    observed_at=timestamp,
+                    received_at=received,
+                    source=str(metric.get("source") or "NOAA SWPC"),
+                    kind=DataKind.OBSERVATION,
+                ))
+            except (TypeError, ValueError):
+                logger.exception("Не удалось сохранить наблюдение %s", key)
+
     def _show_snapshot(self, snapshot: dict) -> None:
         metrics = snapshot.get("metrics", {})
+        self._persist_metrics(metrics)
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        snapshot["wind_history"] = {
+            key: self.database.list_observations(metric=key, since=cutoff, limit=1440)
+            for key in ("wind_speed", "density", "temperature", "bt", "bz")
+        }
+        self.wind_page.update_snapshot(snapshot)
+        self.geomagnetic_page.update_snapshot(snapshot)
+        self.history_page.refresh()
+        self.analytics_page.refresh()
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
