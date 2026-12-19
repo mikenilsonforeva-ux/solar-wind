@@ -1,8 +1,8 @@
 """Near-real-time SOHO/LASCO coronagraph browse images.
 
 The NRL CGI endpoints publish the latest C2/C3 JPEG images. They are quick-look
-products, not calibrated science images; observation time is reported only when
-the HTTP response supplies a trustworthy Last-Modified header.
+products, not calibrated science images; HTTP file-modification time is reported only
+when the response supplies a valid Last-Modified header.
 """
 from __future__ import annotations
 
