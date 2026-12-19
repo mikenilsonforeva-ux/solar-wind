@@ -171,7 +171,9 @@ def detect_aia304_candidates(
 
     Input is one byte per pixel (8-bit grayscale). Regions are selected by
     normalized distance from the supplied disk center. Radial median
-    backgrounds compensate for broad brightness gradients; robust median/MAD
+    backgrounds compensate for broad brightness gradients; the inner 6% beyond
+    the photospheric radius is excluded to avoid treating the bright 304 Å limb
+    halo as off-limb structure; robust median/MAD
     thresholds are applied to positive contrast in each region. Large
     tangential limb arcs are excluded from the prominence list because they
     are more consistent with diffuse limb glow than localized structures.
@@ -189,7 +191,7 @@ def detect_aia304_candidates(
     if min_component_pixels < 1:
         raise ValueError("min_component_pixels должен быть положительным.")
 
-    inner2 = (radius * 1.02) ** 2
+    inner2 = (radius * 1.06) ** 2
     outer2 = (radius * 1.38) ** 2
     disk2 = (radius * 0.94) ** 2
 
@@ -219,7 +221,7 @@ def detect_aia304_candidates(
             distance = distance2 ** 0.5
             if inner2 <= distance2 <= outer2:
                 annulus[index] = 1
-                fraction = (distance / radius - 1.02) / 0.36
+                fraction = (distance / radius - 1.06) / 0.32
                 radial_band = min(
                     radial_bands - 1,
                     max(0, int(fraction * radial_bands)),
