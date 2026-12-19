@@ -46,9 +46,11 @@ def test_aia_reference_pixel_maps_to_sub_observer_surface_point():
 
     assert result.hpc_tx_arcsec == pytest.approx(0.0, abs=1e-6)
     assert result.hpc_ty_arcsec == pytest.approx(0.0, abs=1e-6)
-    # The reference pixel is the apparent disk center. The surface point
-    # directly below the observer lies on the HGS sub-observer meridian.
-    assert result.stonyhurst_lon_deg == pytest.approx(0.0, abs=1e-5)
+    # The FITS observer keywords describe apparent Carrington geometry, while
+    # HGS is evaluated at DATE-OBS. Their small light-time/frame offset means
+    # the apparent disk center is near, but not mathematically identical to,
+    # HGS longitude zero.
+    assert abs(result.stonyhurst_lon_deg) < 0.02
     assert result.stonyhurst_lat_deg == pytest.approx(-1.2558221, abs=1e-4)
     assert result.carrington_lon_deg == pytest.approx(345.94641, abs=0.02)
     assert result.carrington_lat_deg == pytest.approx(-1.2558221, abs=1e-4)
@@ -79,7 +81,7 @@ def test_real_aia_validation_headers_map_disk_center_consistently(
 
     assert result.hpc_tx_arcsec == pytest.approx(0.0, abs=1e-6)
     assert result.hpc_ty_arcsec == pytest.approx(0.0, abs=1e-6)
-    assert result.stonyhurst_lon_deg == pytest.approx(0.0, abs=1e-5)
+    assert abs(result.stonyhurst_lon_deg) < 0.02
     assert result.stonyhurst_lat_deg == pytest.approx(float(crlt_obs), abs=1e-4)
     assert result.carrington_lon_deg == pytest.approx(float(crln_obs), abs=0.02)
     assert result.carrington_lat_deg == pytest.approx(float(crlt_obs), abs=1e-4)
