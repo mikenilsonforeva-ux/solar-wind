@@ -41,6 +41,9 @@ def _components(
     kind: str,
     threshold: float,
     direction: str,
+    center_x: float | None = None,
+    center_y: float | None = None,
+    radius: float | None = None,
 ) -> list[FeatureCandidate]:
     """Extract 8-connected regions and score only pixels in each region."""
     visited = bytearray(width * height)
@@ -53,6 +56,7 @@ def _components(
         visited[index] = 1
         stack = [index]
         component_values: list[int] = []
+        component_indices: list[int] = []
         min_x = max_x = index % width
         min_y = max_y = index // width
 
@@ -60,6 +64,7 @@ def _components(
             current = stack.pop()
             x, y = current % width, current // width
             component_values.append(pixels[current])
+            component_indices.append(current)
             min_x, max_x = min(min_x, x), max(max_x, x)
             min_y, max_y = min(min_y, y), max(max_y, y)
 
@@ -82,6 +87,39 @@ def _components(
             or max_x == width - 1 or max_y == height - 1
         ):
             continue
+
+        # Large structures running along the limb are usually diffuse coronal
+        # background, not localized prominence candidates. Compare their
+        # radial and tangential extents in the local polar frame.
+        if (
+            direction == "bright"
+            and center_x is not None
+            and center_y is not None
+            and radius is not None
+            and count >= max(min_pixels, 20)
+        ):
+            mean_x = sum(i % width for i in component_indices) / count
+            mean_y = sum(i // width for i in component_indices) / count
+            dx, dy = mean_x - center_x, mean_y - center_y
+            distance = max(1e-6, (dx * dx + dy * dy) ** 0.5)
+            radial_x, radial_y = dx / distance, dy / distance
+            radial_values = [
+                ((i % width) - mean_x) * radial_x
+                + ((i // width) - mean_y) * radial_y
+                for i in component_indices
+            ]
+            tangent_values = [
+                -((i % width) - mean_x) * radial_y
+                + ((i // width) - mean_y) * radial_x
+                for i in component_indices
+            ]
+            radial_span = max(radial_values) - min(radial_values)
+            tangent_span = max(tangent_values) - min(tangent_values)
+            if (
+                tangent_span > max(radius * 0.12, radial_span * 1.8)
+                and tangent_span > radius * 0.20
+            ):
+                continue
 
         component_level = median(component_values)
         if direction == "bright":
@@ -134,7 +172,9 @@ def detect_aia304_candidates(
     Input is one byte per pixel (8-bit grayscale). Regions are selected by
     normalized distance from the supplied disk center. Radial median
     backgrounds compensate for broad brightness gradients; robust median/MAD
-    thresholds are applied to positive contrast in each region.
+    thresholds are applied to positive contrast in each region. Large
+    tangential limb arcs are excluded from the prominence list because they
+    are more consistent with diffuse limb glow than localized structures.
 
     Candidate confidence is a normalized intensity distance from the relevant
     threshold. It is not a probability that the structure is a prominence or
@@ -252,8 +292,8 @@ def detect_aia304_candidates(
 
     bright_samples = [bright_residual[i] for i, selected in enumerate(annulus) if selected]
     dark_samples = [dark_residual[i] for i, selected in enumerate(disk) if selected]
-    bright_threshold = _robust_threshold(bright_samples, "bright", 4.0)
-    dark_threshold = _robust_threshold(dark_samples, "bright", 3.5)
+    bright_threshold = _robust_threshold(bright_samples, "bright", 5.5)
+    dark_threshold = _robust_threshold(dark_samples, "bright", 4.5)
 
     bright: list[FeatureCandidate] = []
     if bright_threshold is not None:
@@ -266,6 +306,9 @@ def detect_aia304_candidates(
             kind="prominence_candidate",
             threshold=bright_threshold,
             direction="bright",
+            center_x=center_x,
+            center_y=center_y,
+            radius=radius,
         )
 
     dark: list[FeatureCandidate] = []
