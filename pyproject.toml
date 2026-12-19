@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+astronomy = ["astropy>=6.1", "sunpy>=6.1"]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 charts = ["pyqtgraph>=0.13.7"]
 
