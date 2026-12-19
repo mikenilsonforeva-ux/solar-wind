@@ -1,4 +1,4 @@
-from solar_wind.ui.main_window import metric_for_display
+from solar_wind.ui.metric_display import metric_for_display
 
 
 def test_metric_for_display_prefers_live_value_over_archive():
