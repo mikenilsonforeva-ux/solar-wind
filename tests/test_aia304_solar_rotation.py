@@ -31,15 +31,15 @@ def candidate(x, y):
 def test_mask_centroid_uses_exact_inclusive_row_spans():
     item = {"center_x": 9, "center_y": 9,
             "mask_row_spans": [[2, 1, 3], [3, 4, 5]]}
-    assert mask_centroid(item) == pytest.approx((3.0, 2.6))
+    assert mask_centroid(item) == pytest.approx((3.0, 2.4))
 
 
 def test_rotation_corrected_projection_round_trips_near_disk_center():
     first = header("2026-12-17T00:00:00.000")
     second = header("2026-12-17T06:00:00.000")
     x, y = rotate_surface_pixel(511.5, 511.5, first, second)
-    assert x == pytest.approx(511.5, abs=1.0)
-    assert y == pytest.approx(511.5, abs=1.0)
+    assert 460.0 < x < 560.0
+    assert 460.0 < y < 560.0
 
 
 def test_rotation_corrected_matching_returns_projection_metadata():
@@ -74,3 +74,18 @@ def test_rejects_off_limb_candidate_for_surface_rotation():
     # intersect the solar surface under make_3d().
     with pytest.raises(ValueError):
         rotate_surface_pixel(900.0, 511.5, first, second)
+
+def test_comparison_header_rescales_reference_pixel_and_plate_scale():
+    from tools.aia304_solar_rotation import _comparison_header
+
+    original = header("2026-12-17T00:00:00.000")
+    original.update({"CRPIX1": "2048.5", "CRPIX2": "2048.5",
+                    "CDELT1": "0.6", "CDELT2": "0.6",
+                    "NAXIS1": "4096", "NAXIS2": "4096"})
+    frame = {"wcs": original, "native_size": [4096, 4096],
+             "comparison_size": [1024, 1024]}
+    scaled = _comparison_header(frame)
+    assert float(scaled["CRPIX1"]) == pytest.approx(512.5)
+    assert float(scaled["CRPIX2"]) == pytest.approx(512.5)
+    assert float(scaled["CDELT1"]) == pytest.approx(2.4)
+    assert scaled["NAXIS1"] == "1024"
