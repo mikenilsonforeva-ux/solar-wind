@@ -10,6 +10,8 @@ from typing import Any
 
 import httpx
 
+from solar_wind.data.providers.network import normalize_proxy_environment
+
 # Текстовый SRS — ежедневный отчёт о видимых на диске областях.
 URL = "https://services.swpc.noaa.gov/text/solar-regions.txt"
 JSON_URL = "https://services.swpc.noaa.gov/json/solar_regions.json"
@@ -250,6 +252,7 @@ def match_donki_region(
 
 def fetch_active_regions(timeout: float = 20.0) -> list[ActiveRegion]:
     """Загружает текущий ежедневный отчёт NOAA Solar Region Summary."""
+    normalize_proxy_environment()
     with httpx.Client(
         timeout=timeout,
         headers={"User-Agent": "SolarWind/0.4"},
