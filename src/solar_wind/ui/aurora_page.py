@@ -21,6 +21,17 @@ class AuroraPage(QWidget):
         self.status.setObjectName("muted")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self.conditions = QLabel("Местные условия наблюдения: ожидание прогноза облачности…")
+        self.conditions.setWordWrap(True)
+        self.conditions.setObjectName("flareLabel")
+        layout.addWidget(self.conditions)
+        self.conditions_meta = QLabel(
+            "Облачность и высота Солнца показываются отдельно от вероятности NOAA; "
+            "не рассчитывается неподтверждённая вероятность видимости сияния."
+        )
+        self.conditions_meta.setWordWrap(True)
+        self.conditions_meta.setObjectName("muted")
+        layout.addWidget(self.conditions_meta)
         self.table = QTableWidget(0, 3)
         self.table.setHorizontalHeaderLabels(["Широта, °", "Долгота, °", "Вероятность, %"])
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -40,6 +51,29 @@ class AuroraPage(QWidget):
         note.setWordWrap(True)
         note.setObjectName("muted")
         layout.addWidget(note)
+
+    def set_conditions(self, data: dict | None, error: str | None = None) -> None:
+        if not data:
+            self.conditions.setText("Местные условия наблюдения недоступны.")
+            self.conditions_meta.setText(error or "Нет проверенного прогноза облачности.")
+            return
+        cloud = data.get("cloud_cover_percent")
+        cloud_text = f"{cloud:.0f}%" if isinstance(cloud, (int, float)) else "нет данных"
+        elevation = data.get("solar_elevation_degrees")
+        elevation_text = f"{elevation:.1f}°" if isinstance(elevation, (int, float)) else "—"
+        self.conditions.setText(
+            f"{data.get('location', 'Место наблюдения')} · "
+            f"облачность: {cloud_text} · Солнце: {elevation_text} "
+            f"({data.get('darkness', 'состояние неизвестно')})"
+        )
+        self.conditions_meta.setText(
+            f"Облачность на {data.get('forecast_time', '—')} UTC · "
+            f"получено: {data.get('retrieved_at', '—')} UTC · "
+            f"координаты: {data.get('latitude')}, {data.get('longitude')} · "
+            f"Open-Meteo; ближайший почасовой срок отличается от целевого на "
+            f"{data.get('time_offset_minutes', '—')} мин."
+            + (f" · предупреждение: {error}" if error else "")
+        )
 
     def set_data(self, data: dict | None, error: str | None = None) -> None:
         if not data:

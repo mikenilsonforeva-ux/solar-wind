@@ -31,6 +31,14 @@ def test_pages_accept_empty_and_partial_snapshots(app):
                      "northern_max_probability": 42.0, "northern_points": [],
                      "observation_time": "2026-12-19T20:00:00+00:00",
                      "forecast_time": "2026-12-19T20:30:00+00:00"})
+    aurora.set_conditions({
+        "location": "Test", "cloud_cover_percent": 45,
+        "solar_elevation_degrees": -12.5, "darkness": "Астрономические сумерки",
+        "forecast_time": "2026-12-19T20:00:00+00:00",
+        "retrieved_at": "2026-12-19T19:50:00+00:00",
+        "latitude": 51.0, "longitude": 2.0, "time_offset_minutes": 10,
+    })
+    aurora.set_conditions(None, "offline")
     aurora.grab()
     cme_page = CmePage()
     cme_page.set_events([], "нет сети")

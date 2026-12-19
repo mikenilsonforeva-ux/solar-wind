@@ -10,6 +10,7 @@ from solar_wind.analysis.event_linking import link_flares
 from solar_wind.data.providers.donki import fetch_cme, fetch_flr
 from solar_wind.data.providers.lasco import fetch_lasco_images
 from solar_wind.data.providers.aurora import fetch_ovation
+from solar_wind.data.providers.aurora_conditions import fetch_local_conditions
 from solar_wind.data.providers.geomagnetic import fetch_geomagnetic
 from solar_wind.data.providers.noaa import fetch_live_snapshot
 from solar_wind.data.providers.solar_regions import (
@@ -73,6 +74,15 @@ class LiveDataWorker(QThread):
                 logger.exception("Не удалось получить прогноз сияния NOAA OVATION")
                 snapshot["aurora"] = None
                 snapshot["aurora_error"] = str(exc)
+
+            try:
+                forecast_time = (snapshot.get("aurora") or {}).get("forecast_time")
+                snapshot["aurora_conditions"] = fetch_local_conditions(forecast_time=forecast_time)
+                snapshot["aurora_conditions_error"] = None
+            except Exception as exc:  # noqa: BLE001 - местная погода не должна ломать NOAA
+                logger.exception("Не удалось получить местные условия наблюдения сияния")
+                snapshot["aurora_conditions"] = None
+                snapshot["aurora_conditions_error"] = str(exc)
 
             # Quick-look изображения короны загружаются независимо от каталога CME.
             try:
