@@ -113,27 +113,37 @@ def pixel_to_heliographic_surface(
     if not hasattr(hpc, "make_3d"):
         raise ValueError("WCS не преобразован в координатную систему Helioprojective.")
 
+    # RSUN_REF is the solar radius used by the source FITS data. SunPy's
+    # default photospheric radius is different, so carry the header value
+    # through every frame involved in the 2D-to-3D surface intersection.
+    obstime = Time(str(scaled["DATE-OBS"]))
+    rsun = float(scaled["RSUN_REF"]) * u.m
+    if not isfinite(float(scaled["RSUN_REF"])) or float(scaled["RSUN_REF"]) <= 0:
+        raise ValueError("RSUN_REF должен быть положительным конечным числом.")
+
     # CRLN_OBS/CRLT_OBS/DSUN_OBS describe the observer in apparent
     # Carrington coordinates. Helioprojective.observer, however, must be a
     # HeliographicStonyhurst coordinate (not an HGC frame). Build the
     # observer's self-referenced HGC coordinate, then explicitly transform
     # that location to HGS before attaching it to the HPC frame.
-    obstime = Time(str(scaled["DATE-OBS"]))
     observer_hgc = HGC(
         float(scaled["CRLN_OBS"]) * u.deg,
         float(scaled["CRLT_OBS"]) * u.deg,
         float(scaled["DSUN_OBS"]) * u.m,
         obstime=obstime,
         observer="self",
+        rsun=rsun,
     )
-    observer = observer_hgc.transform_to(HGS(obstime=obstime))
-    hpc = hpc.replicate(observer=observer, obstime=obstime)
+    observer = observer_hgc.transform_to(HGS(obstime=obstime, rsun=rsun))
+    hpc = hpc.replicate(observer=observer, obstime=obstime, rsun=rsun)
     surface = hpc.make_3d()
     if not isfinite(float(surface.distance.to_value(u.m))):
         raise ValueError("Пиксель находится вне солнечного диска; высота структуры неизвестна.")
 
-    hgs = surface.transform_to(HGS(obstime=obstime))
-    hgc = surface.transform_to(HGC(obstime=obstime, observer=observer))
+    hgs = surface.transform_to(HGS(obstime=obstime, rsun=rsun))
+    hgc = surface.transform_to(
+        HGC(obstime=obstime, observer=observer, rsun=rsun)
+    )
     return SolarSurfaceCoordinate(
         pixel_x=float(pixel_x),
         pixel_y=float(pixel_y),
