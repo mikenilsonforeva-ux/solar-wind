@@ -256,8 +256,17 @@ class MainWindow(QMainWindow):
                 "Нет локальных наблюдений · подключитесь к сети или импортируйте архив"
             )
             return
+        forecast_rows = self.database.list_observations(metric="kp_forecast", limit=200)
+        forecast = [
+            {"time_tag": row["observed_at"], "kp": row["value"],
+             "status": row.get("quality") or "predicted", "noaa_scale": ""}
+            for row in forecast_rows if row["value"] is not None
+        ]
+        forecast_fetched_at = max((row["received_at"] for row in forecast_rows), default=None)
         snapshot = {
             "metrics": metrics,
+            "kp_forecast": forecast,
+            "forecast_fetched_at": forecast_fetched_at,
             "wind_history": wind_history,
             "kp_history": [
                 {"kp": row["value"], "time_tag": row["observed_at"]}
@@ -268,6 +277,7 @@ class MainWindow(QMainWindow):
         self.wind_page.update_snapshot(snapshot)
         self.geomagnetic_page.update_snapshot(snapshot)
         self.analytics_page.update_assessment(snapshot)
+        self.analytics_page.update_forecast(snapshot)
         for key, card in self.cards.items():
             card.set_metric(
                 metrics.get(key, {}),
@@ -388,10 +398,40 @@ class MainWindow(QMainWindow):
                     logger.debug("Пропущена некорректная точка %s: %r", metric, point)
         self.database.save_observations(observations)
 
+    def _persist_forecast(self, points: list[dict], fetched_at: str | None) -> None:
+        if not points or not fetched_at:
+            return
+        try:
+            received = datetime.fromisoformat(str(fetched_at).replace("Z", "+00:00"))
+            if received.tzinfo is None:
+                received = received.replace(tzinfo=timezone.utc)
+        except ValueError:
+            logger.warning("Некорректное время выпуска прогноза NOAA: %r", fetched_at)
+            return
+        observations = []
+        for point in points:
+            try:
+                stamp = datetime.fromisoformat(str(point["time_tag"]).replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                value = float(point["kp"])
+                if not 0 <= value <= 9:
+                    continue
+                observations.append(Observation(
+                    metric="kp_forecast", value=value, unit="Kp",
+                    observed_at=stamp, received_at=received,
+                    source="NOAA SWPC planetary Kp forecast",
+                    kind=DataKind.FORECAST, quality=str(point.get("status") or "predicted"),
+                ))
+            except (KeyError, TypeError, ValueError):
+                logger.debug("Пропущена некорректная точка прогноза: %r", point)
+        self.database.replace_forecast_observations(observations)
+
     def _show_snapshot(self, snapshot: dict) -> None:
         metrics = snapshot.get("metrics", {})
         self._persist_metrics(metrics)
         self._persist_history_series(snapshot)
+        self._persist_forecast(snapshot.get("kp_forecast", []), snapshot.get("fetched_at"))
         cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
         snapshot["wind_history"] = {
             key: self.database.list_observations(metric=key, since=cutoff, limit=1440)
@@ -402,6 +442,7 @@ class MainWindow(QMainWindow):
         self.history_page.refresh()
         self.analytics_page.refresh()
         self.analytics_page.update_assessment(snapshot)
+        self.analytics_page.update_forecast(snapshot)
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             precision = 3 if key == "kp" else 2 if key == "xray" else 1
