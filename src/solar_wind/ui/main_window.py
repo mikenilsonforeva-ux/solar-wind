@@ -94,6 +94,7 @@ class MainWindow(QMainWindow):
         tabs.addTab(self.analytics_page, "Аналитика")
         self.setCentralWidget(tabs)
         self.statusBar().showMessage("Подключение к NOAA SWPC…")
+        self._load_cached_observations()
 
         self.refresh_timer = QTimer(self)
         self.refresh_timer.setInterval(self.REFRESH_INTERVAL_MS)
@@ -222,6 +223,53 @@ class MainWindow(QMainWindow):
         source.setObjectName("muted")
         layout.addWidget(source)
         return page
+
+    def _load_cached_observations(self) -> None:
+        """Показывает локальный архив сразу при запуске, даже без сети."""
+        self.history_page.refresh()
+        self.analytics_page.refresh()
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        metrics = {}
+        wind_history = {}
+        for key in ("wind_speed", "density", "temperature", "bt", "bz", "kp", "xray"):
+            rows = self.database.list_observations(metric=key, since=cutoff, limit=10000)
+            if not rows:
+                continue
+            latest = rows[-1]
+            metrics[key] = {
+                "value": latest["value"],
+                "observed_at": latest["observed_at"],
+                "source": latest["source"],
+                "unit": latest["unit"],
+            }
+            if key in ("wind_speed", "density", "temperature", "bt", "bz"):
+                wind_history[key] = rows[-1440:]
+        if not metrics:
+            self.connection_label.setText(
+                "Нет локальных наблюдений · подключитесь к сети или импортируйте архив"
+            )
+            return
+        snapshot = {
+            "metrics": metrics,
+            "wind_history": wind_history,
+            "kp_history": [
+                {"kp": row["value"], "time_tag": row["observed_at"]}
+                for row in self.database.list_observations(metric="kp", since=cutoff, limit=10000)
+                if row["value"] is not None
+            ],
+        }
+        self.wind_page.update_snapshot(snapshot)
+        self.geomagnetic_page.update_snapshot(snapshot)
+        for key, card in self.cards.items():
+            card.set_metric(
+                metrics.get(key, {}),
+                precision=3 if key == "kp" else 2 if key == "xray" else 1,
+                scientific=(key == "xray"),
+            )
+        self.connection_label.setText(
+            "Локальный архив · показаны сохранённые измерения (не оперативные данные)"
+        )
+        self.updated_label.setText("Время загрузки: локальная база данных")
 
     def refresh_data(self) -> None:
         if self.worker is not None and self.worker.isRunning():
