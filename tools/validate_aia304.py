@@ -58,11 +58,15 @@ def candidate_record(candidate) -> dict:
     return record
 
 
-def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict:
+def validate_frame(
+    requested_at: datetime, output_dir: Path, index: int, image_width: int
+) -> dict:
     from PySide6.QtCore import QRect
     from PySide6.QtGui import QColor, QImage, QPainter, QPen
 
-    result = fetch_aia304_image(requested_at=requested_at)
+    result = fetch_aia304_image(
+        requested_at=requested_at, image_width=image_width
+    )
     try:
         wcs = fetch_aia304_wcs_metadata(result.image_id)
         wcs_report = {
@@ -138,6 +142,11 @@ def validate_frame(requested_at: datetime, output_dir: Path, index: int) -> dict
         "source_id": 13,
         "source": "SDO/AIA 304 Å via Helioviewer",
         "image_size": {"width": gray.width(), "height": gray.height()},
+        "requested_download_width": result.requested_width,
+        "wcs_resampling_required": (
+            gray.width() != int(metadata["width"])
+            or gray.height() != int(metadata["height"])
+        ),
         "disk_geometry": {
             "center_x": geometry.center_x,
             "center_y": geometry.center_y,
@@ -296,6 +305,13 @@ def main() -> int:
         type=Path,
         default=Path("artifacts/aia304-validation"),
     )
+    parser.add_argument(
+        "--image-width",
+        type=int,
+        default=1024,
+        choices=(1024, 2048, 4096),
+        help="Rendered image width; use 4096 to avoid downsampling native AIA frames",
+    )
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -303,7 +319,9 @@ def main() -> int:
     errors = []
     for index, moment in enumerate(args.timestamps, start=1):
         try:
-            frame = validate_frame(moment, args.output_dir, index)
+            frame = validate_frame(
+                moment, args.output_dir, index, args.image_width
+            )
             frames.append(frame)
             print(
                 f"[OK] requested={frame['requested_at']} "
@@ -343,6 +361,8 @@ def main() -> int:
             "No ground-truth labels or confirmed event catalogue is used.",
             "Confidence is a normalized contrast score, not a probability.",
             "Frames may resolve to the same nearest Helioviewer image; inspect image IDs.",
+            "At native 4096 width, source-image WCS can be applied without resize resampling.",
+            "At smaller widths, pixel-origin convention for Helioviewer server resizing remains unverified.",
         ],
     }
     detail_path = args.output_dir / "candidate_detail_montage.jpg"
