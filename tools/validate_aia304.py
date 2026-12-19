@@ -17,6 +17,7 @@ from pathlib import Path
 
 from solar_wind.analysis.aia_features import detect_aia304_candidates
 from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
+from solar_wind.analysis.temporal_features import build_candidate_tracks
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
 
 
@@ -332,6 +333,23 @@ def main() -> int:
 
     report["candidate_detail_montage"] = detail_path.name if detail_created else None
     report["candidate_detail_tiles"] = detail_entries
+    report["temporal_association"] = {
+        "method": "adjacent-frame greedy matching in image-plane polar coordinates",
+        "max_angular_distance_deg": 12.0,
+        "max_radial_distance_rsun": 0.08,
+        "solar_rotation_compensation": False,
+        "physical_event_identification": False,
+        "bright_off_limb_tracks": build_candidate_tracks(
+            frames, kind="bright_off_limb"
+        ),
+        "dark_on_disk_tracks": build_candidate_tracks(
+            frames, kind="dark_on_disk"
+        ),
+        "interpretation": (
+            "Repeated image-plane candidates only; not proof of a persistent "
+            "solar structure. No solar-rotation or projection correction."
+        ),
+    }
 
     report_path = args.output_dir / "report.json"
     report_path.write_text(
