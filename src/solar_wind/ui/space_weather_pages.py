@@ -1,0 +1,280 @@
+"""Полноценные рабочие разделы солнечного ветра, геомагнетизма и истории."""
+
+from __future__ import annotations
+
+import csv
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QFileDialog, QFormLayout, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+    QComboBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+)
+
+from solar_wind.data.database import Database
+
+try:
+    import pyqtgraph as pg
+except ImportError:  # графики остаются необязательной возможностью
+    pg = None
+
+
+METRICS = {
+    "wind_speed": ("Скорость", "км/с"),
+    "density": ("Плотность протонов", "см⁻³"),
+    "temperature": ("Температура протонов", "K"),
+    "bt": ("Модуль поля Bt", "нТл"),
+    "bz": ("Компонента Bz (GSM)", "нТл"),
+    "kp": ("Индекс Kp", ""),
+    "xray": ("Рентгеновский поток GOES", "Вт/м²"),
+}
+
+
+def _parse_time(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        result = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if result.tzinfo is None:
+        result = result.replace(tzinfo=timezone.utc)
+    return result.astimezone(timezone.utc)
+
+
+class _Chart(QWidget):
+    def __init__(self, title: str, y_label: str, parent=None):
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        self.note = QLabel("График появится после получения измерений.")
+        self.note.setObjectName("muted")
+        layout.addWidget(self.note)
+        self.plot = None
+        if pg is not None:
+            self.plot = pg.PlotWidget()
+            self.plot.setBackground(None)
+            self.plot.showGrid(x=True, y=True, alpha=0.2)
+            self.plot.setLabel("left", y_label)
+            self.plot.setLabel("bottom", "Номер измерения")
+            self.plot.setTitle(title)
+            layout.addWidget(self.plot, 1)
+        else:
+            self.note.setText("Для графиков установите дополнительную зависимость: pip install '.[charts]'.")
+
+    def set_series(self, series: list[tuple[str, list[float]]]) -> None:
+        if self.plot is None:
+            return
+        self.plot.clear()
+        count = 0
+        for name, values in series:
+            clean = [float(v) for v in values if v is not None]
+            if not clean:
+                continue
+            self.plot.plot(
+                list(range(len(clean))), clean, name=name,
+                pen=pg.mkPen(width=2), symbol=None,
+            )
+            count += len(clean)
+        self.note.setText(f"Точек на графике: {count}" if count else "Нет измерений для графика.")
+
+
+class SolarWindPage(QWidget):
+    """Текущие параметры плазмы и магнитного поля с временными рядами."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        title = QLabel("Параметры межпланетной среды")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
+        self.status = QLabel("Ожидание данных NOAA SWPC…")
+        layout.addWidget(self.status)
+        self.table = QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(["Параметр", "Значение", "Единицы", "Время измерения (UTC)"])
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.table, 1)
+        self.chart = _Chart("Солнечный ветер и IMF", "Измеренное значение")
+        layout.addWidget(self.chart, 2)
+        self._metrics = {}
+
+    def update_snapshot(self, snapshot: dict) -> None:
+        metrics = snapshot.get("metrics", {})
+        keys = ("wind_speed", "density", "temperature", "bt", "bz")
+        self.table.setRowCount(len(keys))
+        chart_series = []
+        for row, key in enumerate(keys):
+            metric = metrics.get(key, {})
+            value = metric.get("value")
+            label, unit = METRICS[key]
+            cells = (label, f"{value:.3g}" if value is not None else "—",
+                     unit, metric.get("observed_at") or "—")
+            for col, text in enumerate(cells):
+                self.table.setItem(row, col, QTableWidgetItem(str(text)))
+            history = snapshot.get("wind_history", {}).get(key, [])
+            if history:
+                chart_series.append((label, [p["value"] for p in history if p.get("value") is not None]))
+        self.chart.set_series(chart_series)
+        errors = snapshot.get("errors", {})
+        self.status.setText(
+            "NOAA SWPC · актуальные измерения получены" if not errors
+            else "Частичные данные NOAA · " + "; ".join(errors.values())[:260]
+        )
+
+
+class GeomagneticPage(QWidget):
+    """Геомагнитная активность и доступные измерения Kp."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        title = QLabel("Геомагнитная обстановка")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
+        self.current = QLabel("Kp: —")
+        self.current.setObjectName("cardValue")
+        layout.addWidget(self.current)
+        self.explanation = QLabel(
+            "Kp — планетарный индекс возмущённости магнитного поля Земли (0–9). "
+            "Ориентиры NOAA: Kp 5 — G1, 6 — G2, 7 — G3, 8 — G4, 9 — G5. "
+            "Индекс рассчитывается по наземным магнитометрам и публикуется с задержкой."
+        )
+        self.explanation.setWordWrap(True)
+        layout.addWidget(self.explanation)
+        self.chart = _Chart("Планетарный индекс Kp", "Kp (0–9)")
+        layout.addWidget(self.chart, 1)
+        self.table = QTableWidget(0, 2)
+        self.table.setHorizontalHeaderLabels(["Время (UTC)", "Kp"])
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.table, 1)
+        self.status = QLabel("Источник: NOAA SWPC")
+        layout.addWidget(self.status)
+
+    def update_snapshot(self, snapshot: dict) -> None:
+        metric = snapshot.get("metrics", {}).get("kp", {})
+        value = metric.get("value")
+        self.current.setText(f"Kp: {value:.2f}" if value is not None else "Kp: —")
+        history = snapshot.get("kp_history", [])
+        self.chart.set_series([("Kp", [p["kp"] for p in history if p.get("kp") is not None])])
+        rows = list(reversed(history[-48:]))
+        self.table.setRowCount(len(rows))
+        for index, point in enumerate(rows):
+            self.table.setItem(index, 0, QTableWidgetItem(str(point.get("time_tag") or "—")))
+            self.table.setItem(index, 1, QTableWidgetItem(f"{point['kp']:.2f}"))
+        self.status.setText(
+            f"NOAA SWPC · точек Kp: {len(history)} · измерение: {metric.get('observed_at') or 'время не указано'}"
+        )
+
+
+class HistoryPage(QWidget):
+    """Просмотр сохранённых наблюдений и экспорт CSV."""
+
+    def __init__(self, database: Database, parent=None):
+        super().__init__(parent)
+        self.database = database
+        self.rows: list[dict] = []
+        layout = QVBoxLayout(self)
+        title = QLabel("Локальный архив наблюдений")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
+        controls = QHBoxLayout()
+        controls.addWidget(QLabel("Период:"))
+        self.period = QComboBox()
+        self.period.addItem("24 часа", 1)
+        self.period.addItem("7 дней", 7)
+        self.period.addItem("30 дней", 30)
+        self.period.addItem("Всё время", 0)
+        self.period.currentIndexChanged.connect(self.refresh)
+        controls.addWidget(self.period)
+        refresh = QPushButton("Обновить архив")
+        refresh.clicked.connect(self.refresh)
+        controls.addWidget(refresh)
+        export = QPushButton("Экспорт CSV")
+        export.clicked.connect(self.export_csv)
+        controls.addWidget(export)
+        controls.addStretch()
+        layout.addLayout(controls)
+        self.status = QLabel("Архив заполняется автоматически при получении измерений.")
+        layout.addWidget(self.status)
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(["Время наблюдения (UTC)", "Показатель", "Значение", "Единица", "Источник", "Тип"])
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(self.table, 1)
+
+    def refresh(self, *_args) -> None:
+        days = self.period.currentData()
+        since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat() if days else None
+        self.rows = self.database.list_observations(since=since, limit=10000)
+        self.table.setRowCount(len(self.rows))
+        for row, item in enumerate(self.rows):
+            label = METRICS.get(item["metric"], (item["metric"],))[0]
+            values = (item["observed_at"], label, item["value"], item["unit"], item["source"], item["kind"])
+            for col, value in enumerate(values):
+                self.table.setItem(row, col, QTableWidgetItem("—" if value is None else str(value)))
+        self.status.setText(f"Записей в выбранном периоде: {len(self.rows)}")
+
+    def export_csv(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Экспорт архива", "solar-wind-history.csv", "CSV (*.csv)")
+        if not path:
+            return
+        with Path(path).open("w", newline="", encoding="utf-8-sig") as stream:
+            writer = csv.DictWriter(stream, fieldnames=["observed_at", "metric", "value", "unit", "source", "kind", "quality"])
+            writer.writeheader()
+            writer.writerows(self.rows)
+        QMessageBox.information(self, "Экспорт завершён", f"Сохранено записей: {len(self.rows)}")
+
+
+class AnalyticsPage(QWidget):
+    """Сравнительные графики сохранённых рядов и выгрузка данных."""
+
+    def __init__(self, database: Database, parent=None):
+        super().__init__(parent)
+        self.database = database
+        layout = QVBoxLayout(self)
+        title = QLabel("Аналитика и сравнение показателей")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
+        controls = QHBoxLayout()
+        self.metric = QComboBox()
+        for key, (label, unit) in METRICS.items():
+            self.metric.addItem(f"{label} ({unit})" if unit else label, key)
+        controls.addWidget(QLabel("Показатель:"))
+        controls.addWidget(self.metric)
+        self.period = QComboBox()
+        self.period.addItem("24 часа", 1)
+        self.period.addItem("7 дней", 7)
+        self.period.addItem("30 дней", 30)
+        self.period.currentIndexChanged.connect(self.refresh)
+        self.metric.currentIndexChanged.connect(self.refresh)
+        controls.addWidget(self.period)
+        button = QPushButton("Построить")
+        button.clicked.connect(self.refresh)
+        controls.addWidget(button)
+        controls.addStretch()
+        layout.addLayout(controls)
+        self.chart = _Chart("Исторический ряд", "Значение")
+        layout.addWidget(self.chart, 1)
+        self.summary = QLabel("График строится по сохранённым измерениям; прогнозы не смешиваются с наблюдениями.")
+        self.summary.setWordWrap(True)
+        layout.addWidget(self.summary)
+
+    def refresh(self, *_args) -> None:
+        key = self.metric.currentData()
+        days = self.period.currentData()
+        since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        rows = self.database.list_observations(metric=key, since=since, limit=5000)
+        values = [row["value"] for row in rows if row["value"] is not None]
+        self.chart.set_series([(METRICS[key][0], values)])
+        if values:
+            self.summary.setText(
+                f"{METRICS[key][0]}: {len(values)} измерений · минимум {min(values):.4g} · "
+                f"максимум {max(values):.4g} · среднее {sum(values) / len(values):.4g}. "
+                "Источник и время каждого наблюдения доступны во вкладке «История»."
+            )
+        else:
+            self.summary.setText("В выбранном периоде пока нет сохранённых измерений. Дождитесь обновления NOAA.")
