@@ -30,6 +30,7 @@ METRICS = {
     "bz": ("Компонента Bz (GSM)", "нТл"),
     "kp": ("Индекс Kp", ""),
     "xray": ("Рентгеновский поток GOES", "Вт/м²"),
+    "proton_flux": ("Протоны GOES >10 MeV", "pfu"),
 }
 
 
@@ -310,7 +311,9 @@ class AnalyticsPage(QWidget):
             ("geomagnetic", "Геомагнитная буря"),
             ("geomagnetic_effect", "Возможные технологические эффекты"),
             ("solar_radiation", "Рентгеновская активность / шкала R"),
-            ("solar_radiation_effect", "Порог NOAA"),
+            ("solar_radiation_effect", "Порог NOAA R"),
+            ("particle_radiation", "Солнечная радиационная буря / шкала S"),
+            ("particle_radiation_effect", "Порог NOAA S"),
             ("solar_wind", "Условия солнечного ветра"),
             ("flares", "Вспышки"),
             ("health", "Оценка влияния на здоровье"),
