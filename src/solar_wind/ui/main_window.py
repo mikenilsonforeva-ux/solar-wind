@@ -570,6 +570,7 @@ class MainWindow(QMainWindow):
             build_event_timeline(snapshot.get("flare_events", []), snapshot.get("cme", [])),
             snapshot.get("cme_error"),
         )
+        self.cme_page.set_impact_assessment(snapshot.get("cme_impact", []))
         self.cme_page.set_lasco_images(snapshot.get("lasco", {}), snapshot.get("lasco_error"))
         self.history_page.refresh()
         self.analytics_page.refresh()
