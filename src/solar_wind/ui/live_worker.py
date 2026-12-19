@@ -5,6 +5,7 @@ import logging
 from PySide6.QtCore import QThread, Signal
 
 from solar_wind.analysis.geomagnetic import kp_to_g_scale
+from solar_wind.analysis.cme_impact import assess_cme_impacts
 from solar_wind.analysis.event_linking import link_flares
 from solar_wind.data.providers.donki import fetch_cme, fetch_flr
 from solar_wind.data.providers.lasco import fetch_lasco_images
@@ -54,6 +55,15 @@ class LiveDataWorker(QThread):
                 logger.exception("Не удалось получить каталог CME NASA DONKI")
                 snapshot["cme"] = []
                 snapshot["cme_error"] = str(exc)
+
+            geo = snapshot.get("geomagnetic") or {}
+            snapshot["cme_impact"] = assess_cme_impacts(
+                snapshot.get("cme", []),
+                wind_history=snapshot.get("wind_history", []),
+                mag_history=snapshot.get("mag_history", []),
+                kp_history=snapshot.get("kp_history", []),
+                dst_history=geo.get("dst_history", []),
+            )
 
             # Quick-look изображения короны загружаются независимо от каталога CME.
             try:
