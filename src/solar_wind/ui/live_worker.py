@@ -6,7 +6,7 @@ from PySide6.QtCore import QThread, Signal
 
 from solar_wind.analysis.geomagnetic import kp_to_g_scale
 from solar_wind.analysis.event_linking import link_flares
-from solar_wind.data.providers.donki import fetch_cme, fetch_flr
+from solar_wind.data.providers.donki import cache_status, fetch_cme, fetch_flr
 from solar_wind.data.providers.lasco import fetch_lasco_images
 from solar_wind.data.providers.aurora import fetch_ovation
 from solar_wind.data.providers.aurora_conditions import fetch_local_conditions
@@ -59,7 +59,11 @@ class LiveDataWorker(QThread):
 
             try:
                 snapshot["cme"] = fetch_cme()
-                snapshot["cme_error"] = None
+                status = cache_status("cme:7")
+                snapshot["cme_error"] = (
+                    f"кэш ({status['age_seconds'] / 60:.0f} мин); обновление не удалось: {status['error']}"
+                    if status["stale"] else None
+                )
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Не удалось получить каталог CME NASA DONKI")
                 snapshot["cme"] = []
@@ -108,7 +112,11 @@ class LiveDataWorker(QThread):
             # Связь вспышек GOES с каталогом DONKI; сбой DONKI не скрывает сами вспышки.
             try:
                 donki_flares = fetch_flr()
-                snapshot["donki_flares_error"] = None
+                status = cache_status("flr:7")
+                snapshot["donki_flares_error"] = (
+                    f"кэш ({status['age_seconds'] / 60:.0f} мин); обновление не удалось: {status['error']}"
+                    if status["stale"] else None
+                )
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Не удалось получить каталог вспышек NASA DONKI")
                 donki_flares = None
