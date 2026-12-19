@@ -16,6 +16,7 @@ from solar_wind.analysis.aia_features import detect_aia304_candidates
 from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
 from solar_wind.data.image_archive import list_images, load_latest_image, save_image
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
+from solar_wind.data.providers.hmi import fetch_hmi_magnetogram
 from solar_wind.ui.solar_globe import SolarGlobe
 
 
@@ -99,12 +100,29 @@ class SolarImageWorker(QThread):
             self.failed.emit(str(exc))
 
 
+class HMIMagnetogramWorker(QThread):
+    completed = Signal(bytes, str)
+    failed = Signal(str)
+
+    def run(self) -> None:
+        try:
+            result = fetch_hmi_magnetogram()
+            self.completed.emit(
+                result.image,
+                result.observed_at.strftime("%Y-%m-%d %H:%M:%S UTC"),
+            )
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
 class SolarPage(QWidget):
     """Отдельная страница солнечных наблюдений."""
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.image_worker: SolarImageWorker | None = None
+        self.hmi_worker: HMIMagnetogramWorker | None = None
+        self.hmi_pixmap = QPixmap()
         self.current_pixmap = QPixmap()
         self.current_candidates = ()
         self.current_image_size = (0, 0)
@@ -194,6 +212,30 @@ class SolarPage(QWidget):
         visual_splitter.setSizes([520, 520])
         layout.addWidget(visual_splitter, 3)
 
+
+        hmi_panel = QFrame()
+        hmi_panel.setFrameShape(QFrame.Shape.StyledPanel)
+        hmi_layout = QVBoxLayout(hmi_panel)
+        hmi_header = QHBoxLayout()
+        hmi_title = QLabel("Магнитное поле фотосферы · SDO / HMI")
+        hmi_title.setObjectName("sectionTitle")
+        hmi_header.addWidget(hmi_title)
+        hmi_header.addStretch()
+        self.hmi_refresh_button = QPushButton("Обновить магнитограмму")
+        self.hmi_refresh_button.clicked.connect(self.refresh_hmi_magnetogram)
+        hmi_header.addWidget(self.hmi_refresh_button)
+        hmi_layout.addLayout(hmi_header)
+        self.hmi_image_label = QLabel("Нажмите «Обновить магнитограмму» для загрузки данных HMI.")
+        self.hmi_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.hmi_image_label.setMinimumHeight(220)
+        self.hmi_image_label.setObjectName("solarImage")
+        hmi_layout.addWidget(self.hmi_image_label)
+        self.hmi_info = QLabel("Источник: JSOC / Stanford · оперативная обзорная магнитограмма HMI")
+        self.hmi_info.setObjectName("muted")
+        self.hmi_info.setWordWrap(True)
+        hmi_layout.addWidget(self.hmi_info)
+        layout.addWidget(hmi_panel)
+
         self.flare_heading = QLabel("Рентгеновская активность GOES")
         self.flare_heading.setObjectName("sectionTitle")
         layout.addWidget(self.flare_heading)
@@ -256,6 +298,51 @@ class SolarPage(QWidget):
         """)
 
         self.refresh_image()
+
+
+    def refresh_hmi_magnetogram(self) -> None:
+        if self.hmi_worker is not None and self.hmi_worker.isRunning():
+            return
+        self.hmi_refresh_button.setEnabled(False)
+        if self.hmi_pixmap.isNull():
+            self.hmi_image_label.setText("Загрузка магнитограммы HMI…")
+        self.hmi_worker = HMIMagnetogramWorker(self)
+        self.hmi_worker.completed.connect(self._show_hmi_magnetogram)
+        self.hmi_worker.failed.connect(self._hmi_magnetogram_failed)
+        self.hmi_worker.finished.connect(self._hmi_worker_finished)
+        self.hmi_worker.start()
+
+    def _show_hmi_magnetogram(self, data: bytes, observed_at: str) -> None:
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(data, "GIF"):
+            self._hmi_magnetogram_failed("Не удалось декодировать GIF-магнитограмму.")
+            return
+        self.hmi_pixmap = pixmap
+        self._fit_hmi_image()
+        self.hmi_info.setText(
+            f"Наблюдение: {observed_at} · SDO/HMI, продольная составляющая "
+            "магнитного поля фотосферы · обзорное GIF-изображение JSOC"
+        )
+
+    def _hmi_magnetogram_failed(self, message: str) -> None:
+        if self.hmi_pixmap.isNull():
+            self.hmi_image_label.setText("Магнитограмма HMI недоступна")
+        self.hmi_info.setText(f"Ошибка загрузки HMI: {message[:350]}")
+
+    def _hmi_worker_finished(self) -> None:
+        if self.hmi_worker is not None:
+            self.hmi_worker.deleteLater()
+        self.hmi_worker = None
+        self.hmi_refresh_button.setEnabled(True)
+
+    def _fit_hmi_image(self) -> None:
+        if self.hmi_pixmap.isNull():
+            return
+        self.hmi_image_label.setPixmap(self.hmi_pixmap.scaled(
+            self.hmi_image_label.size(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        ))
 
     def refresh_image(self, *_args) -> None:
         if self.image_worker is not None and self.image_worker.isRunning():
@@ -458,6 +545,7 @@ class SolarPage(QWidget):
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
         super().resizeEvent(event)
         self._fit_image()
+        self._fit_hmi_image()
 
     def _image_failed(self, message: str) -> None:
         if not self.current_pixmap.isNull():

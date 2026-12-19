@@ -70,3 +70,13 @@ def test_main_window_shows_flare_links_and_notifies_once(app, tmp_path, monkeypa
     assert len(window.alert_log) == 1
     window._show_snapshot(snapshot)
     assert len(window.alert_log) == 1  # повтор подавлен
+
+
+def test_solar_page_exposes_hmi_magnetogram_controls(app, monkeypatch):
+    from solar_wind.ui.solar_page import SolarPage
+
+    monkeypatch.setattr(SolarPage, "refresh_image", lambda self, *args: None)
+    page = SolarPage()
+    assert page.hmi_refresh_button.text() == "Обновить магнитограмму"
+    assert "HMI" in page.hmi_info.text()
+    page.grab()
