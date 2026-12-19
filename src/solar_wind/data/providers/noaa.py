@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import math
 from typing import Any
@@ -12,6 +12,7 @@ import httpx
 from solar_wind.data.providers.network import normalize_proxy_environment
 
 BASE = "https://services.swpc.noaa.gov"
+WIND_HISTORY_POINTS = 720  # последние 12 часов при шаге 1 мин
 ENDPOINTS = {
     "mag": "/json/rtsw/rtsw_mag_1m.json",
     "wind": "/json/rtsw/rtsw_wind_1m.json",
@@ -42,6 +43,8 @@ class LiveSnapshot:
     xray_history: list[dict[str, Any]]
     proton_history: list[dict[str, Any]]
     flare_events: list[dict[str, Any]]
+    wind_history: list[dict[str, Any]] = field(default_factory=list)
+    mag_history: list[dict[str, Any]] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -53,6 +56,8 @@ class LiveSnapshot:
             "xray_history": self.xray_history,
             "proton_history": self.proton_history,
             "flare_events": self.flare_events,
+            "wind_history": self.wind_history,
+            "mag_history": self.mag_history,
         }
 
 
@@ -88,6 +93,26 @@ def _metric(row: dict[str, Any] | None, fields: tuple[str, ...], unit: str,
                   if _number(row.get(field)) is not None), None)
     source = str(row.get("source") or row.get("satellite") or source_name)
     return LiveMetric(value, unit, _timestamp(row), source, detail)
+
+
+def _history(rows: Any, fields: dict[str, tuple[str, ...]], limit: int) -> list[dict[str, Any]]:
+    """Ряд значений активного спутника; пропуски остаются None."""
+    if not isinstance(rows, list):
+        return []
+    valid = [row for row in rows if isinstance(row, dict) and _timestamp(row)]
+    active = [row for row in valid if row.get("active") is True]
+    ordered = sorted(active or valid, key=lambda row: _timestamp(row) or "")
+    result = []
+    for row in ordered[-limit:]:
+        point: dict[str, Any] = {"time_tag": _timestamp(row)}
+        for name, candidates in fields.items():
+            point[name] = next(
+                (value for value in (_number(row.get(candidate)) for candidate in candidates)
+                 if value is not None),
+                None,
+            )
+        result.append(point)
+    return result
 
 
 def flare_class(flux: float | None) -> str:
@@ -221,6 +246,15 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
     return LiveSnapshot(
         stamp, metrics, errors or {}, clean_kp, parse_kp_forecast(kp_forecast_rows), clean_xray, clean_protons,
         parse_flare_events(payloads.get("flares", [])),
+        wind_history=_history(wind_rows, {
+            "speed": ("proton_speed", "speed"),
+            "density": ("proton_density", "density"),
+            "temperature": ("proton_temperature", "temperature"),
+        }, WIND_HISTORY_POINTS),
+        mag_history=_history(mag_rows, {
+            "bt": ("bt", "bt_gsm"),
+            "bz": ("bz_gsm", "bz"),
+        }, WIND_HISTORY_POINTS),
     )
 
 
