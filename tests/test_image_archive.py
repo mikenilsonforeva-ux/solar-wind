@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from solar_wind.data import image_archive
@@ -39,6 +41,18 @@ def test_rejects_non_jpeg(tmp_path, monkeypatch):
 
 def test_list_images_returns_frames_newest_first(tmp_path, monkeypatch):
     monkeypatch.setattr(image_archive, "_archive_dir", lambda: tmp_path)
+    # Use controlled timestamps: filesystem/runner clock resolution must not
+    # decide the ordering of frames created in a tight test loop.
+    base = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+    ticks = iter(base + timedelta(seconds=index) for index in range(3))
+
+    class Clock:
+        @staticmethod
+        def now(tz=None):
+            value = next(ticks)
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(image_archive, "datetime", Clock)
     payloads = [bytes((255, 216, 255, index)) for index in range(3)]
     for payload in payloads:
         image_archive.save_image("0171", payload)
