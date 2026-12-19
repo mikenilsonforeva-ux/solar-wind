@@ -95,3 +95,63 @@ ARI is undefined for frames with fewer than two candidates; those cases are excl
 This adds a stronger result than aggregate group counts: the bright off-limb candidate grouping itself is not highly invariant to the chosen gap threshold. The dark result is encouraging but based on few non-empty components. Neither result validates physical event identity.
 
 The per-group records in `mask-stability.json` now retain native and Helioviewer candidate indices for every matched pair, allowing later inspection of exactly which components were merged or split.
+
+
+## Individual candidate pixel-mask correspondence — 2026-12-19
+
+The next diagnostic compared every native-resampled candidate mask directly with every Helioviewer candidate mask from the same frame. Masks are represented as inclusive row spans and intersected exactly in the common 1024×1024 output grid. This avoids inferring correspondence from bounding boxes or group centroids alone.
+
+### Aggregate results
+
+| Feature class | Native candidates | Helioviewer candidates | Positive-overlap edges | Greedy one-to-one pairs* | Native with overlap | Helioviewer with overlap | Native without overlap | Helioviewer without overlap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bright off-limb | 75 | 51 | 56 | 46 | 52 | 49 | 23 | 2 |
+| Dark on-disk | 5 | 6 | 6 | 5 | 5 | 6 | 0 | 0 |
+
+*The one-to-one assignment is deterministic and prioritizes Dice overlap, then intersection size, then centroid distance. It is not a globally optimal assignment and should not be read as a validated event match.
+
+For bright off-limb overlap edges, median IoU was 0.493 (mean 0.463; range 0.021–1.000); median Dice was 0.660. Median coverage of the smaller mask was 0.836. The greedy one-to-one pairs had median IoU 0.593. There were 49 additional native/Helioviewer pairs whose centroids were within 0.05 R☉ but whose masks did not intersect. Thus a lack of pixel overlap does not imply a lack of nearby spatial correspondence.
+
+For dark on-disk, six positive-overlap edges were found, forming five greedy one-to-one pairs. Median IoU across edges was 0.436; median coverage of the smaller mask was 0.832. This remains a very small sample.
+
+### IoU threshold sensitivity
+
+Requiring a minimum IoU removes weak one-pixel or fringe intersections. Counts below are summed over the five frames; pairs are recalculated greedily after applying each edge threshold.
+
+| Feature class | Minimum IoU | Remaining overlap edges | Greedy one-to-one pairs |
+|---|---:|---:|---:|
+| Bright off-limb | > 0 (any shared pixel) | 56 | 46 |
+| Bright off-limb | 0.10 | 49 | 46 |
+| Bright off-limb | 0.25 | 43 | 43 |
+| Bright off-limb | 0.50 | 28 | 28 |
+| Dark on-disk | > 0 (any shared pixel) | 6 | 5 |
+| Dark on-disk | 0.10 | 6 | 5 |
+| Dark on-disk | 0.25 | 3 | 3 |
+| Dark on-disk | 0.50 | 3 | 3 |
+
+The broad “any shared pixel” criterion overstates strong correspondence. For bright off-limb candidates, the greedy pair count falls from 46 to 28 at IoU ≥ 0.50. The dark sample falls from five pairs to three at IoU ≥ 0.25. These thresholds are diagnostic sensitivity points, not recommended production cutoffs.
+
+### Observed partition disagreements
+
+- Bright off-limb: three native candidates overlap multiple Helioviewer candidates (one in image 194961321 and two in 194968091); six Helioviewer candidates overlap multiple native candidates (one in 194951987, two in 194961321, one in 194968091, one in 194974545, and one in 194986589).
+- Dark on-disk: one native candidate in image 194961321 overlaps two Helioviewer candidates.
+- These are cross-product segmentation disagreements. “Split” and “merge” describe mask-overlap graph topology only; they do not mean a solar structure physically split or merged.
+- 23/75 native bright candidates and 2/51 Helioviewer bright candidates had no pixel overlap with any candidate in the counterpart image product. Some no-overlap candidates nevertheless had nearby centroids.
+
+### Per-frame counts
+
+| Image ID | Bright native / Helioviewer | Bright overlap edges | Bright one-to-one pairs | Bright split / merge flags | Dark native / Helioviewer | Dark overlap edges |
+|---:|---:|---:|---:|---:|---:|---:|
+| 194951987 | 17 / 11 | 12 | 11 | 0 / 1 | 0 / 0 | 0 |
+| 194961321 | 16 / 13 | 15 | 13 | 1 / 2 | 1 / 2 | 2 |
+| 194968091 | 18 / 13 | 14 | 10 | 2 / 1 | 2 / 2 | 2 |
+| 194974545 | 12 / 8 | 8 | 7 | 0 / 1 | 1 / 1 | 1 |
+| 194986589 | 12 / 6 | 7 | 5 | 0 / 1 | 0 / 0 | 0 |
+
+### Reproducibility and interpretation
+
+- [Successful individual-mask diagnostic workflow](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50485710670) — all steps succeeded, including unit tests, five-frame recomputation, exact-mask group analysis, individual candidate overlap, sensitivity sweep, and artifact upload.
+- [Successful full test matrix](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50485710559) — Ubuntu, Windows, and astronomy jobs all succeeded.
+- Artifact: `aia304-pixel-mask-diagnostics` (ID 17309360639), containing `candidate-overlap.json`, the input candidate report, group diagnostics, sensitivity report, and resampled frame images. Retention expires 2027-01-18.
+
+The overlap calculation uses the nominal common 1024-pixel grid and does not perform subpixel image registration. Interpolation, JPEG encoding, processing differences, and small geometric offsets can change exact mask overlap. No independent expert annotations or physical event catalogue were used as ground truth. These results therefore measure detector-output reproducibility between two image products, not solar-event detection accuracy. No production detector thresholds or event classifications were changed.
