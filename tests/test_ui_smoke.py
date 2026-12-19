@@ -1,0 +1,42 @@
+import os
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+try:
+    from PySide6.QtWidgets import QApplication  # noqa: E402
+except ImportError as exc:
+    pytest.skip(f"Qt runtime libraries are unavailable: {exc}", allow_module_level=True)
+
+from solar_wind.ui.charts import SeriesChart  # noqa: E402
+from solar_wind.ui.cme_page import CmePage  # noqa: E402
+from solar_wind.ui.geomagnetic_page import GeomagneticPage  # noqa: E402
+from solar_wind.ui.solar_wind_page import SolarWindPage  # noqa: E402
+from solar_wind.ui.space_weather_pages import _forecast_g_scale  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def app():
+    return QApplication.instance() or QApplication([])
+
+
+def test_pages_accept_empty_and_partial_snapshots(app):
+    for page in (GeomagneticPage(), SolarWindPage()):
+        page.set_data({})
+        page.set_data({"geomagnetic": {"errors": {"dst": "timeout"}}})
+        page.grab()
+    CmePage().set_events([], "нет сети")
+
+
+def test_chart_ignores_bad_timestamps_and_gaps(app):
+    chart = SeriesChart("t")
+    chart.set_points([("мусор", 1.0), ("2026-12-19 10:00:00", None),
+                      ("2026-12-19 10:01:00", 2.0), ("2026-12-19 10:02:00", 3.0)])
+    assert chart.point_count == 3
+    chart.resize(400, 200)
+    chart.grab()
+
+
+def test_forecast_g_scale_maps_kp_9_minus_to_g4():
+    assert _forecast_g_scale({"kp": 8.67}) == "G4"
+    assert _forecast_g_scale({"kp": 9.0}) == "G5"

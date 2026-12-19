@@ -149,6 +149,12 @@ class Database:
             )
             return connection.total_changes - before
 
+    def load_series(self, metric: str, since: str | None = None,
+                    limit: int = 10_000) -> list[tuple[str, float]]:
+        """Возвращает временной ряд в хронологическом порядке без пустых значений."""
+        rows = self.list_observations(metric=metric, since=since, limit=limit)
+        return [(row["observed_at"], row["value"]) for row in rows if row["value"] is not None]
+
     def list_observations(
         self, *, metric: str | None = None, since: str | None = None,
         limit: int = 10000,

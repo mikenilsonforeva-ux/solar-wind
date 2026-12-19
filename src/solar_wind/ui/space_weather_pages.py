@@ -42,7 +42,8 @@ def _forecast_g_scale(point: dict) -> str:
         kp = float(point.get("kp"))
     except (TypeError, ValueError):
         return "—"
-    thresholds = ((8.67, "G5"), (7.67, "G4"), (6.67, "G3"),
+    # NOAA: Kp 8 and 9- are G4; only Kp 9o is G5.
+    thresholds = ((9.0, "G5"), (7.67, "G4"), (6.67, "G3"),
                   (5.67, "G2"), (4.67, "G1"))
     return next((label for threshold, label in thresholds if kp >= threshold), "—")
 
