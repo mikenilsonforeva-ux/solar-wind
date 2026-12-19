@@ -85,3 +85,18 @@ def test_supports_dark_candidate_collection():
     assert len(tracks) == 1
     assert tracks[0]["kind"] == "dark_on_disk"
     assert tracks[0]["observations"][0]["radial_coordinate_rsun"] < 1.0
+
+
+
+def test_duplicate_helioviewer_image_id_is_not_counted_twice():
+    frames = [
+        _frame(7, "t0", [_candidate(148, 96)]),
+        _frame(7, "t1", [_candidate(148, 96)]),
+        _frame(8, "t2", [_candidate(149, 96)]),
+    ]
+
+    tracks = build_candidate_tracks(frames)
+
+    assert len(tracks) == 1
+    assert tracks[0]["frame_count"] == 2
+    assert [item["image_id"] for item in tracks[0]["observations"]] == [7, 8]
