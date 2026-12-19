@@ -8,9 +8,14 @@ from enum import StrEnum
 
 
 class DataKind(StrEnum):
-    OBSERVATION = "observation"
-    FORECAST = "forecast"
-    DERIVED = "derived"
+    """Происхождение значения; значения хранятся в SQLite как стабильные строки."""
+
+    OBSERVATION = "observation"  # Фактическое измерение/наблюдение.
+    ESTIMATED = "estimated"      # Оценка по наблюдениям или модели.
+    PREDICTED = "predicted"      # Расчётное предсказание, не официальный прогноз.
+    FORECAST = "forecast"        # Выпуск прогноза от указанного источника.
+    ARCHIVED = "archived"        # Историческая запись, импортированная из архива.
+    DERIVED = "derived"          # Совместимость со старыми версиями; уточнять quality.
 
 
 @dataclass(frozen=True, slots=True)

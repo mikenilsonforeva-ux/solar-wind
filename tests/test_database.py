@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from solar_wind.data.database import Database
 from solar_wind.models.observation import DataKind, Observation
@@ -98,3 +98,31 @@ def test_monthly_statistics_uses_observations_only_and_groups_in_utc(tmp_path):
         {"month": "2026-12", "count": 2, "minimum": 120.0, "average": 130.0, "maximum": 140.0},
     ]
     assert db.monthly_statistics("f107", since="2026-12-01T00:00:00+00:00")[0]["count"] == 2
+
+
+def test_database_filters_series_by_data_kind(tmp_path):
+    db = Database(tmp_path / "solar.sqlite3")
+    db.initialize()
+    observed = datetime(2026, 12, 19, 10, tzinfo=timezone.utc)
+    received = datetime(2026, 12, 19, 11, tzinfo=timezone.utc)
+    db.save_observations([
+        Observation("kp", 3.0, "", observed, received, "NOAA"),
+        Observation("kp", 5.0, "", observed + timedelta(hours=1),
+                    received, "NOAA forecast", kind=DataKind.FORECAST),
+        Observation("kp", 4.0, "", observed + timedelta(hours=2),
+                    received, "local model", kind=DataKind.ESTIMATED),
+        Observation("kp", 2.0, "", observed + timedelta(hours=3),
+                    received, "imported archive", kind=DataKind.ARCHIVED),
+    ])
+
+    assert len(db.list_observations(metric="kp")) == 4
+    assert len(db.list_observations(metric="kp", kind=DataKind.OBSERVATION)) == 1
+    assert len(db.list_observations(metric="kp", kind=DataKind.FORECAST)) == 1
+    assert len(db.list_observations(metric="kp", kind=DataKind.ESTIMATED)) == 1
+    assert len(db.list_observations(metric="kp", kind=DataKind.ARCHIVED)) == 1
+    assert db.load_series("kp", kind=DataKind.OBSERVATION) == [
+        (observed.isoformat(), 3.0)
+    ]
+    assert db.load_series("kp", kind=DataKind.FORECAST) == [
+        ((observed + timedelta(hours=1)).isoformat(), 5.0)
+    ]

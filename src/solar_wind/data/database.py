@@ -8,7 +8,7 @@ import sqlite3
 from datetime import timezone
 from pathlib import Path
 
-from solar_wind.models.observation import Observation
+from solar_wind.models.observation import DataKind, Observation
 
 
 class Database:
@@ -175,17 +175,19 @@ class Database:
             )
             return connection.total_changes - before
 
-    def load_series(self, metric: str, since: str | None = None,
-                    limit: int = 10_000) -> list[tuple[str, float]]:
-        """Возвращает временной ряд в хронологическом порядке без пустых значений."""
-        rows = self.list_observations(metric=metric, since=since, limit=limit)
+    def load_series(
+        self, metric: str, since: str | None = None, limit: int = 10_000,
+        *, kind: DataKind | None = None,
+    ) -> list[tuple[str, float]]:
+        """Возвращает ряд выбранного происхождения; без kind сохраняет прежнее поведение."""
+        rows = self.list_observations(metric=metric, since=since, limit=limit, kind=kind)
         return [(row["observed_at"], row["value"]) for row in rows if row["value"] is not None]
 
     def list_observations(
         self, *, metric: str | None = None, since: str | None = None,
-        limit: int = 10000,
+        limit: int = 10000, kind: DataKind | None = None,
     ) -> list[dict]:
-        """Возвращает наблюдения для архива и аналитики в хронологическом порядке."""
+        """Возвращает записи по времени; kind позволяет явно разделить происхождение."""
         clauses = []
         parameters: list[object] = []
         if metric:
@@ -194,6 +196,9 @@ class Database:
         if since:
             clauses.append("observed_at >= ?")
             parameters.append(since)
+        if kind is not None:
+            clauses.append("kind = ?")
+            parameters.append(DataKind(kind).value)
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
         parameters.append(max(1, min(int(limit), 100000)))
         with self.connect() as connection:
