@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from solar_wind.data.database import Database
+from solar_wind.data.archive import load_archive, write_json_archive
 
 try:
     import pyqtgraph as pg
@@ -203,9 +204,16 @@ class HistoryPage(QWidget):
         refresh = QPushButton("Обновить архив")
         refresh.clicked.connect(self.refresh)
         controls.addWidget(refresh)
+        load = QPushButton("Импорт архива…")
+        load.setToolTip("Загрузить ранее сохранённые наблюдения из CSV или JSON для автономной работы")
+        load.clicked.connect(self.import_archive)
+        controls.addWidget(load)
         export = QPushButton("Экспорт CSV")
         export.clicked.connect(self.export_csv)
         controls.addWidget(export)
+        export_json = QPushButton("Экспорт JSON")
+        export_json.clicked.connect(self.export_json)
+        controls.addWidget(export_json)
         controls.addStretch()
         layout.addLayout(controls)
         self.status = QLabel("Архив заполняется автоматически при получении измерений.")
@@ -229,14 +237,52 @@ class HistoryPage(QWidget):
                 self.table.setItem(row, col, QTableWidgetItem("—" if value is None else str(value)))
         self.status.setText(f"Записей в выбранном периоде: {len(self.rows)}")
 
+    def import_archive(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Импорт архива наблюдений", "",
+            "Архивы Solar Wind (*.csv *.json);;CSV (*.csv);;JSON (*.json)",
+        )
+        if not path:
+            return
+        try:
+            observations, skipped = load_archive(Path(path))
+            inserted = self.database.import_observations(observations)
+            self.refresh()
+        except (OSError, ValueError, csv.Error) as exc:
+            QMessageBox.warning(self, "Не удалось импортировать архив", str(exc))
+            return
+        self.status.setText(
+            f"Импортировано новых записей: {inserted} · дубликатов: "
+            f"{len(observations) - inserted} · пропущено некорректных: {skipped}"
+        )
+        QMessageBox.information(
+            self, "Импорт архива завершён",
+            f"Новых записей: {inserted}\\nДубликатов: {len(observations) - inserted}"
+            f"\\nНекорректных строк пропущено: {skipped}",
+        )
+
     def export_csv(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Экспорт архива", "solar-wind-history.csv", "CSV (*.csv)")
         if not path:
             return
+        fields = ["observed_at", "received_at", "metric", "value", "unit", "source", "kind", "quality"]
         with Path(path).open("w", newline="", encoding="utf-8-sig") as stream:
-            writer = csv.DictWriter(stream, fieldnames=["observed_at", "metric", "value", "unit", "source", "kind", "quality"])
+            writer = csv.DictWriter(stream, fieldnames=fields)
             writer.writeheader()
             writer.writerows(self.rows)
+        QMessageBox.information(self, "Экспорт завершён", f"Сохранено записей: {len(self.rows)}")
+
+    def export_json(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Экспорт архива JSON", "solar-wind-history.json", "JSON (*.json)"
+        )
+        if not path:
+            return
+        try:
+            write_json_archive(Path(path), self.rows)
+        except OSError as exc:
+            QMessageBox.warning(self, "Не удалось сохранить архив", str(exc))
+            return
         QMessageBox.information(self, "Экспорт завершён", f"Сохранено записей: {len(self.rows)}")
 
 
