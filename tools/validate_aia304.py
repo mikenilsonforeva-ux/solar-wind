@@ -18,7 +18,10 @@ from pathlib import Path
 from solar_wind.analysis.aia_features import detect_aia304_candidates
 from solar_wind.analysis.solar_geometry import scale_solar_disk_geometry
 from solar_wind.analysis.temporal_features import build_candidate_tracks
-from solar_wind.data.providers.helioviewer import (\n    fetch_aia304_image,\n    fetch_aia304_wcs_metadata,\n)
+from solar_wind.data.providers.helioviewer import (
+    fetch_aia304_image,
+    fetch_aia304_wcs_metadata,
+)
 
 
 def parse_timestamp(value: str) -> datetime:
