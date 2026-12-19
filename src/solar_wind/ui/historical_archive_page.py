@@ -30,7 +30,7 @@ class HistoricalArchivePage(QWidget):
         super().__init__(parent); self.database=database; self.worker=None
         layout=QVBoxLayout(self); title=QLabel("Исторический архив F10.7, Ap и SYM-H"); title.setObjectName("pageTitle"); layout.addWidget(title)
         note=QLabel("Импорт идёт в отдельном потоке, последовательно по месяцам. Данные сохраняются отдельно от оперативных измерений. Повторный запуск безопасен; остановка действует после текущего запроса."); note.setWordWrap(True); layout.addWidget(note)
-        controls=QHBoxLayout(); self.start_year=QSpinBox(); self.start_year.setRange(1932,2100); self.start_year.setValue(2020)
+        controls=QHBoxLayout(); self.start_year=QSpinBox(); self.start_year.setRange(1932,2100); self.start_year.setValue(2025)
         self.start_month=QComboBox(); self.end_year=QSpinBox(); self.end_year.setRange(1932,2100); self.end_year.setValue(2026); self.end_month=QComboBox()
         for combo in (self.start_month,self.end_month):
             for m in range(1,13): combo.addItem(f"{m:02d}",m)
