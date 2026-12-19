@@ -82,11 +82,11 @@ def _candidate_summary(result, solar_radius_pixels: float) -> dict:
     }
 
 
-def _mask_row_spans(item) -> list[list[int]]:
+def _mask_row_spans(item, image_width: int) -> list[list[int]]:
     """Compact exact component mask as inclusive [y, x_start, x_end] runs."""
     rows: dict[int, list[int]] = {}
     for index in item.pixel_indices:
-        y, x = divmod(index, 1024)
+        y, x = divmod(index, image_width)
         rows.setdefault(y, []).append(x)
     spans: list[list[int]] = []
     for y, xs in sorted(rows.items()):
@@ -101,7 +101,7 @@ def _mask_row_spans(item) -> list[list[int]]:
     return spans
 
 
-def _candidate_records(items, geometry: SolarDiskGeometry) -> list[dict]:
+def _candidate_records(items, geometry: SolarDiskGeometry, image_width: int) -> list[dict]:
     """Serialize candidate geometry in pixels and solar-radius-normalized units."""
     records = []
     for item in items:
@@ -122,7 +122,7 @@ def _candidate_records(items, geometry: SolarDiskGeometry) -> list[dict]:
             "bbox_width_rsun": item.width / geometry.radius,
             "bbox_height_rsun": item.height / geometry.radius,
             "area_fraction_of_disk": item.pixels / (3.141592653589793 * geometry.radius ** 2),
-            "mask_row_spans": _mask_row_spans(item),
+            "mask_row_spans": _mask_row_spans(item, image_width),
         })
     return records
 
@@ -250,15 +250,15 @@ def compare_frame(
             "native_locally_resampled": {
                 **_candidate_summary(native_result, native_geometry.radius),
                 "candidates": {
-                    "bright_off_limb": _candidate_records(native_result.prominences, native_geometry),
-                    "dark_on_disk": _candidate_records(native_result.filaments, native_geometry),
+                    "bright_off_limb": _candidate_records(native_result.prominences, native_geometry, target_width),
+                    "dark_on_disk": _candidate_records(native_result.filaments, native_geometry, target_width),
                 },
             },
             "helioviewer_download_1024": {
                 **_candidate_summary(low_result, low_geometry.radius),
                 "candidates": {
-                    "bright_off_limb": _candidate_records(low_result.prominences, low_geometry),
-                    "dark_on_disk": _candidate_records(low_result.filaments, low_geometry),
+                    "bright_off_limb": _candidate_records(low_result.prominences, low_geometry, target_width),
+                    "dark_on_disk": _candidate_records(low_result.filaments, low_geometry, target_width),
                 },
             },
         },
