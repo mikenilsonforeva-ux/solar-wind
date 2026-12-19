@@ -45,3 +45,35 @@ The GitHub Actions run recomputes candidate masks, performs bbox/pixel-mask diag
 
 - [Successful diagnostic workflow run](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50484827070)
 - [Successful full test workflow run](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50484827048)
+
+
+## Sensitivity sweep — 2026-12-19
+
+A 5×4 sweep varied the mask grouping gap (0.005, 0.010, 0.015, 0.020, 0.030 R☉) and center-match cap (0.010, 0.020, 0.030, 0.050 R☉). The sweep reran grouping and one-to-one matching independently for each parameter pair.
+
+Bright off-limb results (matched groups; group totals shown as native / Helioviewer):
+
+| Mask gap R☉ | Match cap 0.010 | 0.020 | 0.030 | 0.050 |
+|---:|---:|---:|---:|---:|
+| 0.005 | 38 (66 / 49) | 45 (66 / 49) | 46 (66 / 49) | 46 (66 / 49) |
+| 0.010 | 33 (52 / 41) | 37 (52 / 41) | 37 (52 / 41) | 38 (52 / 41) |
+| 0.015 | 28 (44 / 39) | 33 (44 / 39) | 34 (44 / 39) | 34 (44 / 39) |
+| 0.020 | 18 (36 / 35) | 24 (36 / 35) | 25 (36 / 35) | 28 (36 / 35) |
+| 0.030 | 17 (30 / 31) | 20 (30 / 31) | 22 (30 / 31) | 25 (30 / 31) |
+
+At the baseline (gap 0.015, match cap 0.030), 34 of 44 native groups and 34 of 39 Helioviewer groups match. Tightening only the match cap to 0.010 lowers the count to 28; loosening it to 0.050 leaves the count at 34. Changing the grouping gap has a larger effect on the number and composition of groups: native group totals range from 30 to 66, Helioviewer totals from 31 to 49.
+
+Dark on-disk results are invariant over this grid: five groups on each side and five matches for every tested parameter pair. This is a small sample (five non-empty groups), not a broad validation.
+
+### Interpretation
+
+- The existence of a majority of spatial correspondences among bright off-limb groups persists across much of the tested grid, but the exact count is parameter-dependent.
+- The apparent best match count is not a reason to select the loosest grouping or matching parameters: larger grouping gaps merge components and larger match caps accept more distant centers.
+- The baseline remains a documented reference point, not an optimized or scientifically validated setting.
+- The next validation should compare actual member candidate identities across parameter settings and evaluate against independently annotated solar structures. Aggregate match counts alone cannot establish identity or correctness.
+
+### CI for the sensitivity sweep
+
+- [AIA 304 diagnostics, including sweep and artifact upload](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50485127709) — success.
+- [Full Ubuntu, Windows, and astronomy test matrix](https://github.com/mikenilsonforeva-ux/solar-wind/actions/runs/50485127733) — all three jobs success.
+- Artifact: `aia304-pixel-mask-diagnostics`, containing `mask-sensitivity.json`, `mask-stability.json`, `chain-diagnostics.json`, `report.json`, and the resampled frames. Retention: 30 days.
