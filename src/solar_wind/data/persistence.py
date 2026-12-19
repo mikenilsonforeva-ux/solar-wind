@@ -47,6 +47,28 @@ def snapshot_to_observations(snapshot: dict[str, Any],
         if observed is not None and row.get("flux") is not None:
             items.append(Observation("xray", row["flux"], "Вт/м²", observed, received, "GOES"))
 
+    for row in snapshot.get("wind_history") or []:
+        observed = parse_utc(row.get("time_tag"))
+        if observed is None:
+            continue
+        for metric, field, unit in (
+            ("wind_speed", "speed", "км/с"),
+            ("density", "density", "см⁻³"),
+            ("temperature", "temperature", "K"),
+        ):
+            value = row.get(field)
+            if value is not None:
+                items.append(Observation(metric, value, unit, observed, received, "NOAA SWPC"))
+
+    for row in snapshot.get("mag_history") or []:
+        observed = parse_utc(row.get("time_tag"))
+        if observed is None:
+            continue
+        for metric, field in (("bt", "bt"), ("bz", "bz")):
+            value = row.get(field)
+            if value is not None:
+                items.append(Observation(metric, value, "нТл", observed, received, "NOAA SWPC"))
+
     geomagnetic = snapshot.get("geomagnetic") or {}
     for row in geomagnetic.get("dst_history") or []:
         observed = parse_utc(row.get("time_tag"))
