@@ -416,9 +416,13 @@ class MainWindow(QMainWindow):
     def _show_error(self, message: str) -> None:
         detail = message.strip() or "Причина не сообщена."
         logger.error("Ошибка обновления обзора: %s", detail)
-        self.connection_label.setText(f"NOAA SWPC · ошибка: {detail[:180]}")
-        self.connection_label.setToolTip(detail)
-        self.statusBar().showMessage(detail[:500])
+        self.connection_label.setText(
+            "NOAA SWPC · сеть недоступна; отображаются последние локальные данные"
+        )
+        self.connection_label.setToolTip(
+            "Оперативное обновление не удалось. На экране остаются архивные измерения.\\n" + detail
+        )
+        self.statusBar().showMessage("Сеть недоступна · используется локальный архив: " + detail[:350])
 
     @staticmethod
     def _placeholder_page(description: str) -> QWidget:
