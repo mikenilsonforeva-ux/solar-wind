@@ -6,6 +6,7 @@ excluded because their heights and three-dimensional trajectories are unknown.
 from __future__ import annotations
 
 from math import hypot, isfinite
+import re
 from typing import Mapping
 
 
@@ -71,19 +72,19 @@ def _wcs(header: Mapping[str, object]):
     try:
         from astropy.io.fits import Header
         fits_header = Header()
+        wcs_keyword = re.compile(
+            r"^(?:CTYPE|CUNIT|CRPIX|CRVAL|CDELT|CROTA)\\d+$|"
+            r"^(?:CD|PC|PV|PS)\\d+_\\d+$|^WCSAXES$"
+        )
         for key, value in header.items():
+            normalized_key = str(key).upper()
+            if not wcs_keyword.match(normalized_key):
+                continue
             try:
-                normalized_key = str(key).upper()
-                if normalized_key in {
-                    "CRPIX1", "CRPIX2", "CRVAL1", "CRVAL2", "CDELT1", "CDELT2",
-                    "CROTA2", "DSUN_OBS", "HGLT_OBS", "CRLT_OBS", "CRLN_OBS",
-                    "RSUN_REF", "PC1_1", "PC1_2", "PC2_1", "PC2_2",
-                    "CD1_1", "CD1_2", "CD2_1", "CD2_2",
-                }:
-                    value = float(value)
-                elif normalized_key in {"NAXIS1", "NAXIS2"}:
-                    value = int(value)
-                fits_header[normalized_key] = value
+                if normalized_key.startswith(("CTYPE", "CUNIT")):
+                    fits_header[normalized_key] = str(value)
+                else:
+                    fits_header[normalized_key] = float(value)
             except (TypeError, ValueError, KeyError):
                 continue
         result = WCS(fits_header, naxis=2)
