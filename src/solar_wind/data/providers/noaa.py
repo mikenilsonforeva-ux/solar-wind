@@ -145,9 +145,15 @@ def parse_kp_forecast(rows: Any) -> list[dict[str, Any]]:
         if not isinstance(row, dict):
             continue
         stamp = _timestamp(row)
+        try:
+            if not stamp:
+                continue
+            datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        except ValueError:
+            continue
         value = _number(row.get("kp", row.get("Kp")))
         status = str(row.get("observed") or "").strip().lower()
-        if not stamp or value is None or not 0 <= value <= 9:
+        if value is None or not 0 <= value <= 9:
             continue
         if status not in {"estimated", "predicted"}:
             continue
