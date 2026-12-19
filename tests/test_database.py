@@ -98,3 +98,40 @@ def test_monthly_statistics_uses_observations_only_and_groups_in_utc(tmp_path):
         {"month": "2026-12", "count": 2, "minimum": 120.0, "average": 130.0, "maximum": 140.0},
     ]
     assert db.monthly_statistics("f107", since="2026-12-01T00:00:00+00:00")[0]["count"] == 2
+
+
+def test_solar_region_history_upserts_by_observation_date_and_region(tmp_path):
+    db = Database(tmp_path / "solar.sqlite3")
+    db.initialize()
+    first = {
+        "region": 3590, "observed_date": "2026-12-19", "location": "N10E20",
+        "area": 420.0, "number_spots": 18, "magnetic_class": "Beta-Gamma",
+    }
+    assert db.save_solar_region_history([first], retrieved_at="2026-12-19T01:00:00+00:00") == 1
+    updated = {**first, "area": 460.0, "number_spots": 20}
+    assert db.save_solar_region_history([updated], retrieved_at="2026-12-19T02:00:00+00:00") == 1
+    next_day = {**updated, "observed_date": "2026-12-20"}
+    db.save_solar_region_history([next_day], retrieved_at="2026-12-20T01:00:00+00:00")
+
+    history = db.list_solar_region_history(region=3590)
+
+    assert len(history) == 2
+    assert history[0]["observed_date"] == "2026-12-20"
+    assert history[1]["area"] == 460.0
+    assert history[1]["number_spots"] == 20
+    assert history[1]["retrieved_at"] == "2026-12-19T02:00:00+00:00"
+
+
+def test_solar_region_history_rejects_duplicate_and_invalid_region(tmp_path):
+    import pytest
+
+    db = Database(tmp_path / "solar.sqlite3")
+    db.initialize()
+    item = {"region": 3590, "observed_date": "2026-12-19"}
+    with pytest.raises(ValueError):
+        db.save_solar_region_history([item, item], retrieved_at="2026-12-19T01:00:00+00:00")
+    with pytest.raises(ValueError):
+        db.save_solar_region_history(
+            [{**item, "region": True}], retrieved_at="2026-12-19T01:00:00+00:00"
+        )
+    assert db.list_solar_region_history() == []
