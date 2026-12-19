@@ -64,7 +64,7 @@ def fetch_lasco_images(
             image = response.content
             if not image or len(image) > MAX_IMAGE_BYTES:
                 raise ValueError(f"SOHO/LASCO {instrument}: пустое или слишком большое изображение.")
-            if not image.startswith(b"\\xff\\xd8\\xff"):
+            if not image.startswith(bytes((255, 216, 255))):
                 raise ValueError(f"SOHO/LASCO {instrument}: сервер вернул не JPEG.")
             result[instrument] = LascoImage(
                 instrument=instrument,
