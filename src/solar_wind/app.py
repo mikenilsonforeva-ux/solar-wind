@@ -41,7 +41,7 @@ def main() -> int:
     application = QApplication(sys.argv)
     application.setApplicationName("Solar Wind")
     application.setOrganizationName("Solar Wind")
-    application.setApplicationVersion("0.3.0")
+    application.setApplicationVersion("0.4.0")
 
     database = Database(data_dir / "solar_wind.sqlite3")
     database.initialize()
