@@ -16,6 +16,7 @@ ENDPOINTS = {
     "mag": "/json/rtsw/rtsw_mag_1m.json",
     "wind": "/json/rtsw/rtsw_wind_1m.json",
     "kp": "/products/noaa-planetary-k-index.json",
+    "kp_forecast": "/products/noaa-planetary-k-index-forecast.json",
     "xray": "/json/goes/primary/xrays-1-day.json",
     "protons": "/json/goes/primary/integral-protons-1-day.json",
     "flares": "/json/goes/primary/xray-flares-7-day.json",
@@ -37,6 +38,7 @@ class LiveSnapshot:
     metrics: dict[str, LiveMetric]
     errors: dict[str, str]
     kp_history: list[dict[str, Any]]
+    kp_forecast: list[dict[str, Any]]
     xray_history: list[dict[str, Any]]
     proton_history: list[dict[str, Any]]
     flare_events: list[dict[str, Any]]
@@ -47,6 +49,7 @@ class LiveSnapshot:
             "metrics": {key: asdict(value) for key, value in self.metrics.items()},
             "errors": self.errors,
             "kp_history": self.kp_history,
+            "kp_forecast": self.kp_forecast,
             "xray_history": self.xray_history,
             "proton_history": self.proton_history,
             "flare_events": self.flare_events,
@@ -133,6 +136,27 @@ def parse_flare_events(rows: Any) -> list[dict[str, Any]]:
     return sorted(events, key=lambda event: event["max_time"], reverse=True)
 
 
+def parse_kp_forecast(rows: Any) -> list[dict[str, Any]]:
+    """Нормализует официальный трёхчасовой прогноз Kp NOAA."""
+    if not isinstance(rows, list):
+        return []
+    result = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        stamp = _timestamp(row)
+        value = _number(row.get("kp", row.get("Kp")))
+        status = str(row.get("observed") or "").strip().lower()
+        if not stamp or value is None or not 0 <= value <= 9:
+            continue
+        if status not in {"estimated", "predicted"}:
+            continue
+        result.append({
+            "time_tag": stamp, "kp": value, "status": status,
+            "noaa_scale": str(row.get("noaa_scale") or ""),
+        })
+    return sorted(result, key=lambda point: point["time_tag"])
+
 def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None = None,
                         errors: dict[str, str] | None = None) -> LiveSnapshot:
     """Преобразует ответы SWPC в единый набор актуальных показателей."""
@@ -141,6 +165,7 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
     mag_rows = payloads.get("mag", [])
     wind_rows = payloads.get("wind", [])
     kp_rows = payloads.get("kp", [])
+    kp_forecast_rows = payloads.get("kp_forecast", [])
     xray_rows = payloads.get("xray", [])
     proton_rows = payloads.get("protons", [])
 
@@ -190,7 +215,7 @@ def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None
                 if value is not None and value >= 0:
                     clean_protons.append({"time_tag": _timestamp(row), "flux": value})
     return LiveSnapshot(
-        stamp, metrics, errors or {}, clean_kp, clean_xray, clean_protons,
+        stamp, metrics, errors or {}, clean_kp, parse_kp_forecast(kp_forecast_rows), clean_xray, clean_protons,
         parse_flare_events(payloads.get("flares", [])),
     )
 
