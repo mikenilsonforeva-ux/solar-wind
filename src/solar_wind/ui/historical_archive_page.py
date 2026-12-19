@@ -7,7 +7,7 @@ from threading import Event
 
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QPushButton, QScrollArea, QSpinBox, QTableWidget,
+    QAbstractItemView, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSpinBox, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -102,7 +102,7 @@ class HistoricalArchivePage(QScrollArea):
             "Месяц UTC", "Показатель", "Точек", "Ожидаемо*", "Покрытие*",
             "Минимум", "Среднее", "Максимум", "Состояние / ошибка",
         ])
-        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setSortingEnabled(False)
         self.table.horizontalHeader().setStretchLastSection(True)
