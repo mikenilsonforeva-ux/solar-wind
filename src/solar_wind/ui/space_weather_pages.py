@@ -346,7 +346,8 @@ class AnalyticsPage(QScrollArea):
         layout.addWidget(self.forecast_table)
 
         controls = QHBoxLayout()
-        self.metric = QComboBox()        for key, (label, unit) in METRICS.items():
+        self.metric = QComboBox()
+        for key, (label, unit) in METRICS.items():
             self.metric.addItem(f"{label} ({unit})" if unit else label, key)
         controls.addWidget(QLabel("Показатель:"))
         controls.addWidget(self.metric)
