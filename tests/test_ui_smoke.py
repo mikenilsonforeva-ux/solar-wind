@@ -299,3 +299,19 @@ def test_historical_archive_page_renders_cycle_phase_comparison(app, tmp_path):
     assert page.cycle_table.item(cycle25_row, 3).text() == "72"
     assert "заполнено 1 из 48" in page.cycle_status.text()
     page.grab()
+
+
+
+def test_historical_archive_cycle_selector_includes_smoothed_silso(app, tmp_path):
+    from solar_wind.data.database import Database
+    from solar_wind.ui.historical_archive_page import HistoricalArchivePage
+
+    database = Database(tmp_path / "cycle-smoothed-ui.sqlite3")
+    database.initialize()
+    page = HistoricalArchivePage(database)
+    index = page.cycle_metric.findData("Sunspot Number (13-month smoothed)")
+    assert index >= 0
+    page.cycle_metric.setCurrentIndex(index)
+    assert page.cycle_table.rowCount() == 48
+    assert "заполнено 0 из 48" in page.cycle_status.text()
+    page.grab()
