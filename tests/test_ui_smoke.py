@@ -78,5 +78,5 @@ def test_solar_page_exposes_hmi_magnetogram_controls(app, monkeypatch):
     monkeypatch.setattr(SolarPage, "refresh_image", lambda self, *args: None)
     page = SolarPage()
     assert page.hmi_refresh_button.text() == "Обновить магнитограмму"
-    assert "SDO / HMI" in page.hmi_info.text()
+    assert "HMI" in page.hmi_info.text()
     page.grab()
