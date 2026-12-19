@@ -94,6 +94,9 @@ def test_main_window_shows_flare_links_and_notifies_once(app, tmp_path, monkeypa
     )
     assert window.flare_table.item(1, 6).text() == "DONKI недоступен"
     assert window.flare_table.item(1, 8).text() == "нет подтверждённой связи с DONKI"
+    archived = window.database.list_solar_region_history(region=3590)
+    assert len(archived) == 1
+    assert archived[0]["observed_date"] == "2026-12-19"
     assert window.cme_page.timeline_table.rowCount() == 2
     assert "нет явной связи" in window.cme_page.timeline_table.item(0, 6).text() or "CME не связан" in window.cme_page.timeline_table.item(0, 6).text()
     assert len(window.alert_log) == 1
