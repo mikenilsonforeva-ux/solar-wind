@@ -13,10 +13,12 @@ on:
       - "tools/aia304_mask_sensitivity.py"
       - "tools/aia304_candidate_overlap.py"
       - "tools/aia304_temporal_continuity.py"
+      - "tools/aia304_solar_rotation.py"
       - "tests/test_aia304_mask_stability.py"
       - "tests/test_aia304_mask_sensitivity.py"
       - "tests/test_aia304_candidate_overlap.py"
       - "tests/test_aia304_temporal_continuity.py"
+      - "tests/test_aia304_solar_rotation.py"
 
 permissions:
   contents: read
