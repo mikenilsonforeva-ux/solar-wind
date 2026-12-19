@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-19T10:30:41.193872+00:00",
+  "created_at": "2026-12-19T10:35:35.794581+00:00",
   "frames_requested": 5,
   "frames_succeeded": 5,
   "duplicate_image_ids": [],
@@ -191,13 +191,11 @@
         },
         "has_complete_wcs": true,
         "missing_wcs_fields": [],
-        "has_observer_geometry": false,
-        "missing_observer_fields": [
-          "HGLT_OBS"
-        ],
+        "has_observer_geometry": true,
+        "missing_observer_fields": [],
         "has_orientation": true,
         "missing_orientation_fields": [],
-        "ready_for_heliographic_projection": false
+        "ready_for_heliographic_projection": true
       },
       "source_id": 13,
       "source": "SDO/AIA 304 Å via Helioviewer",
@@ -548,13 +546,11 @@
         },
         "has_complete_wcs": true,
         "missing_wcs_fields": [],
-        "has_observer_geometry": false,
-        "missing_observer_fields": [
-          "HGLT_OBS"
-        ],
+        "has_observer_geometry": true,
+        "missing_observer_fields": [],
         "has_orientation": true,
         "missing_orientation_fields": [],
-        "ready_for_heliographic_projection": false
+        "ready_for_heliographic_projection": true
       },
       "source_id": 13,
       "source": "SDO/AIA 304 Å via Helioviewer",
@@ -915,13 +911,11 @@
         },
         "has_complete_wcs": true,
         "missing_wcs_fields": [],
-        "has_observer_geometry": false,
-        "missing_observer_fields": [
-          "HGLT_OBS"
-        ],
+        "has_observer_geometry": true,
+        "missing_observer_fields": [],
         "has_orientation": true,
         "missing_orientation_fields": [],
-        "ready_for_heliographic_projection": false
+        "ready_for_heliographic_projection": true
       },
       "source_id": 13,
       "source": "SDO/AIA 304 Å via Helioviewer",
@@ -1292,13 +1286,11 @@
         },
         "has_complete_wcs": true,
         "missing_wcs_fields": [],
-        "has_observer_geometry": false,
-        "missing_observer_fields": [
-          "HGLT_OBS"
-        ],
+        "has_observer_geometry": true,
+        "missing_observer_fields": [],
         "has_orientation": true,
         "missing_orientation_fields": [],
-        "ready_for_heliographic_projection": false
+        "ready_for_heliographic_projection": true
       },
       "source_id": 13,
       "source": "SDO/AIA 304 Å via Helioviewer",
@@ -1609,13 +1601,11 @@
         },
         "has_complete_wcs": true,
         "missing_wcs_fields": [],
-        "has_observer_geometry": false,
-        "missing_observer_fields": [
-          "HGLT_OBS"
-        ],
+        "has_observer_geometry": true,
+        "missing_observer_fields": [],
         "has_orientation": true,
         "missing_orientation_fields": [],
-        "ready_for_heliographic_projection": false
+        "ready_for_heliographic_projection": true
       },
       "source_id": 13,
       "source": "SDO/AIA 304 Å via Helioviewer",
