@@ -238,7 +238,7 @@ class MainWindow(QMainWindow):
         cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
         metrics = {}
         wind_history = {}
-        for key in ("wind_speed", "density", "temperature", "bt", "bz", "kp", "xray"):
+        for key in ("wind_speed", "density", "temperature", "bt", "bz", "kp", "xray", "proton_flux"):
             rows = self.database.list_observations(metric=key, since=cutoff, limit=10000)
             if not rows:
                 continue
@@ -367,6 +367,7 @@ class MainWindow(QMainWindow):
         series = (
             ("kp", snapshot.get("kp_history", []), "kp", "", "NOAA SWPC"),
             ("xray", snapshot.get("xray_history", []), "flux", "Вт/м²", "GOES"),
+            ("proton_flux", snapshot.get("proton_history", []), "flux", "pfu", "GOES >10 MeV protons"),
         )
         for metric, points, field, unit, source in series:
             for point in points:
