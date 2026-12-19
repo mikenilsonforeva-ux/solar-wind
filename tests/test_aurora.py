@@ -1,0 +1,50 @@
+from solar_wind.data.providers.aurora import parse_ovation
+
+
+def _payload():
+    return {
+        "Observation Time": "2026-12-19 T20:00:00Z",
+        "Forecast Time": "2026-12-19 T20:30:00Z",
+        "Data Format": "Test",
+        "coordinates": [[lon, lat, (lon + lat) % 100] for lat in range(-90, 91)
+                        for lon in range(0, 360, 2)],
+    }
+
+
+def test_parse_ovation_validates_and_summarizes_northern_grid():
+    result = parse_ovation(_payload())
+    assert result["point_count"] == 181 * 180
+    assert result["northern_point_count"] == 91 * 180
+    assert result["forecast_time"] == "2026-12-19T20:30:00+00:00"
+    assert result["northern_points"]
+    assert result["northern_points"][0]["probability"] >= result["northern_points"][-1]["probability"]
+
+
+def test_parse_ovation_discards_invalid_and_duplicate_coordinates():
+    payload = _payload()
+    payload["coordinates"] += [[0, 90, 1000], [0, 90, 50], ["bad", 0, 10], [0, 91, 20]]
+    result = parse_ovation(payload)
+    assert result["point_count"] == 181 * 180
+    assert result["northern_points"][0]["probability"] <= 100
+
+
+def test_parse_ovation_rejects_incomplete_grid():
+    payload = _payload()
+    payload["coordinates"] = [[0, 0, 10]] * 10
+    try:
+        parse_ovation(payload)
+    except ValueError as exc:
+        assert "incomplete" in str(exc)
+    else:
+        raise AssertionError("incomplete OVATION grid was accepted")
+
+
+def test_parse_ovation_rejects_missing_timestamp():
+    payload = _payload()
+    payload["Forecast Time"] = "not-a-time"
+    try:
+        parse_ovation(payload)
+    except ValueError as exc:
+        assert "timestamps" in str(exc)
+    else:
+        raise AssertionError("invalid timestamp was accepted")
