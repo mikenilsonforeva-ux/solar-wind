@@ -564,6 +564,7 @@ class MainWindow(QMainWindow):
         self.wind_page.set_data(snapshot)
         self.geomagnetic_page.set_data(snapshot)
         self.cme_page.set_events(snapshot.get("cme", []), snapshot.get("cme_error"))
+        self.cme_page.set_lasco_images(snapshot.get("lasco", {}), snapshot.get("lasco_error"))
         self.history_page.refresh()
         self.analytics_page.refresh()
         self.analytics_page.update_assessment(snapshot)

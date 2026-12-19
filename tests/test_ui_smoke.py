@@ -25,7 +25,10 @@ def test_pages_accept_empty_and_partial_snapshots(app):
         page.set_data({})
         page.set_data({"geomagnetic": {"errors": {"dst": "timeout"}}})
         page.grab()
-    CmePage().set_events([], "нет сети")
+    cme_page = CmePage()
+    cme_page.set_events([], "нет сети")
+    cme_page.set_lasco_images({}, "нет сети")
+    cme_page.grab()
 
 
 def test_chart_ignores_bad_timestamps_and_gaps(app):
