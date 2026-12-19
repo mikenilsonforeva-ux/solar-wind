@@ -62,7 +62,7 @@ def test_solar_radiation_noaa_s_scale_thresholds():
 def test_assessment_uses_measured_goes_proton_flux_for_health_context():
     result = assess_space_weather({
         "metrics": {"proton_flux": {"value": 25, "observed_at": "2026-12-19T12:00:00+00:00"}}
-    })
+    }, now=datetime(2026, 12, 19, 12, tzinfo=timezone.utc))
     assert result["particle_radiation"].startswith("S1")
     assert "авиации" in result["health"]
 
