@@ -141,11 +141,11 @@ class SolarPage(QWidget):
         self.region_status.setObjectName("muted")
         layout.addWidget(self.region_status)
 
-        self.region_table = QTableWidget(0, 10)
+        self.region_table = QTableWidget(0, 9)
         self.region_table.setHorizontalHeaderLabels([
             "NOAA", "NASA DONKI", "Широта", "Положение / CMD",
             "Carrington Lo", "Площадь", "Пятна", "Класс пятен",
-            "Магнитный класс", "Вероятность M/X",
+            "Магнитный класс",
         ])
         self.region_table.setEditTriggers(
             QTableWidget.EditTrigger.NoEditTriggers
@@ -164,7 +164,8 @@ class SolarPage(QWidget):
             "анимированы художественно и не являются реконструкцией "
             "измеренного магнитного поля. Бирюзовые метки — активные области "
             "NOAA по координатам CMD; Carrington longitude не используется "
-            "как долгота от центра диска. Снимок SDO показывает наблюдаемый "
+            "как долгота от центра диска. Ежедневный SRS не содержит "
+            "вероятностей вспышек для каждой области. Снимок SDO показывает наблюдаемый "
             "диск, а не обратную сторону Солнца."
         )
         note.setWordWrap(True)
@@ -323,10 +324,6 @@ class SolarPage(QWidget):
 
         self.region_table.setRowCount(len(regions))
         for row_index, region in enumerate(regions):
-            probability = (
-                f"M: {self._fmt(region.get('m_flare_probability'))}% / "
-                f"X: {self._fmt(region.get('x_flare_probability'))}%"
-            )
             values = [
                 region.get("region", "—"),
                 region.get("nasa_region_number", "—"),
@@ -337,12 +334,10 @@ class SolarPage(QWidget):
                 region.get("number_spots", "—"),
                 region.get("spot_class", "—"),
                 region.get("magnetic_class", "—"),
-                probability,
             ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(str(value))
-                if column != 9:
-                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.region_table.setItem(row_index, column, item)
 
         if is_stale:
