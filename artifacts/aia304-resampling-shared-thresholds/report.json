@@ -1,0 +1,361 @@
+{
+  "method": "same detector on native frames locally downsampled and Helioviewer 1024 downloads",
+  "resampling": "PySide6 QImage SmoothTransformation",
+  "target_width": 1024,
+  "threshold_overrides": {
+    "bright": 144.5,
+    "dark": 214.7321
+  },
+  "frames_compared": 5,
+  "image_ids": [
+    194951987,
+    194961321,
+    194968091,
+    194974545,
+    194986589
+  ],
+  "limitations": [
+    "This compares image products and detector behavior, not physical event truth.",
+    "The local interpolation method is explicit but is not asserted to reproduce Helioviewer server resampling.",
+    "Differences may include JPEG encoding, scaling kernel, registration, and image-product processing.",
+    "Candidate confidence is not a probability; candidate counts are not event counts.",
+    "Threshold overrides are experimental and do not change production defaults."
+  ],
+  "frames": [
+    {
+      "image_id": 194951987,
+      "native_size": [
+        4096,
+        4096
+      ],
+      "comparison_size": [
+        1024,
+        1024
+      ],
+      "resampling": "Qt SmoothTransformation",
+      "low_image_source": "downloaded_from_helioviewer",
+      "geometry": {
+        "native_resampled": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.380025
+        },
+        "helioviewer_1024": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.380025
+        }
+      },
+      "pixel_difference": {
+        "mae": 3.257936477661133,
+        "rmse": 5.567650114587115,
+        "p95_absolute_difference": 13,
+        "max_absolute_difference": 73,
+        "identical_pixel_fraction": 0.4089241027832031
+      },
+      "detector": {
+        "native_locally_resampled": {
+          "bright_off_limb": {
+            "count": 17,
+            "median_pixels": 8,
+            "median_bbox_width_rsun": 0.009843003479317174,
+            "median_bbox_height_rsun": 0.012303754349146467
+          },
+          "dark_on_disk": {
+            "count": 0,
+            "median_pixels": null,
+            "median_bbox_width_rsun": null,
+            "median_bbox_height_rsun": null
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        },
+        "helioviewer_download_1024": {
+          "bright_off_limb": {
+            "count": 11,
+            "median_pixels": 17,
+            "median_bbox_width_rsun": 0.012303754349146467,
+            "median_bbox_height_rsun": 0.027068259568122227
+          },
+          "dark_on_disk": {
+            "count": 0,
+            "median_pixels": null,
+            "median_bbox_width_rsun": null,
+            "median_bbox_height_rsun": null
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        }
+      },
+      "resampled_image": "frame_194951987_native_resampled_1024.png"
+    },
+    {
+      "image_id": 194961321,
+      "native_size": [
+        4096,
+        4096
+      ],
+      "comparison_size": [
+        1024,
+        1024
+      ],
+      "resampling": "Qt SmoothTransformation",
+      "low_image_source": "downloaded_from_helioviewer",
+      "geometry": {
+        "native_resampled": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.24255
+        },
+        "helioviewer_1024": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.24255
+        }
+      },
+      "pixel_difference": {
+        "mae": 3.262422561645508,
+        "rmse": 5.590827050350743,
+        "p95_absolute_difference": 13,
+        "max_absolute_difference": 72,
+        "identical_pixel_fraction": 0.41361141204833984
+      },
+      "detector": {
+        "native_locally_resampled": {
+          "bright_off_limb": {
+            "count": 16,
+            "median_pixels": 27,
+            "median_bbox_width_rsun": 0.017231085222362847,
+            "median_bbox_height_rsun": 0.027077419635141618
+          },
+          "dark_on_disk": {
+            "count": 1,
+            "median_pixels": 42,
+            "median_bbox_width_rsun": 0.027077419635141618,
+            "median_bbox_height_rsun": 0.024615836031946926
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        },
+        "helioviewer_download_1024": {
+          "bright_off_limb": {
+            "count": 13,
+            "median_pixels": 38,
+            "median_bbox_width_rsun": 0.01969266882555754,
+            "median_bbox_height_rsun": 0.02953900323833631
+          },
+          "dark_on_disk": {
+            "count": 2,
+            "median_pixels": 15,
+            "median_bbox_width_rsun": 0.012307918015973463,
+            "median_bbox_height_rsun": 0.017231085222362847
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        }
+      },
+      "resampled_image": "frame_194961321_native_resampled_1024.png"
+    },
+    {
+      "image_id": 194968091,
+      "native_size": [
+        4096,
+        4096
+      ],
+      "comparison_size": [
+        1024,
+        1024
+      ],
+      "resampling": "Qt SmoothTransformation",
+      "low_image_source": "downloaded_from_helioviewer",
+      "geometry": {
+        "native_resampled": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.307075
+        },
+        "helioviewer_1024": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.307075
+        }
+      },
+      "pixel_difference": {
+        "mae": 3.2479753494262695,
+        "rmse": 5.59854985602678,
+        "p95_absolute_difference": 13,
+        "max_absolute_difference": 65,
+        "identical_pixel_fraction": 0.4273824691772461
+      },
+      "detector": {
+        "native_locally_resampled": {
+          "bright_off_limb": {
+            "count": 18,
+            "median_pixels": 10,
+            "median_bbox_width_rsun": 0.012305963414493828,
+            "median_bbox_height_rsun": 0.014767156097392594
+          },
+          "dark_on_disk": {
+            "count": 2,
+            "median_pixels": 25,
+            "median_bbox_width_rsun": 0.01722834878029136,
+            "median_bbox_height_rsun": 0.022150734146088893
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        },
+        "helioviewer_download_1024": {
+          "bright_off_limb": {
+            "count": 13,
+            "median_pixels": 15,
+            "median_bbox_width_rsun": 0.012305963414493828,
+            "median_bbox_height_rsun": 0.01722834878029136
+          },
+          "dark_on_disk": {
+            "count": 2,
+            "median_pixels": 5,
+            "median_bbox_width_rsun": 0.007383578048696297,
+            "median_bbox_height_rsun": 0.009844770731595063
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        }
+      },
+      "resampled_image": "frame_194968091_native_resampled_1024.png"
+    },
+    {
+      "image_id": 194974545,
+      "native_size": [
+        4096,
+        4096
+      ],
+      "comparison_size": [
+        1024,
+        1024
+      ],
+      "resampling": "Qt SmoothTransformation",
+      "low_image_source": "downloaded_from_helioviewer",
+      "geometry": {
+        "native_resampled": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.463325
+        },
+        "helioviewer_1024": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.463325
+        }
+      },
+      "pixel_difference": {
+        "mae": 3.253816604614258,
+        "rmse": 5.571034773858272,
+        "p95_absolute_difference": 13,
+        "max_absolute_difference": 62,
+        "identical_pixel_fraction": 0.4132833480834961
+      },
+      "detector": {
+        "native_locally_resampled": {
+          "bright_off_limb": {
+            "count": 12,
+            "median_pixels": 29,
+            "median_bbox_width_rsun": 0.02214221910426974,
+            "median_bbox_height_rsun": 0.03444345193997515
+          },
+          "dark_on_disk": {
+            "count": 1,
+            "median_pixels": 54,
+            "median_bbox_width_rsun": 0.027062712238551903,
+            "median_bbox_height_rsun": 0.024602465671410823
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        },
+        "helioviewer_download_1024": {
+          "bright_off_limb": {
+            "count": 8,
+            "median_pixels": 46,
+            "median_bbox_width_rsun": 0.02214221910426974,
+            "median_bbox_height_rsun": 0.03198320537283407
+          },
+          "dark_on_disk": {
+            "count": 1,
+            "median_pixels": 44,
+            "median_bbox_width_rsun": 0.027062712238551903,
+            "median_bbox_height_rsun": 0.02214221910426974
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        }
+      },
+      "resampled_image": "frame_194974545_native_resampled_1024.png"
+    },
+    {
+      "image_id": 194986589,
+      "native_size": [
+        4096,
+        4096
+      ],
+      "comparison_size": [
+        1024,
+        1024
+      ],
+      "resampling": "Qt SmoothTransformation",
+      "low_image_source": "downloaded_from_helioviewer",
+      "geometry": {
+        "native_resampled": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.417025
+        },
+        "helioviewer_1024": {
+          "center_x": 511.875,
+          "center_y": 511.875,
+          "radius": 406.417025
+        }
+      },
+      "pixel_difference": {
+        "mae": 3.2423295974731445,
+        "rmse": 5.571676935172577,
+        "p95_absolute_difference": 13,
+        "max_absolute_difference": 59,
+        "identical_pixel_fraction": 0.42209434509277344
+      },
+      "detector": {
+        "native_locally_resampled": {
+          "bright_off_limb": {
+            "count": 12,
+            "median_pixels": 14,
+            "median_bbox_width_rsun": 0.012302634221585574,
+            "median_bbox_height_rsun": 0.012302634221585574
+          },
+          "dark_on_disk": {
+            "count": 1,
+            "median_pixels": 32,
+            "median_bbox_width_rsun": 0.02460526844317115,
+            "median_bbox_height_rsun": 0.014763161065902688
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        },
+        "helioviewer_download_1024": {
+          "bright_off_limb": {
+            "count": 6,
+            "median_pixels": 29,
+            "median_bbox_width_rsun": 0.02460526844317115,
+            "median_bbox_height_rsun": 0.05905264426361075
+          },
+          "dark_on_disk": {
+            "count": 1,
+            "median_pixels": 39,
+            "median_bbox_width_rsun": 0.027065795287488262,
+            "median_bbox_height_rsun": 0.017223687910219804
+          },
+          "bright_threshold": 144.5,
+          "dark_threshold": 214.7321
+        }
+      },
+      "resampled_image": "frame_194986589_native_resampled_1024.png"
+    }
+  ]
+}
