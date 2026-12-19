@@ -46,7 +46,7 @@ def main() -> int:
     database = Database(data_dir / "solar_wind.sqlite3")
     database.initialize()
 
-    window = MainWindow()
+    window = MainWindow(database)
     window.show()
     return application.exec()
 
