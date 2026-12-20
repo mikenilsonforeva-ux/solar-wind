@@ -12,7 +12,6 @@ def make_report():
         }
     native = [item(0.0, [[10, 10, 11]]), item(0.01, [[10, 13, 14]])]
     hv = [item(0.001, [[10, 10, 11]])]
-    empty = {"bright_off_limb": [], "dark_on_disk": []}
     return {
         "frames": [{
             "image_id": 123,

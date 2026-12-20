@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from solar_wind.analysis.cme_impact import assess_cme_impacts
 
@@ -12,7 +12,7 @@ def _rows(start, field, values, step_minutes=60):
 
 
 def test_future_earth_directed_cme_is_pending_not_assessed():
-    now = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 19, 12, tzinfo=UTC)
     result = assess_cme_impacts(
         [{"id": "CME-1", "earth_directed_model": True,
           "forecast_arrival": (now + timedelta(hours=4)).isoformat()}],
@@ -26,13 +26,13 @@ def test_non_earth_directed_cme_is_not_compared():
     result = assess_cme_impacts(
         [{"id": "CME-2", "earth_directed_model": False,
           "forecast_arrival": "2026-12-19T10:00:00Z"}],
-        now=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        now=datetime(2026, 12, 19, 12, tzinfo=UTC),
     )
     assert result[0]["status"] == "not_marked_earth_directed_by_enlil"
 
 
 def test_reports_pre_post_medians_without_claiming_causation():
-    arrival = datetime(2026, 12, 19, 10, tzinfo=timezone.utc)
+    arrival = datetime(2026, 12, 19, 10, tzinfo=UTC)
     now = arrival + timedelta(hours=2)
     start = arrival - timedelta(hours=5)
     wind = _rows(start, "speed", [400, 410, 390, 405, 395, 520, 530, 510, 525, 515])
@@ -51,7 +51,7 @@ def test_reports_pre_post_medians_without_claiming_causation():
 
 
 def test_insufficient_samples_are_not_filled_or_interpolated():
-    arrival = datetime(2026, 12, 19, 10, tzinfo=timezone.utc)
+    arrival = datetime(2026, 12, 19, 10, tzinfo=UTC)
     result = assess_cme_impacts(
         [{"id": "CME-4", "earth_directed_model": True,
           "forecast_arrival": arrival.isoformat()}],
@@ -63,7 +63,7 @@ def test_insufficient_samples_are_not_filled_or_interpolated():
 
 
 def test_old_arrival_outside_recent_history_is_reported():
-    now = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 19, 12, tzinfo=UTC)
     result = assess_cme_impacts(
         [{"id": "CME-5", "earth_directed_model": True,
           "forecast_arrival": (now - timedelta(hours=13)).isoformat()}],

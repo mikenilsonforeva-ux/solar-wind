@@ -246,6 +246,7 @@ def test_explicit_threshold_overrides_are_reported_without_changing_defaults():
 
 def test_threshold_overrides_must_be_finite():
     import math
+
     import pytest
 
     pixels = bytes([80] * (64 * 64))

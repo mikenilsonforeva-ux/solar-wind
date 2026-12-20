@@ -1,7 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from solar_wind.analysis.space_weather_assessment import (
-    assess_space_weather, geomagnetic_level, solar_radiation_level, xray_level,
+    assess_space_weather,
+    geomagnetic_level,
+    solar_radiation_level,
+    xray_level,
 )
 
 
@@ -24,7 +27,7 @@ def test_xray_radio_blackout_thresholds():
 
 
 def test_assessment_discloses_stale_data_and_health_limitations():
-    now = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 19, 12, tzinfo=UTC)
     snapshot = {
         "metrics": {
             "kp": {"value": 6, "observed_at": "2026-12-19T00:00:00+00:00"},
@@ -62,7 +65,7 @@ def test_solar_radiation_noaa_s_scale_thresholds():
 def test_assessment_uses_measured_goes_proton_flux_for_health_context():
     result = assess_space_weather({
         "metrics": {"proton_flux": {"value": 25, "observed_at": "2026-12-19T12:00:00+00:00"}}
-    }, now=datetime(2026, 12, 19, 12, tzinfo=timezone.utc))
+    }, now=datetime(2026, 12, 19, 12, tzinfo=UTC))
     assert result["particle_radiation"].startswith("S1")
     assert "авиации" in result["health"]
 
@@ -76,7 +79,7 @@ def test_stale_proton_flux_is_not_presented_as_current_exposure():
                 "observed_at": "2026-12-19T00:00:00+00:00",
             }
         }
-    }, now=datetime(2026, 12, 19, 12, tzinfo=timezone.utc))
+    }, now=datetime(2026, 12, 19, 12, tzinfo=UTC))
     assert result["particle_radiation"].startswith("Устаревшие данные")
     assert "нельзя" in result["health"].casefold()
 

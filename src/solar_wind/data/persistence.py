@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from solar_wind.analysis.geomagnetic import kp_to_g_scale
@@ -18,12 +18,12 @@ def parse_utc(value: Any) -> datetime | None:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+    return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed
 
 
 def snapshot_to_observations(snapshot: dict[str, Any],
                              received_at: datetime | None = None) -> list[Observation]:
-    received = received_at or parse_utc(snapshot.get("fetched_at")) or datetime.now(timezone.utc)
+    received = received_at or parse_utc(snapshot.get("fetched_at")) or datetime.now(UTC)
     items: list[Observation] = []
 
     for name, metric in (snapshot.get("metrics") or {}).items():

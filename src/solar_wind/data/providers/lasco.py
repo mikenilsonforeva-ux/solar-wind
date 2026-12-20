@@ -6,10 +6,10 @@ when the response supplies a valid Last-Modified header.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from typing import Mapping
 
 import httpx
 
@@ -38,8 +38,8 @@ def _http_modified_time(headers: Mapping[str, str]) -> datetime | None:
     try:
         stamp = parsedate_to_datetime(raw)
         if stamp.tzinfo is None:
-            stamp = stamp.replace(tzinfo=timezone.utc)
-        return stamp.astimezone(timezone.utc)
+            stamp = stamp.replace(tzinfo=UTC)
+        return stamp.astimezone(UTC)
     except (TypeError, ValueError, OverflowError):
         return None
 
@@ -70,7 +70,7 @@ def fetch_lasco_images(
                 instrument=instrument,
                 image=image,
                 http_modified_at=_http_modified_time(response.headers),
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
                 source_url=url,
             )
         return result

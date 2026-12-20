@@ -2,12 +2,23 @@
 from __future__ import annotations
 
 from PySide6.QtWidgets import (
-    QAbstractItemView, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-    QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QAbstractItemView,
+    QFormLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
 from solar_wind.config import (
-    DEFAULT_OBSERVING_LOCATION, load_observing_location, save_observing_location,
+    DEFAULT_OBSERVING_LOCATION,
+    load_observing_location,
+    save_observing_location,
 )
 
 

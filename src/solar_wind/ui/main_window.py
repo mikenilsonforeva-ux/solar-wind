@@ -3,37 +3,49 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
-    QMainWindow, QPushButton, QSystemTrayIcon, QTabWidget, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget,
+    QAbstractItemView,
+    QCheckBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QSystemTrayIcon,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
 from solar_wind.analysis.alerts import AlertEngine, AlertEvent
-from solar_wind.analysis.freshness import age_seconds, format_age
-from solar_wind.analysis.event_linking import STATUS_TEXT
-from solar_wind.data.providers.noaa import flare_class
-from solar_wind.data.database import Database
-from solar_wind.config import app_data_dir
-from solar_wind.models.observation import DataKind, Observation
-from solar_wind.data.persistence import persist_snapshot
-from solar_wind.analysis.geomagnetic import kp_to_g_scale
-from solar_wind.analysis.event_timeline import build_event_timeline
 from solar_wind.analysis.cme_impact import assess_cme_impacts
-from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
-from solar_wind.ui.geomagnetic_page import GeomagneticPage
-from solar_wind.ui.solar_indices_page import SolarIndicesPage
-from solar_wind.ui.historical_archive_page import HistoricalArchivePage
+from solar_wind.analysis.event_linking import STATUS_TEXT
+from solar_wind.analysis.event_timeline import build_event_timeline
+from solar_wind.analysis.freshness import age_seconds, format_age
+from solar_wind.analysis.geomagnetic import kp_to_g_scale
+from solar_wind.config import app_data_dir
+from solar_wind.data.database import Database
+from solar_wind.data.persistence import persist_snapshot
+from solar_wind.data.providers.noaa import flare_class
+from solar_wind.models.observation import DataKind, Observation
 from solar_wind.ui.aurora_page import AuroraPage
-from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.cme_page import CmePage
+from solar_wind.ui.geomagnetic_page import GeomagneticPage
+from solar_wind.ui.historical_archive_page import HistoricalArchivePage
 from solar_wind.ui.live_worker import LiveDataWorker
-from solar_wind.ui.solar_page import SolarPage
 from solar_wind.ui.metric_display import metric_for_display
+from solar_wind.ui.solar_indices_page import SolarIndicesPage
+from solar_wind.ui.solar_page import SolarPage
+from solar_wind.ui.solar_wind_page import SolarWindPage
+from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
 
 logger = logging.getLogger(__name__)
 
@@ -302,7 +314,7 @@ class MainWindow(QMainWindow):
         """Показывает локальный архив сразу при запуске, даже без сети."""
         self.history_page.refresh()
         self.analytics_page.refresh()
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(days=7)).isoformat()
         metrics = {}
         wind_history = {}
         for key in ("wind_speed", "density", "temperature", "bt", "bz", "kp", "xray", "proton_flux"):
@@ -385,7 +397,7 @@ class MainWindow(QMainWindow):
                               "version_code": row.get("quality")}
                              for row in self.database.list_observations(
                                  metric="symh",
-                                 since=(datetime.now(timezone.utc) - timedelta(hours=6)).isoformat(),
+                                 since=(datetime.now(UTC) - timedelta(hours=6)).isoformat(),
                                  limit=1000)
                              if row["value"] is not None],
         })
@@ -519,7 +531,7 @@ class MainWindow(QMainWindow):
         обновляется, чтобы при включении не пришла вся накопленная история."""
         try:
             events = self.alert_engine.evaluate(snapshot)
-        except Exception:  # noqa: BLE001 - уведомления не должны ломать обновление
+        except Exception:
             logger.exception("Ошибка расчёта уведомлений")
             return
         if not events or not self.notifications_enabled:
@@ -537,7 +549,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("Уведомление: " + events[-1].title, 20000)
 
     def _persist_metrics(self, metrics: dict) -> None:
-        received = datetime.now(timezone.utc)
+        received = datetime.now(UTC)
         for key, metric in metrics.items():
             value = metric.get("value")
             observed = metric.get("observed_at")
@@ -546,7 +558,7 @@ class MainWindow(QMainWindow):
             try:
                 timestamp = datetime.fromisoformat(str(observed).replace("Z", "+00:00"))
                 if timestamp.tzinfo is None:
-                    timestamp = timestamp.replace(tzinfo=timezone.utc)
+                    timestamp = timestamp.replace(tzinfo=UTC)
             except ValueError:
                 logger.warning("Некорректное время измерения %s: %r", key, observed)
                 continue
@@ -564,7 +576,7 @@ class MainWindow(QMainWindow):
                 logger.exception("Не удалось сохранить наблюдение %s", key)
 
     def _persist_history_series(self, snapshot: dict) -> None:
-        received = datetime.now(timezone.utc)
+        received = datetime.now(UTC)
         observations = []
         series = (
             ("kp", snapshot.get("kp_history", []), "kp", "", "NOAA SWPC"),
@@ -580,7 +592,7 @@ class MainWindow(QMainWindow):
                 try:
                     timestamp = datetime.fromisoformat(str(observed).replace("Z", "+00:00"))
                     if timestamp.tzinfo is None:
-                        timestamp = timestamp.replace(tzinfo=timezone.utc)
+                        timestamp = timestamp.replace(tzinfo=UTC)
                     observations.append(Observation(
                         metric=metric, value=float(value), unit=unit,
                         observed_at=timestamp, received_at=received,
@@ -596,7 +608,7 @@ class MainWindow(QMainWindow):
         try:
             received = datetime.fromisoformat(str(fetched_at).replace("Z", "+00:00"))
             if received.tzinfo is None:
-                received = received.replace(tzinfo=timezone.utc)
+                received = received.replace(tzinfo=UTC)
         except ValueError:
             logger.warning("Некорректное время выпуска прогноза NOAA: %r", fetched_at)
             return
@@ -605,7 +617,7 @@ class MainWindow(QMainWindow):
             try:
                 stamp = datetime.fromisoformat(str(point["time_tag"]).replace("Z", "+00:00"))
                 if stamp.tzinfo is None:
-                    stamp = stamp.replace(tzinfo=timezone.utc)
+                    stamp = stamp.replace(tzinfo=UTC)
                 value = float(point["kp"])
                 if not 0 <= value <= 9:
                     continue
@@ -626,9 +638,9 @@ class MainWindow(QMainWindow):
         self._persist_forecast(snapshot.get("kp_forecast", []), snapshot.get("fetched_at"))
         try:
             persist_snapshot(self.database, snapshot)
-        except Exception:  # noqa: BLE001 - ошибка архива не должна ломать интерфейс
+        except Exception:
             logger.exception("Не удалось сохранить дополнительные ряды снимка")
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
         wind_history = {
             key: self.database.list_observations(metric=key, since=cutoff, limit=1440)
             for key in ("wind_speed", "density", "temperature", "bt", "bz")
@@ -663,7 +675,7 @@ class MainWindow(QMainWindow):
             "ap_history": [{"time_tag": r["observed_at"], "ap": r["value"]}
                            for r in self.database.list_observations(metric="ap", since=cutoff, limit=1000)],
             "symh_history": [{"time_tag": r["observed_at"], "symh": r["value"]}
-                             for r in self.database.list_observations(metric="symh", since=(datetime.now(timezone.utc) - timedelta(hours=6)).isoformat(), limit=1000)],
+                             for r in self.database.list_observations(metric="symh", since=(datetime.now(UTC) - timedelta(hours=6)).isoformat(), limit=1000)],
         })
         self.aurora_page.set_data(snapshot.get("aurora"), snapshot.get("aurora_error"))
         self.aurora_page.set_conditions(
@@ -681,7 +693,7 @@ class MainWindow(QMainWindow):
         self.analytics_page.update_assessment(snapshot)
         self.analytics_page.update_forecast(snapshot)
         archived_fallback_count = 0
-        archive_cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        archive_cutoff = (datetime.now(UTC) - timedelta(days=7)).isoformat()
         for key, card in self.cards.items():
             metric = metrics.get(key, {})
             display_metric = metric
@@ -763,7 +775,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(label)
         return page
 
-    def closeEvent(self, event) -> None:  # noqa: N802 - Qt API
+    def closeEvent(self, event) -> None:
         self.refresh_timer.stop()
         if self.worker is not None and self.worker.isRunning():
             self.worker.wait(15_000)

@@ -6,10 +6,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
 import math
 import time
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -105,7 +105,7 @@ def parse_cme(payload: Any) -> list[dict[str, Any]]:
 
 
 def _get_json(url: str, days: int, timeout: float, now: datetime | None) -> Any:
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     params = {
         "startDate": (now - timedelta(days=days)).strftime("%Y-%m-%d"),
         "endDate": now.strftime("%Y-%m-%d"),

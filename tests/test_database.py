@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from solar_wind.data.database import Database
 from solar_wind.models.observation import DataKind, Observation
@@ -7,7 +7,7 @@ from solar_wind.models.observation import DataKind, Observation
 def test_database_initializes_and_upserts_observations(tmp_path):
     db = Database(tmp_path / "nested" / "solar.sqlite3")
     db.initialize()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     item = Observation("kp", 2.0, "", now, now, "NOAA")
     db.save_observation(item)
     db.save_observation(Observation("kp", 3.0, "", now, now, "NOAA"))
@@ -22,8 +22,8 @@ def test_database_initializes_and_upserts_observations(tmp_path):
 def test_database_lists_observations_by_period_and_metric(tmp_path):
     db = Database(tmp_path / "solar.sqlite3")
     db.initialize()
-    older = datetime(2026, 12, 18, 10, tzinfo=timezone.utc)
-    newer = datetime(2026, 12, 19, 10, tzinfo=timezone.utc)
+    older = datetime(2026, 12, 18, 10, tzinfo=UTC)
+    newer = datetime(2026, 12, 19, 10, tzinfo=UTC)
     db.save_observation(Observation("kp", 3.0, "", older, older, "NOAA"))
     db.save_observation(Observation("kp", 5.0, "", newer, newer, "NOAA"))
     db.save_observation(Observation("bz", -4.0, "nT", newer, newer, "NOAA"))
@@ -39,7 +39,7 @@ def test_database_lists_observations_by_period_and_metric(tmp_path):
 def test_database_bulk_saves_history_without_replacing_existing_rows(tmp_path):
     db = Database(tmp_path / "solar.sqlite3")
     db.initialize()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     original = Observation("kp", 2.0, "", now, now, "NOAA")
     db.save_observations([original])
     db.save_observations([Observation("kp", 7.0, "", now, now, "NOAA")])
@@ -54,9 +54,9 @@ def test_database_bulk_saves_history_without_replacing_existing_rows(tmp_path):
 def test_replace_forecast_observations_replaces_only_forecast_rows(tmp_path):
     db = Database(tmp_path / "solar.sqlite3")
     db.initialize()
-    old_time = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
-    new_time = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
-    issued = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    old_time = datetime(2026, 12, 20, 12, tzinfo=UTC)
+    new_time = datetime(2026, 12, 21, 12, tzinfo=UTC)
+    issued = datetime(2026, 12, 19, 12, tzinfo=UTC)
     db.save_observation(Observation("kp", 3.0, "", old_time, issued, "NOAA"))
     db.replace_forecast_observations([
         Observation("kp_forecast", 5.0, "Kp", old_time, issued, "NOAA forecast",
@@ -79,15 +79,15 @@ def test_replace_forecast_observations_replaces_only_forecast_rows(tmp_path):
 def test_monthly_statistics_uses_observations_only_and_groups_in_utc(tmp_path):
     db = Database(tmp_path / "solar.sqlite3")
     db.initialize()
-    received = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    received = datetime(2026, 12, 19, 12, tzinfo=UTC)
     db.save_observations([
-        Observation("f107", 100.0, "sfu", datetime(2026, 11, 30, 23, tzinfo=timezone.utc),
+        Observation("f107", 100.0, "sfu", datetime(2026, 11, 30, 23, tzinfo=UTC),
                     received, "NOAA"),
-        Observation("f107", 120.0, "sfu", datetime(2026, 12, 1, 0, tzinfo=timezone.utc),
+        Observation("f107", 120.0, "sfu", datetime(2026, 12, 1, 0, tzinfo=UTC),
                     received, "NOAA"),
-        Observation("f107", 140.0, "sfu", datetime(2026, 12, 20, 0, tzinfo=timezone.utc),
+        Observation("f107", 140.0, "sfu", datetime(2026, 12, 20, 0, tzinfo=UTC),
                     received, "NOAA"),
-        Observation("f107", 999.0, "sfu", datetime(2026, 12, 21, 0, tzinfo=timezone.utc),
+        Observation("f107", 999.0, "sfu", datetime(2026, 12, 21, 0, tzinfo=UTC),
                     received, "NOAA", kind=DataKind.FORECAST),
     ])
 
@@ -103,8 +103,8 @@ def test_monthly_statistics_uses_observations_only_and_groups_in_utc(tmp_path):
 def test_database_filters_series_by_data_kind(tmp_path):
     db = Database(tmp_path / "solar.sqlite3")
     db.initialize()
-    observed = datetime(2026, 12, 19, 10, tzinfo=timezone.utc)
-    received = datetime(2026, 12, 19, 11, tzinfo=timezone.utc)
+    observed = datetime(2026, 12, 19, 10, tzinfo=UTC)
+    received = datetime(2026, 12, 19, 11, tzinfo=UTC)
     db.save_observations([
         Observation("kp", 3.0, "", observed, received, "NOAA"),
         Observation("kp", 5.0, "", observed + timedelta(hours=1),

@@ -5,9 +5,9 @@ excluded because their heights and three-dimensional trajectories are unknown.
 """
 from __future__ import annotations
 
-from math import hypot, isfinite
 import re
-from typing import Mapping
+from collections.abc import Mapping
+from math import hypot, isfinite
 
 
 def _dependencies():
@@ -118,7 +118,7 @@ def rotate_surface_pixel(
     model: str = "snodgrass",
 ) -> tuple[float, float]:
     """Propagate an on-disk pixel to a later AIA image using solar rotation."""
-    u, SkyCoord, Time, _, frames, solar_rotate_coordinate = _dependencies()
+    u, SkyCoord, _time, _, frames, solar_rotate_coordinate = _dependencies()
     source_wcs = _wcs(source_header)
     target_wcs = _wcs(target_header)
     source_time, source_observer, rsun = _observation_context(source_header)

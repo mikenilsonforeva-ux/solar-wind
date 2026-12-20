@@ -1,8 +1,10 @@
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 
 from solar_wind.data.archive import (
-    ARCHIVE_FORMAT, load_archive, write_json_archive,
+    ARCHIVE_FORMAT,
+    load_archive,
+    write_json_archive,
 )
 from solar_wind.data.database import Database
 
@@ -10,7 +12,7 @@ from solar_wind.data.database import Database
 def test_json_archive_round_trip_preserves_provenance(tmp_path):
     db = Database(tmp_path / "solar.sqlite3")
     db.initialize()
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     db.save_payload("test", now, "fixture", {})
     rows = [{
         "observed_at": now,
@@ -56,7 +58,7 @@ def test_csv_archive_accepts_exported_history_and_missing_received_at(tmp_path):
 def test_archive_import_skips_duplicates_and_preserves_existing_values(tmp_path):
     db = Database(tmp_path / "solar.sqlite3")
     db.initialize()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     from solar_wind.models.observation import Observation
 
     original = Observation("kp", 2.0, "", now, now, "NOAA")

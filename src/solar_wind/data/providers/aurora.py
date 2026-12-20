@@ -1,8 +1,8 @@
 """NOAA SWPC OVATION aurora forecast grid (30–90 minute model product)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import math
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -20,10 +20,10 @@ def _time(value: Any) -> str | None:
     try:
         parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
+            parsed = parsed.replace(tzinfo=UTC)
     except ValueError:
         return None
-    return parsed.astimezone(timezone.utc).isoformat()
+    return parsed.astimezone(UTC).isoformat()
 
 
 def parse_ovation(payload: Any) -> dict[str, Any]:
@@ -72,7 +72,7 @@ def parse_ovation(payload: Any) -> dict[str, Any]:
         "northern_max_probability": max((p["probability"] for p in northern), default=None),
         "northern_points": strongest,
         "source": URL,
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "retrieved_at": datetime.now(UTC).isoformat(),
     }
 
 

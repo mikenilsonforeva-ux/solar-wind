@@ -8,9 +8,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
 import math
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from solar_wind.analysis.geomagnetic import G_SCALE_TEXT, kp_to_g_scale
@@ -46,7 +46,7 @@ class AlertEngine:
     seen: set[str] = field(default_factory=set)
 
     def evaluate(self, snapshot: dict[str, Any], now: datetime | None = None) -> list[AlertEvent]:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         found = [
             *self._flares(snapshot, now),
             *self._geomagnetic(snapshot, now),
@@ -97,9 +97,13 @@ class AlertEngine:
         if isinstance(observed, str) and observed:
             details.append(f"SRS от {observed}")
         area = match.get("area")
-        if isinstance(area, (int, float)) and not isinstance(area, bool):
-            if math.isfinite(area) and area >= 0:
-                details.append(f"площадь {area:g}")
+        if (
+            isinstance(area, (int, float))
+            and not isinstance(area, bool)
+            and math.isfinite(area)
+            and area >= 0
+        ):
+            details.append(f"площадь {area:g}")
         spots = match.get("number_spots")
         if type(spots) is int and spots >= 0:
             details.append(f"пятен {spots}")

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
@@ -53,7 +53,7 @@ class SeriesChart(QWidget):
             low, high = low - pad, high + pad
         return low, high
 
-    def paintEvent(self, _event) -> None:  # noqa: N802 - Qt API
+    def paintEvent(self, _event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         text = self.palette().color(self.foregroundRole())
@@ -116,7 +116,7 @@ class SeriesChart(QWidget):
 
         painter.setPen(QPen(self.color, 1.6))
         run: list[QPointF] = []
-        for stamp, value in self._points + [(datetime.now(timezone.utc), None)]:
+        for stamp, value in self._points + [(datetime.now(UTC), None)]:
             if value is None or (self.log_scale and value <= 0):
                 if len(run) > 1:
                     painter.drawPolyline(QPolygonF(run))

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
-from datetime import timezone
+from datetime import UTC
 from pathlib import Path
 
 from solar_wind.models.observation import DataKind, Observation
@@ -83,8 +83,8 @@ class Database:
             )
 
     def save_observation(self, item: Observation) -> None:
-        observed = item.observed_at.astimezone(timezone.utc).isoformat()
-        received = item.received_at.astimezone(timezone.utc).isoformat()
+        observed = item.observed_at.astimezone(UTC).isoformat()
+        received = item.received_at.astimezone(UTC).isoformat()
         with self.connect() as connection:
             connection.execute(
                 """
@@ -106,8 +106,8 @@ class Database:
         records = [
             (
                 item.metric, item.value, item.unit,
-                item.observed_at.astimezone(timezone.utc).isoformat(),
-                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.observed_at.astimezone(UTC).isoformat(),
+                item.received_at.astimezone(UTC).isoformat(),
                 item.source, item.kind.value, item.quality,
             )
             for item in items
@@ -130,8 +130,8 @@ class Database:
         records = [
             (
                 item.metric, item.value, item.unit,
-                item.observed_at.astimezone(timezone.utc).isoformat(),
-                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.observed_at.astimezone(UTC).isoformat(),
+                item.received_at.astimezone(UTC).isoformat(),
                 item.source, item.kind.value, item.quality,
             )
             for item in items
@@ -154,8 +154,8 @@ class Database:
         records = [
             (
                 item.metric, item.value, item.unit,
-                item.observed_at.astimezone(timezone.utc).isoformat(),
-                item.received_at.astimezone(timezone.utc).isoformat(),
+                item.observed_at.astimezone(UTC).isoformat(),
+                item.received_at.astimezone(UTC).isoformat(),
                 item.source, item.kind.value, item.quality,
             )
             for item in items

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Callable
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
 
 from solar_wind.data.database import Database
 from solar_wind.data.providers.historical_indices import fetch_historical_month
-from solar_wind.data.providers.silso import fetch_sunspot_month, fetch_smoothed_sunspot_month
+from solar_wind.data.providers.silso import fetch_smoothed_sunspot_month, fetch_sunspot_month
 
 _INDEXES = {
     "f107": ("F10.7", "GFZ Potsdam Fobs"),
@@ -34,7 +35,7 @@ class HistoricalIndexArchive:
         payload = self.fetcher(year, month)
         month_key = str(payload.get("month") or f"{year:04d}-{month:02d}")
         attempted_at = str(
-            payload.get("retrieved_at") or datetime.now(timezone.utc).isoformat()
+            payload.get("retrieved_at") or datetime.now(UTC).isoformat()
         )
         errors = payload.get("errors") or {}
         outcomes: dict[str, dict[str, Any]] = {}

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
 
@@ -41,7 +41,7 @@ class FakeClient:
 def test_aia304_image_and_geometry_use_the_same_helioviewer_frame():
     client = FakeClient()
     result = fetch_aia304_image(
-        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=UTC),
         client=client,
     )
 
@@ -78,7 +78,7 @@ def test_aia304_provider_rejects_naive_requested_datetime():
 def test_aia304_provider_validates_jpeg_signature_not_mime_type():
     client = FakeClient()
     result = fetch_aia304_image(
-        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=UTC),
         client=client,
     )
     assert result.image.startswith(b"\xff\xd8\xff")
@@ -100,7 +100,7 @@ def test_aia304_provider_rejects_non_jpeg_payload():
     client.get = get_invalid
     try:
         fetch_aia304_image(
-            requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+            requested_at=datetime(2026, 12, 19, 12, tzinfo=UTC),
             client=client,
         )
     except ValueError as exc:
@@ -128,7 +128,8 @@ def test_fetch_wcs_metadata_requests_header_for_exact_image_id():
             return None
 
     class HeaderClient:
-        calls = []
+        def __init__(self):
+            self.calls = []
 
         def get(self, url, *, params):
             self.calls.append((url, params))
@@ -144,6 +145,7 @@ def test_fetch_wcs_metadata_requests_header_for_exact_image_id():
 
 def test_fetch_wcs_metadata_rejects_invalid_image_id():
     import pytest
+
     from solar_wind.data.providers.helioviewer import fetch_aia304_wcs_metadata
 
     with pytest.raises(ValueError, match="положительным целым"):
@@ -154,7 +156,7 @@ def test_fetch_wcs_metadata_rejects_invalid_image_id():
 def test_aia304_provider_can_request_native_resolution():
     client = FakeClient()
     result = fetch_aia304_image(
-        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=UTC),
         image_width=4096,
         client=client,
     )
@@ -179,7 +181,7 @@ def test_aia304_provider_rejects_invalid_requested_width():
 def test_aia304_provider_normalizes_nokoray_socks_proxy(monkeypatch):
     monkeypatch.setenv("ALL_PROXY", "socks://127.0.0.1:2080")
     fetch_aia304_image(
-        requested_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc),
+        requested_at=datetime(2026, 12, 19, 12, tzinfo=UTC),
         client=FakeClient(),
     )
     import os

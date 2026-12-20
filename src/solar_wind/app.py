@@ -11,6 +11,8 @@ from solar_wind.config import app_data_dir
 from solar_wind.data.database import Database
 from solar_wind.ui.main_window import MainWindow
 
+logger = logging.getLogger(__name__)
+
 
 def main() -> int:
     data_dir = app_data_dir()
@@ -30,13 +32,13 @@ def main() -> int:
         if issubclass(exc_type, KeyboardInterrupt):
             sys.__excepthook__(exc_type, exc_value, exc_traceback)
             return
-        logging.critical(
+        logger.critical(
             "Необработанное исключение приложения",
             exc_info=(exc_type, exc_value, exc_traceback),
         )
 
     sys.excepthook = log_uncaught_exception
-    logging.info("Запуск Solar Wind; журнал: %s", log_path)
+    logger.info("Запуск Solar Wind; журнал: %s", log_path)
 
     application = QApplication(sys.argv)
     application.setApplicationName("Solar Wind")

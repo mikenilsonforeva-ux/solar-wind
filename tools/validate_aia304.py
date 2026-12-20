@@ -12,7 +12,7 @@ import argparse
 import json
 import sys
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import pi
 from pathlib import Path
 
@@ -36,7 +36,7 @@ def parse_timestamp(value: str) -> datetime:
         raise argparse.ArgumentTypeError(
             f"Укажите часовой пояс в timestamp: {value}"
         )
-    return moment.astimezone(timezone.utc)
+    return moment.astimezone(UTC)
 
 
 def image_pixels(image) -> bytes:
@@ -396,7 +396,7 @@ def main() -> int:
         print(f"[WARNING] Не удалось создать montage: {exc}", file=sys.stderr)
     ids = [frame["image_id"] for frame in frames]
     report = {
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "frames_requested": len(args.timestamps),
         "frames_succeeded": len(frames),
         "duplicate_image_ids": sorted({
@@ -416,11 +416,11 @@ def main() -> int:
     }
     detail_path = args.output_dir / "candidate_detail_montage.jpg"
     try:
-        detail_created, detail_entries, detail_pages = create_candidate_detail_montage(
+        _detail_created, detail_entries, detail_pages = create_candidate_detail_montage(
             frames, args.output_dir, detail_path
         )
     except Exception as exc:
-        detail_created, detail_entries, detail_pages = False, [], []
+        detail_entries, detail_pages = [], []
         print(f"[WARNING] Не удалось создать candidate detail montage: {exc}", file=sys.stderr)
 
     report["candidate_detail_montage"] = detail_pages[0] if detail_pages else None

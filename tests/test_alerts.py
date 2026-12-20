@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from solar_wind.analysis.alerts import AlertEngine, AlertThresholds
 
-NOW = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 19, 12, 0, tzinfo=UTC)
 
 
 def _flare(minutes_ago, flux, cls="M7.0"):

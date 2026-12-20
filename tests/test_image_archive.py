@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -21,7 +21,7 @@ def test_save_and_load_latest_image_per_channel(tmp_path, monkeypatch):
 def test_archive_keeps_only_five_images_per_channel(tmp_path, monkeypatch):
     monkeypatch.setattr(image_archive, "_archive_dir", lambda: tmp_path)
     # Deterministic creation order even on filesystems with coarse timestamp resolution.
-    base = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 12, 19, 12, 0, tzinfo=UTC)
     ticks = iter(base + timedelta(seconds=index) for index in range(7))
 
     class Clock:
@@ -57,7 +57,7 @@ def test_list_images_returns_frames_newest_first(tmp_path, monkeypatch):
     monkeypatch.setattr(image_archive, "_archive_dir", lambda: tmp_path)
     # Use controlled timestamps: filesystem/runner clock resolution must not
     # decide the ordering of frames created in a tight test loop.
-    base = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 12, 19, 12, 0, tzinfo=UTC)
     ticks = iter(base + timedelta(seconds=index) for index in range(3))
 
     class Clock:

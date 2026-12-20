@@ -6,8 +6,8 @@ model probability.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import math
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -25,7 +25,7 @@ def solar_elevation(at: datetime, latitude: float, longitude: float) -> float:
         raise ValueError("timestamp must be timezone-aware")
     if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
         raise ValueError("coordinates are outside WGS84 bounds")
-    moment = at.astimezone(timezone.utc)
+    moment = at.astimezone(UTC)
     day = moment.timetuple().tm_yday
     hour = (moment.hour + moment.minute / 60 + moment.second / 3600)
     gamma = 2 * math.pi / 365 * (day - 1 + (hour - 12) / 24)
@@ -87,11 +87,11 @@ def parse_cloud_forecast(payload: Any, target: datetime) -> dict[str, Any]:
     if not candidates:
         raise ValueError("Open-Meteo contains no valid cloud-cover values")
     _, epoch, cloud = min(candidates, key=lambda item: item[0])
-    valid_time = datetime.fromtimestamp(epoch, timezone.utc)
+    valid_time = datetime.fromtimestamp(epoch, UTC)
     return {
         "cloud_cover_percent": cloud,
         "forecast_time": valid_time.isoformat(),
-        "target_time": target.astimezone(timezone.utc).isoformat(),
+        "target_time": target.astimezone(UTC).isoformat(),
         "time_offset_minutes": round(abs(epoch - target_ts) / 60),
         "timezone": str(payload.get("timezone") or "unknown"),
         "grid_latitude": payload.get("latitude"),
@@ -115,10 +115,10 @@ def fetch_local_conditions(
     elif isinstance(forecast_time, datetime):
         target = forecast_time
     else:
-        target = datetime.now(timezone.utc)
+        target = datetime.now(UTC)
     if target.tzinfo is None:
-        target = target.replace(tzinfo=timezone.utc)
-    target = target.astimezone(timezone.utc)
+        target = target.replace(tzinfo=UTC)
+    target = target.astimezone(UTC)
     normalize_proxy_environment()
     params = {
         "latitude": latitude,
@@ -149,5 +149,5 @@ def fetch_local_conditions(
         "solar_elevation_degrees": round(elevation, 2),
         "darkness": darkness_label(elevation),
         **weather,
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "retrieved_at": datetime.now(UTC).isoformat(),
     }

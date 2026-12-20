@@ -1,7 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from solar_wind.data.providers.noaa import (
-    flare_class, parse_flare_events, parse_kp_forecast, parse_live_payloads,
+    flare_class,
+    parse_flare_events,
+    parse_kp_forecast,
+    parse_live_payloads,
 )
 
 
@@ -17,7 +20,7 @@ def test_parse_current_noaa_products():
                   "satellite": 19}],
     }
     result = parse_live_payloads(
-        payloads, fetched_at=datetime(2026, 12, 19, 10, 2, tzinfo=timezone.utc)
+        payloads, fetched_at=datetime(2026, 12, 19, 10, 2, tzinfo=UTC)
     )
     assert result.metrics["wind_speed"].value == 510
     assert result.metrics["bz"].value == -6.1
@@ -117,7 +120,7 @@ def test_live_snapshot_contains_noaa_forecast_series():
             {"time_tag": "2026-12-20T21:00:00", "kp": 5.0,
              "observed": "predicted", "noaa_scale": "G1"}
         ]
-    }, fetched_at=datetime(2026, 12, 19, 12, tzinfo=timezone.utc))
+    }, fetched_at=datetime(2026, 12, 19, 12, tzinfo=UTC))
     assert result.kp_forecast[0]["kp"] == 5.0
     assert result.as_dict()["kp_forecast"][0]["noaa_scale"] == "G1"
 
@@ -132,7 +135,7 @@ def test_saved_noaa_goes_endpoint_fixture_covers_all_products():
     assert set(payloads) == expected_products
 
     result = parse_live_payloads(
-        payloads, fetched_at=datetime(2026, 12, 19, 10, 2, tzinfo=timezone.utc)
+        payloads, fetched_at=datetime(2026, 12, 19, 10, 2, tzinfo=UTC)
     )
     assert result.metrics["wind_speed"].value == 510
     assert result.metrics["bt"].value == 8.2

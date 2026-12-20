@@ -6,7 +6,7 @@ import math
 import time
 
 from OpenGL.GL import *
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from solar_wind.data.providers.solar_regions import parse_noaa_location

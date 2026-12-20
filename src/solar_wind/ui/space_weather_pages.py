@@ -3,18 +3,29 @@
 from __future__ import annotations
 
 import csv
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
-    QComboBox, QScrollArea, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QAbstractItemView,
+    QComboBox,
+    QFileDialog,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
-from solar_wind.data.database import Database
-from solar_wind.data.archive import load_archive, write_json_archive
 from solar_wind.analysis.space_weather_assessment import assess_space_weather
+from solar_wind.data.archive import load_archive, write_json_archive
+from solar_wind.data.database import Database
 
 try:
     import pyqtgraph as pg
@@ -60,8 +71,8 @@ def _parse_time(value: str | None) -> datetime | None:
     except ValueError:
         return None
     if result.tzinfo is None:
-        result = result.replace(tzinfo=timezone.utc)
-    return result.astimezone(timezone.utc)
+        result = result.replace(tzinfo=UTC)
+    return result.astimezone(UTC)
 
 
 class _Chart(QWidget):
@@ -248,7 +259,7 @@ class HistoryPage(QWidget):
 
     def refresh(self, *_args) -> None:
         days = self.period.currentData()
-        since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat() if days else None
+        since = (datetime.now(UTC) - timedelta(days=days)).isoformat() if days else None
         self.rows = self.database.list_observations(since=since, limit=10000)
         self.table.setRowCount(len(self.rows))
         for row, item in enumerate(self.rows):
@@ -427,7 +438,7 @@ class AnalyticsPage(QScrollArea):
     def update_forecast(self, snapshot: dict) -> None:
         points = snapshot.get("kp_forecast", [])
         fetched = _parse_time(snapshot.get("forecast_fetched_at") or snapshot.get("fetched_at"))
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         self.forecast_table.setRowCount(len(points))
         for row_index, point in enumerate(points):
             stamp = _parse_time(point.get("time_tag"))
@@ -469,7 +480,7 @@ class AnalyticsPage(QScrollArea):
         key = self.metric_selector.currentData()
         days = self.period.currentData()
         since = (
-            (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+            (datetime.now(UTC) - timedelta(days=days)).isoformat()
             if days else None
         )
         rows = self.database.list_observations(metric=key, since=since, limit=100000)

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -36,7 +36,7 @@ def test_parse_hmi_timestamp_as_utc():
     assert _parse_timestamp(
         "continuum:\t20261219_120000\nmagnetogram:\t20261219_121038\ndopplergram:\t20261219_121038"
     ) == datetime(
-        2026, 12, 19, 12, 10, 38, tzinfo=timezone.utc
+        2026, 12, 19, 12, 10, 38, tzinfo=UTC
     )
 
 
@@ -52,7 +52,7 @@ def test_fetch_hmi_magnetogram_uses_jsoc_image_and_timestamp():
     result = fetch_hmi_magnetogram(client=client)
     assert result.image == b"GIF89a-frame"
     assert result.observed_at == datetime(
-        2026, 12, 19, 12, 10, 38, tzinfo=timezone.utc
+        2026, 12, 19, 12, 10, 38, tzinfo=UTC
     )
     assert result.source_url == HMI_MAGNETOGRAM_URL
     assert client.calls == [HMI_TIMESTAMPS_URL, HMI_MAGNETOGRAM_URL]

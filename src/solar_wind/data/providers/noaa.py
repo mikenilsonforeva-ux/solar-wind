@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
 import math
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -122,7 +122,7 @@ def flare_class(flux: float | None) -> str:
     if flux < 1e-8:
         return "<A1"
     letters = ("A", "B", "C", "M", "X")
-    index = min(max(int(math.floor(math.log10(flux))) + 8, 0), 4)
+    index = min(max(math.floor(math.log10(flux)) + 8, 0), 4)
     threshold = 10.0 ** (index - 8)
     ratio = round(flux / threshold, 1)
     # 9.96e-6 округляется до 10.0 и должно перейти в M1.0, а не C10.0.
@@ -189,8 +189,8 @@ def parse_kp_forecast(rows: Any) -> list[dict[str, Any]]:
 def parse_live_payloads(payloads: dict[str, Any], *, fetched_at: datetime | None = None,
                         errors: dict[str, str] | None = None) -> LiveSnapshot:
     """Преобразует ответы SWPC в единый набор актуальных показателей."""
-    now = fetched_at or datetime.now(timezone.utc)
-    stamp = now.astimezone(timezone.utc).isoformat()
+    now = fetched_at or datetime.now(UTC)
+    stamp = now.astimezone(UTC).isoformat()
     mag_rows = payloads.get("mag", [])
     wind_rows = payloads.get("wind", [])
     kp_rows = payloads.get("kp", [])
@@ -272,8 +272,8 @@ def fetch_live_snapshot(timeout: float = 12.0) -> LiveSnapshot:
             for name, path in ENDPOINTS.items():
                 try:
                     payloads[name] = get_json_with_retry(client, BASE + path)
-                except Exception as exc:  # noqa: BLE001 - изолируем сбой отдельного продукта
+                except Exception as exc:
                     errors[name] = f"{type(exc).__name__}: {exc}"
-    except Exception as exc:  # noqa: BLE001 - включая ошибки proxy/DNS при создании клиента
+    except Exception as exc:
         errors["connection"] = f"{type(exc).__name__}: {exc}"
     return parse_live_payloads(payloads, errors=errors)

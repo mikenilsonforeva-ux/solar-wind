@@ -1,4 +1,10 @@
-from solar_wind.analysis.event_linking import AMBIGUOUS, MATCHED, UNAVAILABLE, UNMATCHED, link_flares
+from solar_wind.analysis.event_linking import (
+    AMBIGUOUS,
+    MATCHED,
+    UNAVAILABLE,
+    UNMATCHED,
+    link_flares,
+)
 from solar_wind.data.providers import donki
 from solar_wind.data.providers.donki import noaa_region_number, parse_flr
 

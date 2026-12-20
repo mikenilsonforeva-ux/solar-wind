@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Mapping
+from datetime import UTC, datetime
 
 import httpx
 
-from solar_wind.data.providers.network import normalize_proxy_environment
-from solar_wind.analysis.solar_wcs import AIAWCSMetadata, parse_helioviewer_jp2_header
 from solar_wind.analysis.solar_geometry import (
     SolarDiskGeometry,
     solar_disk_geometry_from_helioviewer,
 )
+from solar_wind.analysis.solar_wcs import AIAWCSMetadata, parse_helioviewer_jp2_header
+from solar_wind.data.providers.network import normalize_proxy_environment
 
 API_BASE = "https://api.helioviewer.org/v2"
 AIA_304_SOURCE_ID = 13
@@ -50,10 +50,10 @@ def fetch_aia304_image(
     if isinstance(image_width, bool) or not isinstance(image_width, int) or not 1 <= image_width <= MAX_IMAGE_WIDTH:
         raise ValueError(f"image_width должен быть целым числом от 1 до {MAX_IMAGE_WIDTH}.")
 
-    moment = requested_at or datetime.now(timezone.utc)
+    moment = requested_at or datetime.now(UTC)
     if moment.tzinfo is None:
         raise ValueError("requested_at должен содержать часовой пояс.")
-    date_value = moment.astimezone(timezone.utc).isoformat(
+    date_value = moment.astimezone(UTC).isoformat(
         timespec="seconds"
     ).replace("+00:00", "Z")
 

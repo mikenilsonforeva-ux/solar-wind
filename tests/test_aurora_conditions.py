@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -10,12 +10,12 @@ from solar_wind.data.providers.aurora_conditions import (
 
 
 def test_solar_elevation_is_high_near_equatorial_noon():
-    value = solar_elevation(datetime(2026, 3, 20, 12, tzinfo=timezone.utc), 0, 0)
+    value = solar_elevation(datetime(2026, 3, 20, 12, tzinfo=UTC), 0, 0)
     assert 85 <= value <= 90
 
 
 def test_solar_elevation_is_below_horizon_at_local_midnight():
-    value = solar_elevation(datetime(2026, 12, 21, 0, tzinfo=timezone.utc), 51, 2)
+    value = solar_elevation(datetime(2026, 12, 21, 0, tzinfo=UTC), 51, 2)
     assert value < -30
 
 
@@ -34,12 +34,12 @@ def test_darkness_classification(elevation, label):
 
 
 def test_parse_cloud_forecast_selects_nearest_valid_hour():
-    target = datetime(2026, 12, 19, 21, 25, tzinfo=timezone.utc)
+    target = datetime(2026, 12, 19, 21, 25, tzinfo=UTC)
     payload = {
         "timezone": "Europe/Paris",
         "hourly": {
-            "time": [int(datetime(2026, 12, 19, 21, tzinfo=timezone.utc).timestamp()),
-                     int(datetime(2026, 12, 19, 22, tzinfo=timezone.utc).timestamp())],
+            "time": [int(datetime(2026, 12, 19, 21, tzinfo=UTC).timestamp()),
+                     int(datetime(2026, 12, 19, 22, tzinfo=UTC).timestamp())],
             "cloud_cover": [37, 88],
         },
     }
@@ -52,4 +52,4 @@ def test_parse_cloud_forecast_selects_nearest_valid_hour():
 def test_parse_cloud_forecast_rejects_malformed_hourly_data():
     with pytest.raises(ValueError):
         parse_cloud_forecast({"hourly": {"time": [], "cloud_cover": []}},
-                             datetime.now(timezone.utc))
+                             datetime.now(UTC))

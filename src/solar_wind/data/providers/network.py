@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 
-
 _PROXY_VARIABLES = (
     "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
     "http_proxy", "https_proxy", "all_proxy",

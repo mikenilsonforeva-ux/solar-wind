@@ -12,7 +12,7 @@ rotation law remains explicit and traceable. Rates are sidereal degrees/day.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import isfinite, radians, sin
 
 
@@ -71,7 +71,7 @@ def advance_heliographic_longitude(
     if end.tzinfo is None or end.utcoffset() is None:
         raise ValueError("Конечное время должно содержать часовой пояс.")
     elapsed_days = (
-        end.astimezone(timezone.utc) - start.astimezone(timezone.utc)
+        end.astimezone(UTC) - start.astimezone(UTC)
     ).total_seconds() / 86400.0
     rate = differential_rotation_rate(latitude_deg, law)
     return (longitude_deg + rate * elapsed_days) % 360.0

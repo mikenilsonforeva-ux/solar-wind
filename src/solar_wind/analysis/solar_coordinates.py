@@ -7,9 +7,9 @@ height model.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from math import isfinite
-from typing import Mapping
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,11 +29,11 @@ class SolarSurfaceCoordinate:
 def _dependencies():
     try:
         import astropy.units as u
+        import sunpy.coordinates  # noqa: F401  # Register SunPy frames with Astropy WCS.
         from astropy.io import fits
         from astropy.time import Time
         from astropy.wcs import WCS
         from sunpy.coordinates import HeliographicCarrington, HeliographicStonyhurst
-        import sunpy.coordinates  # Register SunPy frames with Astropy WCS.
     except ImportError as exc:
         raise RuntimeError(
             "Для солнечной проекции установите optional dependencies: "

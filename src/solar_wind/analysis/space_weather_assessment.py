@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def _value(metrics: dict, key: str) -> float | None:
@@ -23,8 +23,8 @@ def _age_minutes(metric: dict, now: datetime) -> float | None:
     try:
         parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return max(0.0, (now - parsed.astimezone(timezone.utc)).total_seconds() / 60)
+            parsed = parsed.replace(tzinfo=UTC)
+        return max(0.0, (now - parsed.astimezone(UTC)).total_seconds() / 60)
     except ValueError:
         return None
 
@@ -83,7 +83,7 @@ def solar_radiation_level(proton_flux: float | None) -> tuple[str, str]:
 
 
 def assess_space_weather(snapshot: dict, *, now: datetime | None = None) -> dict[str, str]:
-    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    now = (now or datetime.now(UTC)).astimezone(UTC)
     metrics = snapshot.get("metrics", {})
     kp_metric = metrics.get("kp", {})
     kp = _value(metrics, "kp")

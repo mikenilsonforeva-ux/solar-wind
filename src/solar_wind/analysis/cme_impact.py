@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from statistics import median
 from typing import Any
 
@@ -20,8 +20,8 @@ def _time(value: Any) -> datetime | None:
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
+            parsed = parsed.replace(tzinfo=UTC)
+        return parsed.astimezone(UTC)
     except ValueError:
         return None
 
@@ -72,7 +72,7 @@ def assess_cme_impacts(
     now: datetime | None = None,
 ) -> list[dict[str, Any]]:
     """Compare 6-hour pre/post medians around DONKI Enlil shock-arrival estimates."""
-    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    now = (now or datetime.now(UTC)).astimezone(UTC)
     wind_history, mag_history = wind_history or [], mag_history or []
     kp_history, dst_history = kp_history or [], dst_history or []
     series = {

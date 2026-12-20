@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from solar_wind.models.observation import DataKind, Observation
@@ -22,8 +22,8 @@ def _timestamp(value: object, *, fallback: datetime | None = None) -> datetime:
         raise ValueError("Отсутствует временная метка")
     result = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     if result.tzinfo is None:
-        result = result.replace(tzinfo=timezone.utc)
-    return result.astimezone(timezone.utc)
+        result = result.replace(tzinfo=UTC)
+    return result.astimezone(UTC)
 
 
 def _observation(row: dict, received_default: datetime) -> Observation:
@@ -53,7 +53,7 @@ def load_archive(path: Path) -> tuple[list[Observation], int]:
     path = Path(path)
     if path.stat().st_size > MAX_ARCHIVE_BYTES:
         raise ValueError("Размер архива превышает допустимые 100 МБ")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if path.suffix.lower() == ".csv":
         with path.open("r", encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
@@ -90,7 +90,7 @@ def write_json_archive(path: Path, rows: list[dict]) -> None:
     document = {
         "format": ARCHIVE_FORMAT,
         "version": ARCHIVE_VERSION,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "observations": rows,
     }
     Path(path).write_text(

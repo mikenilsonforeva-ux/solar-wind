@@ -4,16 +4,18 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
-    from PySide6.QtWidgets import QApplication  # noqa: E402
+    from PySide6.QtWidgets import QApplication
 except ImportError as exc:
     pytest.skip(f"Qt runtime libraries are unavailable: {exc}", allow_module_level=True)
 
-from solar_wind.ui.charts import SeriesChart  # noqa: E402
-from solar_wind.ui.cme_page import CmePage  # noqa: E402
+from datetime import UTC
+
+from solar_wind.ui.aurora_page import AuroraPage
+from solar_wind.ui.charts import SeriesChart
+from solar_wind.ui.cme_page import CmePage
 from solar_wind.ui.geomagnetic_page import GeomagneticPage
-from solar_wind.ui.aurora_page import AuroraPage  # noqa: E402
-from solar_wind.ui.solar_wind_page import SolarWindPage  # noqa: E402
-from solar_wind.ui.space_weather_pages import _forecast_g_scale  # noqa: E402
+from solar_wind.ui.solar_wind_page import SolarWindPage
+from solar_wind.ui.space_weather_pages import _forecast_g_scale
 
 
 @pytest.fixture(scope="module")
@@ -62,7 +64,7 @@ def test_forecast_g_scale_maps_kp_9_minus_to_g4():
 
 
 def test_main_window_shows_flare_links_and_notifies_once(app, tmp_path, monkeypatch):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     from solar_wind.data.database import Database
     from solar_wind.ui import main_window as mw
@@ -71,7 +73,7 @@ def test_main_window_shows_flare_links_and_notifies_once(app, tmp_path, monkeypa
     monkeypatch.setattr(mw.SolarPage, "refresh_image", lambda self, *args: None)  # без сети
     window = mw.MainWindow(Database(tmp_path / "t.sqlite3"))
     window.refresh_timer.stop()
-    peak = (datetime.now(timezone.utc) - timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%MZ")
+    peak = (datetime.now(UTC) - timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%MZ")
     snapshot = {
         "metrics": {}, "errors": {}, "fetched_at": None,
         "active_regions": [{
@@ -141,12 +143,12 @@ def test_aurora_page_edits_and_saves_observing_location(app, monkeypatch):
     assert "Сохранено" in page.location_status.text()
 
 def test_cme_impact_uses_archived_wind_and_magnetic_histories(app, tmp_path, monkeypatch):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
+    from solar_wind.analysis.cme_impact import assess_cme_impacts as real_assess
     from solar_wind.data.database import Database
     from solar_wind.models.observation import DataKind, Observation
     from solar_wind.ui import main_window as mw
-    from solar_wind.analysis.cme_impact import assess_cme_impacts as real_assess
 
     monkeypatch.setattr(mw.MainWindow, "refresh_data", lambda self: None)
     monkeypatch.setattr(mw.SolarPage, "refresh_image", lambda self, *args: None)
@@ -159,8 +161,8 @@ def test_cme_impact_uses_archived_wind_and_magnetic_histories(app, tmp_path, mon
     monkeypatch.setattr(mw, "assess_cme_impacts", capture)
     database = Database(tmp_path / "impact.sqlite3")
     database.initialize()
-    arrival = datetime.now(timezone.utc) - timedelta(hours=2)
-    received = datetime.now(timezone.utc)
+    arrival = datetime.now(UTC) - timedelta(hours=2)
+    received = datetime.now(UTC)
     observations = []
     series = {
         "wind_speed": ("км/с", [400, 410, 390, 520, 530, 510]),
@@ -215,7 +217,7 @@ def test_solar_indices_page_accepts_empty_and_partial_data(app):
 
 
 def test_analytics_page_shows_monthly_observation_statistics(app, tmp_path):
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from solar_wind.data.database import Database
     from solar_wind.models.observation import Observation
@@ -223,7 +225,7 @@ def test_analytics_page_shows_monthly_observation_statistics(app, tmp_path):
 
     db = Database(tmp_path / "analytics.sqlite3")
     db.initialize()
-    stamp = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    stamp = datetime(2026, 12, 1, tzinfo=UTC)
     db.save_observation(Observation("kp", 3.0, "", stamp, stamp, "NOAA"))
     page = AnalyticsPage(db)
     page.metric_selector.setCurrentIndex(page.metric_selector.findData("kp"))
@@ -338,9 +340,10 @@ def test_historical_archive_cycle_selector_includes_smoothed_silso(app, tmp_path
 
 
 def test_historical_archive_exports_cycle_comparison_csv(app, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog
+
     from solar_wind.data.database import Database
     from solar_wind.ui.historical_archive_page import HistoricalArchivePage
-    from PySide6.QtWidgets import QFileDialog
 
     database = Database(tmp_path / "cycle-export.sqlite3")
     database.initialize()

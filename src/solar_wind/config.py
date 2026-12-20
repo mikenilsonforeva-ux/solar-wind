@@ -5,6 +5,7 @@ import json
 import math
 import os
 from pathlib import Path
+
 from platformdirs import user_data_path
 
 APP_NAME = "Solar Wind"

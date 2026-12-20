@@ -6,10 +6,10 @@ Disk geometry must be supplied by the caller; no WCS or limb is inferred here.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import atan2, isfinite, pi
 from statistics import median
-from typing import Callable
 
 
 @dataclass(frozen=True, slots=True)

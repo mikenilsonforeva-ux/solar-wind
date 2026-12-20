@@ -30,7 +30,7 @@ def test_parse_cme_rejects_non_list():
 
 
 def test_donki_cache_returns_last_successful_value_after_refresh_failure(monkeypatch):
-    import solar_wind.data.providers.donki as donki
+    from solar_wind.data.providers import donki
 
     now = [100.0]
     monkeypatch.setattr(donki, "_clock", lambda: now[0])
@@ -54,7 +54,8 @@ def test_donki_cache_returns_last_successful_value_after_refresh_failure(monkeyp
 
 def test_donki_cache_still_raises_when_no_successful_value_exists(monkeypatch):
     import pytest
-    import solar_wind.data.providers.donki as donki
+
+    from solar_wind.data.providers import donki
 
     donki._cache.clear()
     donki._cache_errors.clear()

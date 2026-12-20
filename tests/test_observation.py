@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -6,7 +6,7 @@ from solar_wind.models.observation import DataKind, Observation
 
 
 def test_observation_keeps_provenance_and_kind():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     item = Observation("solar_wind_speed", 420.0, "km/s", now, now, "NOAA SWPC")
     assert item.value == 420.0
     assert item.kind is DataKind.OBSERVATION

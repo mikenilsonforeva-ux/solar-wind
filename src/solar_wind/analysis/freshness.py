@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def age_seconds(observed_at: str | None, *, now: datetime | None = None) -> float | None:
@@ -15,10 +15,10 @@ def age_seconds(observed_at: str | None, *, now: datetime | None = None) -> floa
         return None
     if stamp.tzinfo is None:
         return None
-    reference = now or datetime.now(timezone.utc)
+    reference = now or datetime.now(UTC)
     if reference.tzinfo is None:
         raise ValueError("Текущее время должно содержать часовой пояс")
-    age = (reference.astimezone(timezone.utc) - stamp.astimezone(timezone.utc)).total_seconds()
+    age = (reference.astimezone(UTC) - stamp.astimezone(UTC)).total_seconds()
     return age if age >= 0 else None
 
 

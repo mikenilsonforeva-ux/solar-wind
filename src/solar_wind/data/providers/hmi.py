@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -35,7 +35,7 @@ def _parse_timestamp(payload: str) -> datetime:
             value = raw_value.strip().split()[0] if raw_value.strip() else ""
             try:
                 return datetime.strptime(value, "%Y%m%d_%H%M%S").replace(
-                    tzinfo=timezone.utc
+                    tzinfo=UTC
                 )
             except ValueError as exc:
                 raise ValueError("JSOC вернул некорректное время магнитограммы.") from exc
@@ -73,7 +73,7 @@ def fetch_hmi_magnetogram(
         return HMIMagnetogram(
             image=image,
             observed_at=observed_at,
-            retrieved_at=datetime.now(timezone.utc),
+            retrieved_at=datetime.now(UTC),
             source_url=HMI_MAGNETOGRAM_URL,
         )
     finally:

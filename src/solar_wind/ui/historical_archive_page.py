@@ -1,18 +1,26 @@
 """Интерфейс многомесячного импорта исторических индексов."""
 from __future__ import annotations
 
-from threading import Event
 import csv
+from threading import Event
 
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (
-    QComboBox, QFileDialog, QHBoxLayout, QLabel, QPushButton, QSpinBox,
-    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QComboBox,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
+from solar_wind.analysis.solar_cycles import align_cycle_months
 from solar_wind.data.database import Database
 from solar_wind.data.historical_archive import HistoricalIndexArchive
-from solar_wind.analysis.solar_cycles import align_cycle_months
 
 _INDEX_INFO = {
     "F10.7": "GFZ Potsdam Fobs",

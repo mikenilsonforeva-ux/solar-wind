@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -32,7 +32,7 @@ class FakeClient:
 
 def test_lasco_http_modified_time_is_parsed_as_utc():
     assert _http_modified_time({"Last-Modified": "Sat, 19 Dec 2026 12:34:56 GMT"}) == (
-        datetime(2026, 12, 19, 12, 34, 56, tzinfo=timezone.utc)
+        datetime(2026, 12, 19, 12, 34, 56, tzinfo=UTC)
     )
 
 
@@ -47,7 +47,7 @@ def test_fetch_lasco_images_uses_official_c2_and_c3_jpeg_endpoints():
     assert set(images) == {"C2", "C3"}
     assert images["C2"].image.startswith(bytes((255, 216, 255)))
     assert images["C2"].http_modified_at == datetime(
-        2026, 12, 19, 12, 34, 56, tzinfo=timezone.utc
+        2026, 12, 19, 12, 34, 56, tzinfo=UTC
     )
     assert client.calls == list(LASCO_IMAGE_URLS.values())
 

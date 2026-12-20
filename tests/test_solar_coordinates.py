@@ -111,10 +111,10 @@ def test_aia_rsun_ref_is_used_for_surface_intersection():
     other_radius_header = dict(header)
     other_radius_header["RSUN_REF"] = "6.957e+08"
 
-    kwargs = dict(
-        source_width=4096, source_height=4096,
-        image_width=1024, image_height=1024,
-    )
+    kwargs = {
+        "source_width": 4096, "source_height": 4096,
+        "image_width": 1024, "image_height": 1024,
+    }
     source_radius = pixel_to_heliographic_surface(620, 560, header, **kwargs)
     other_radius = pixel_to_heliographic_surface(620, 560, other_radius_header, **kwargs)
 

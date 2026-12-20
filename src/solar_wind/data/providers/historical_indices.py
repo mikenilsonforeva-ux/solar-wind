@@ -7,10 +7,10 @@ SYM-H исходно запрашивается с минутным разреш
 
 from __future__ import annotations
 
-from collections import Counter
-from datetime import date, datetime, timedelta, timezone
 import json
 import math
+from collections import Counter
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -33,8 +33,8 @@ def _utc(value: Any) -> str | None:
     except ValueError:
         return None
     if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=timezone.utc)
-    return stamp.astimezone(timezone.utc).isoformat()
+        stamp = stamp.replace(tzinfo=UTC)
+    return stamp.astimezone(UTC).isoformat()
 
 
 def parse_gfz_series(payload: Any, field: str, output_field: str) -> list[dict[str, Any]]:
@@ -112,7 +112,7 @@ def fetch_historical_month(
     GFZ Ap и Fobs передаются как ежедневные ряды. WDC SYM-H загружается
     поминутно, затем агрегируется локально. Пустые ряды остаются пустыми.
     """
-    if not 1 <= month <= 12 or not 1932 <= year <= datetime.now(timezone.utc).year:
+    if not 1 <= month <= 12 or not 1932 <= year <= datetime.now(UTC).year:
         raise ValueError("Месяц или год вне поддерживаемого диапазона")
     start = date(year, month, 1)
     stop = _next_month(year, month)
@@ -122,7 +122,7 @@ def fetch_historical_month(
     stop_text = stop.isoformat() + "T00:00:00Z"
     result: dict[str, Any] = {
         "month": f"{year:04d}-{month:02d}",
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "retrieved_at": datetime.now(UTC).isoformat(),
         "f107": None,
         "ap": None,
         "symh": None,

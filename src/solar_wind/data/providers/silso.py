@@ -1,8 +1,8 @@
 """Месячный международный ряд числа солнечных пятен WDC-SILSO V2.0."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import math
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -55,28 +55,27 @@ def fetch_sunspot_month(
     year: int, month: int, *, timeout: float = TIMEOUT,
 ) -> dict[str, Any]:
     """Загружает один месяц из полного официального файла SILSO V2.0."""
-    if not 1749 <= year <= datetime.now(timezone.utc).year or not 1 <= month <= 12:
+    if not 1749 <= year <= datetime.now(UTC).year or not 1 <= month <= 12:
         raise ValueError("Месяц или год вне поддерживаемого диапазона SILSO")
     normalize_proxy_environment()
     with httpx.Client(
         timeout=httpx.Timeout(timeout, connect=min(timeout, 8.0)),
         headers={"User-Agent": "SolarWind/0.4 (WDC-SILSO monthly sunspot archive)"},
         follow_redirects=True,
-    ) as client:
-        with client.stream("GET", SILSO_MONTHLY_URL) as response:
-            response.raise_for_status()
-            chunks: list[bytes] = []
-            size = 0
-            for chunk in response.iter_bytes():
-                size += len(chunk)
-                if size > MAX_BYTES:
-                    raise ValueError("Файл SILSO превышает ограничение 4 MiB")
-                chunks.append(chunk)
+    ) as client, client.stream("GET", SILSO_MONTHLY_URL) as response:
+        response.raise_for_status()
+        chunks: list[bytes] = []
+        size = 0
+        for chunk in response.iter_bytes():
+            size += len(chunk)
+            if size > MAX_BYTES:
+                raise ValueError("Файл SILSO превышает ограничение 4 MiB")
+            chunks.append(chunk)
     text = b"".join(chunks).decode("ascii", errors="strict")
     summary = parse_monthly_sunspot_text(text, year, month)
     return {
         "month": f"{year:04d}-{month:02d}",
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "retrieved_at": datetime.now(UTC).isoformat(),
         "summary": summary,
         "error": None if summary else "В официальном файле SILSO нет значения за этот месяц",
     }
@@ -90,28 +89,27 @@ def fetch_smoothed_sunspot_month(
     year: int, month: int, *, timeout: float = TIMEOUT,
 ) -> dict[str, Any]:
     """Загружает 13-месячное центрированное сглаженное число пятен SILSO."""
-    if not 1749 <= year <= datetime.now(timezone.utc).year or not 1 <= month <= 12:
+    if not 1749 <= year <= datetime.now(UTC).year or not 1 <= month <= 12:
         raise ValueError("Месяц или год вне поддерживаемого диапазона SILSO")
     normalize_proxy_environment()
     with httpx.Client(
         timeout=httpx.Timeout(timeout, connect=min(timeout, 8.0)),
         headers={"User-Agent": "SolarWind/0.4 (WDC-SILSO smoothed sunspot archive)"},
         follow_redirects=True,
-    ) as client:
-        with client.stream("GET", SILSO_SMOOTHED_MONTHLY_URL) as response:
-            response.raise_for_status()
-            chunks: list[bytes] = []
-            size = 0
-            for chunk in response.iter_bytes():
-                size += len(chunk)
-                if size > MAX_BYTES:
-                    raise ValueError("Файл SILSO превышает ограничение 4 MiB")
-                chunks.append(chunk)
+    ) as client, client.stream("GET", SILSO_SMOOTHED_MONTHLY_URL) as response:
+        response.raise_for_status()
+        chunks: list[bytes] = []
+        size = 0
+        for chunk in response.iter_bytes():
+            size += len(chunk)
+            if size > MAX_BYTES:
+                raise ValueError("Файл SILSO превышает ограничение 4 MiB")
+            chunks.append(chunk)
     payload = b"".join(chunks).decode("ascii", errors="strict")
     summary = parse_monthly_sunspot_text(payload, year, month)
     return {
         "month": f"{year:04d}-{month:02d}",
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "retrieved_at": datetime.now(UTC).isoformat(),
         "summary": summary,
         "error": None,
         "empty_reason": None if summary else (

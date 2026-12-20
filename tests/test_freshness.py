@@ -1,11 +1,10 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from solar_wind.analysis.freshness import age_seconds, format_age, is_stale
 
-
-NOW = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 19, 12, 0, tzinfo=UTC)
 
 
 def test_age_seconds_accepts_utc_z_timestamp():

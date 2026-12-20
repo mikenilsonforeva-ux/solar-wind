@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -7,7 +7,6 @@ from solar_wind.analysis.solar_rotation import (
     advance_heliographic_longitude,
     differential_rotation_rate,
 )
-
 
 LAW = DifferentialRotationLaw(
     a_deg_per_day=14.0,
@@ -27,7 +26,7 @@ def test_differential_rotation_rate_decreases_toward_poles_for_test_law():
 
 
 def test_longitude_advances_by_sidereal_rate_and_wraps():
-    start = datetime(2026, 12, 18, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 18, tzinfo=UTC)
     end = start + timedelta(days=2)
     result = advance_heliographic_longitude(350.0, 0.0, start, end, LAW)
     assert result == pytest.approx(18.0)
@@ -35,7 +34,7 @@ def test_longitude_advances_by_sidereal_rate_and_wraps():
 
 def test_timezone_offsets_represent_the_same_instant():
     start = datetime(2026, 12, 18, 12, tzinfo=timezone(timedelta(hours=3)))
-    end = datetime(2026, 12, 18, 9, tzinfo=timezone.utc)
+    end = datetime(2026, 12, 18, 9, tzinfo=UTC)
     assert advance_heliographic_longitude(25.0, 10.0, start, end, LAW) == pytest.approx(25.0)
 
 
@@ -51,7 +50,7 @@ def test_rejects_naive_datetimes():
             0.0,
             0.0,
             datetime(2026, 12, 18),
-            datetime(2026, 12, 19, tzinfo=timezone.utc),
+            datetime(2026, 12, 19, tzinfo=UTC),
             LAW,
         )
 

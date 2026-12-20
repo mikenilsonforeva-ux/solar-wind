@@ -6,27 +6,32 @@ image ID is verified across native and 1024-pixel downloads before analysis.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timedelta, timezone
 import json
-from pathlib import Path
 import time
-
-import httpx
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
+
+from solar_wind.analysis.solar_geometry import (
+    scale_solar_disk_geometry,
+    solar_disk_geometry_from_header,
+)
 from solar_wind.data.providers.helioviewer import (
-    API_BASE, AIA_304_SOURCE_ID, MAX_IMAGE_BYTES, fetch_aia304_wcs_metadata,
+    AIA_304_SOURCE_ID,
+    API_BASE,
+    MAX_IMAGE_BYTES,
+    fetch_aia304_wcs_metadata,
 )
 from solar_wind.data.providers.network import normalize_proxy_environment
-from solar_wind.analysis.solar_geometry import (
-    scale_solar_disk_geometry, solar_disk_geometry_from_header,
-)
+
 try:
-    from .compare_aia304_resolutions import compare_frame
     from .aia304_temporal_continuity import analyze
+    from .compare_aia304_resolutions import compare_frame
 except ImportError:
-    from compare_aia304_resolutions import compare_frame
     from aia304_temporal_continuity import analyze
+    from compare_aia304_resolutions import compare_frame
 
 
 def hourly_schedule(start: datetime, hours: int = 24) -> list[datetime]:
@@ -34,7 +39,7 @@ def hourly_schedule(start: datetime, hours: int = 24) -> list[datetime]:
         raise ValueError("start must be timezone-aware")
     if isinstance(hours, bool) or not isinstance(hours, int) or hours < 1:
         raise ValueError("hours must be a positive integer")
-    utc_start = start.astimezone(timezone.utc)
+    utc_start = start.astimezone(UTC)
     return [utc_start + timedelta(hours=step) for step in range(hours + 1)]
 
 
@@ -54,7 +59,7 @@ def _fetch_pair(moment: datetime, attempts: int = 3):
     normalize_proxy_environment()
     for attempt in range(attempts):
         try:
-            date_value = moment.astimezone(timezone.utc).isoformat(
+            date_value = moment.astimezone(UTC).isoformat(
                 timespec="seconds"
             ).replace("+00:00", "Z")
             with httpx.Client(
@@ -79,7 +84,7 @@ def _fetch_pair(moment: datetime, attempts: int = 3):
                 if not observed_at:
                     raise ValueError(f"Image {image_id} has no FITS DATE-OBS")
 
-                def download(width: int) -> bytes:
+                def download(width: int, image_id: int = image_id) -> bytes:
                     image_response = client.get(
                         f"{API_BASE}/downloadImage/",
                         params={"id": image_id, "width": width, "type": "jpg"},

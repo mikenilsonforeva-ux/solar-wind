@@ -4,11 +4,10 @@ This module extracts metadata only. It does not perform coordinate transforms.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from math import isfinite
-from typing import Mapping
 from xml.etree import ElementTree
-
 
 _WCS_REQUIRED = (
     "CTYPE1", "CTYPE2", "CRPIX1", "CRPIX2",

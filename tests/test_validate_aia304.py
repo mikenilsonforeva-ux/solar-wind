@@ -1,5 +1,5 @@
-from tools.validate_aia304 import candidate_detail_page_ranges, candidate_record
 from solar_wind.analysis.aia_features import FeatureCandidate
+from tools.validate_aia304 import candidate_detail_page_ranges, candidate_record
 
 
 def test_candidate_detail_pages_split_before_qt_dimension_limit():

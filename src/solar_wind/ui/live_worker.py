@@ -4,14 +4,14 @@ import logging
 
 from PySide6.QtCore import QThread, Signal
 
-from solar_wind.analysis.geomagnetic import kp_to_g_scale
 from solar_wind.analysis.event_linking import link_flares
-from solar_wind.data.providers.donki import cache_status, fetch_cme, fetch_flr
-from solar_wind.data.providers.lasco import fetch_lasco_images
+from solar_wind.analysis.geomagnetic import kp_to_g_scale
+from solar_wind.config import load_observing_location
 from solar_wind.data.providers.aurora import fetch_ovation
 from solar_wind.data.providers.aurora_conditions import fetch_local_conditions
-from solar_wind.config import load_observing_location
+from solar_wind.data.providers.donki import cache_status, fetch_cme, fetch_flr
 from solar_wind.data.providers.geomagnetic import fetch_geomagnetic
+from solar_wind.data.providers.lasco import fetch_lasco_images
 from solar_wind.data.providers.noaa import fetch_live_snapshot
 from solar_wind.data.providers.solar_indices import fetch_solar_indices
 from solar_wind.data.providers.solar_regions import (
@@ -34,7 +34,7 @@ class LiveDataWorker(QThread):
 
             try:
                 snapshot["solar_indices"] = fetch_solar_indices()
-            except Exception as exc:  # noqa: BLE001 - новые индексы независимы от основной сводки
+            except Exception as exc:
                 logger.exception("Не удалось получить дополнительные солнечные индексы")
                 snapshot["solar_indices"] = {"errors": {"all": str(exc)}}
 
@@ -43,14 +43,14 @@ class LiveDataWorker(QThread):
                 regions = latest_active_regions(fetch_active_regions())
                 snapshot["active_regions"] = [region.as_dict() for region in regions]
                 snapshot["active_regions_error"] = None
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("Не удалось получить активные области NOAA")
                 snapshot["active_regions"] = []
                 snapshot["active_regions_error"] = str(exc)
 
             try:
                 snapshot["geomagnetic"] = fetch_geomagnetic()
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("Не удалось получить дополнительные геомагнитные продукты")
                 snapshot["geomagnetic"] = {"errors": {"all": str(exc)}}
 
@@ -64,7 +64,7 @@ class LiveDataWorker(QThread):
                     f"кэш ({status['age_seconds'] / 60:.0f} мин); обновление не удалось: {status['error']}"
                     if status["stale"] else None
                 )
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("Не удалось получить каталог CME NASA DONKI")
                 snapshot["cme"] = []
                 snapshot["cme_error"] = str(exc)
@@ -73,7 +73,7 @@ class LiveDataWorker(QThread):
             try:
                 snapshot["aurora"] = fetch_ovation()
                 snapshot["aurora_error"] = None
-            except Exception as exc:  # noqa: BLE001 - прогноз сияния независим от остальных продуктов
+            except Exception as exc:
                 logger.exception("Не удалось получить прогноз сияния NOAA OVATION")
                 snapshot["aurora"] = None
                 snapshot["aurora_error"] = str(exc)
@@ -86,7 +86,7 @@ class LiveDataWorker(QThread):
                     location_name=location["name"], forecast_time=forecast_time,
                 )
                 snapshot["aurora_conditions_error"] = None
-            except Exception as exc:  # noqa: BLE001 - местная погода не должна ломать NOAA
+            except Exception as exc:
                 logger.exception("Не удалось получить местные условия наблюдения сияния")
                 snapshot["aurora_conditions"] = None
                 snapshot["aurora_conditions_error"] = str(exc)
@@ -104,7 +104,7 @@ class LiveDataWorker(QThread):
                     for name, item in lasco.items()
                 }
                 snapshot["lasco_error"] = None
-            except Exception as exc:  # noqa: BLE001 - LASCO не должен скрывать остальные данные
+            except Exception as exc:
                 logger.exception("Не удалось получить оперативные изображения SOHO/LASCO")
                 snapshot["lasco"] = {}
                 snapshot["lasco_error"] = str(exc)
@@ -117,7 +117,7 @@ class LiveDataWorker(QThread):
                     f"кэш ({status['age_seconds'] / 60:.0f} мин); обновление не удалось: {status['error']}"
                     if status["stale"] else None
                 )
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("Не удалось получить каталог вспышек NASA DONKI")
                 donki_flares = None
                 snapshot["donki_flares_error"] = str(exc)
@@ -126,6 +126,6 @@ class LiveDataWorker(QThread):
             )
 
             self.completed.emit(snapshot)
-        except Exception as exc:  # noqa: BLE001 - передаём сбой в UI
+        except Exception as exc:
             logger.exception("Критическая ошибка фонового получения данных")
             self.failed.emit(f"{type(exc).__name__}: {exc}")

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from solar_wind.data.database import Database
 from solar_wind.data.persistence import parse_utc, persist_snapshot, snapshot_to_observations
@@ -17,7 +17,7 @@ SNAPSHOT = {
 
 
 def test_parse_utc_variants():
-    assert parse_utc("2026-12-19 10:01:00") == datetime(2026, 12, 19, 10, 1, tzinfo=timezone.utc)
+    assert parse_utc("2026-12-19 10:01:00") == datetime(2026, 12, 19, 10, 1, tzinfo=UTC)
     assert parse_utc("2026-12-19T10:01:00Z").tzinfo is not None
     assert parse_utc("мусор") is None and parse_utc(None) is None
 
@@ -74,4 +74,4 @@ def test_wind_and_imf_history_are_persistable():
     assert {row.metric for row in rows} == {
         "wind_speed", "density", "temperature", "bt", "bz",
     }
-    assert all(row.observed_at.tzinfo == timezone.utc for row in rows)
+    assert all(row.observed_at.tzinfo == UTC for row in rows)

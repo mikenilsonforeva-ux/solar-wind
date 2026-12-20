@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
-from PySide6.QtCore import QThread, QTimer, Qt, Signal
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton,
-    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QSplitter, QSlider,
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSlider,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
 from solar_wind.analysis.aia_features import detect_aia304_candidates
@@ -18,7 +27,6 @@ from solar_wind.data.image_archive import list_images, load_latest_image, save_i
 from solar_wind.data.providers.helioviewer import fetch_aia304_image
 from solar_wind.data.providers.hmi import fetch_hmi_magnetogram
 from solar_wind.ui.solar_globe import SolarGlobe
-
 
 CHANNELS = {
     "AIA 171 Å — корона": "0171",
@@ -33,7 +41,7 @@ class _ResizableImageLabel(QLabel):
 
     resized = Signal()
 
-    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
+    def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self.resized.emit()
 
@@ -393,7 +401,7 @@ class SolarPage(QWidget):
         self.current_pixmap = pixmap
         self.current_image_size = (pixmap.width(), pixmap.height())
         self.current_candidates = ()
-        received = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        received = datetime.now(UTC).isoformat(timespec="seconds")
         if analysis is not None:
             self.current_candidates = (
                 tuple(analysis["prominences"]) + tuple(analysis["filaments"])
@@ -556,7 +564,7 @@ class SolarPage(QWidget):
             painter.end()
         self.image_label.setPixmap(scaled)
 
-    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
+    def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._fit_image()
         self._fit_hmi_image()
@@ -591,8 +599,8 @@ class SolarPage(QWidget):
         except ValueError:
             return None
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
+            parsed = parsed.replace(tzinfo=UTC)
+        return parsed.astimezone(UTC)
 
     def set_flare_events(
         self, events: list[dict], error: str | None = None
@@ -603,7 +611,7 @@ class SolarPage(QWidget):
             )
             return
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         recent_events = []
         dated_events = []
         for event in events:
@@ -655,7 +663,7 @@ class SolarPage(QWidget):
 
         latest_date = max(observed_dates, default=None)
         age_days = (
-            (datetime.now(timezone.utc).date() - latest_date).days
+            (datetime.now(UTC).date() - latest_date).days
             if latest_date is not None else None
         )
         is_stale = age_days is None or age_days > 3

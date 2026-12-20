@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import math
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -32,8 +32,8 @@ def _utc_stamp(value: Any) -> str | None:
     except ValueError:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc).isoformat()
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC).isoformat()
 
 
 def parse_f107(payload: Any) -> list[dict[str, Any]]:
@@ -106,7 +106,7 @@ def _deduplicate(points: list[dict[str, Any]], field: str) -> list[dict[str, Any
 def fetch_solar_indices(timeout: float = TIMEOUT, *, now: datetime | None = None) -> dict[str, Any]:
     """Fetch bounded recent histories. Individual endpoint failures remain isolated."""
     normalize_proxy_environment()
-    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    current = (now or datetime.now(UTC)).astimezone(UTC)
     start_day = (current - timedelta(days=30)).date().isoformat()
     end_day = current.date().isoformat()
     start_symh = (current - timedelta(hours=6)).replace(second=0, microsecond=0)

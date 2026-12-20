@@ -9,9 +9,8 @@ No solar-coordinate transformation is performed here.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from math import isfinite
-from typing import Mapping
-
 
 _PC_KEYS = ("PC1_1", "PC1_2", "PC2_1", "PC2_2")
 _CD_KEYS = ("CD1_1", "CD1_2", "CD2_1", "CD2_2")
