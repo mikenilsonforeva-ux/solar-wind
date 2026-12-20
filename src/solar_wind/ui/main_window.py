@@ -29,11 +29,11 @@ from solar_wind.analysis.alerts import AlertEngine, AlertEvent
 from solar_wind.analysis.cme_impact import assess_cme_impacts
 from solar_wind.analysis.event_linking import STATUS_TEXT
 from solar_wind.analysis.event_timeline import build_event_timeline
-from solar_wind.analysis.freshness import age_seconds, format_age
+from solar_wind.analysis.freshness import KP_STALE_AFTER_SECONDS, age_seconds, format_age
 from solar_wind.analysis.geomagnetic import kp_to_g_scale
 from solar_wind.config import app_data_dir
 from solar_wind.data.database import Database
-from solar_wind.data.persistence import persist_snapshot
+from solar_wind.data.persistence import parse_utc, persist_snapshot
 from solar_wind.data.providers.noaa import flare_class
 from solar_wind.models.observation import DataKind, Observation
 from solar_wind.ui.aurora_page import AuroraPage
@@ -55,7 +55,7 @@ LIVE_METRIC_STALE_LIMITS = {
     "temperature": 900,
     "bt": 900,
     "bz": 900,
-    "kp": 14_400,
+    "kp": KP_STALE_AFTER_SECONDS,
     "xray": 900,
 }
 
@@ -102,7 +102,7 @@ class MetricCard(QFrame):
         self.value.setText(f"{value:.2e}" if scientific else f"{value:.{precision}f}")
         timestamp = metric.get("observed_at")
         source = metric.get("source") or "NOAA SWPC"
-        age = age_seconds(timestamp)
+        age = age_seconds(timestamp, assume_utc=True)
         stale = None if age is None else age > stale_after_seconds
         if stale is True:
             state = f"УСТАРЕЛО · {format_age(age)}"
@@ -110,7 +110,8 @@ class MetricCard(QFrame):
             state = format_age(age)
         else:
             state = "возраст неизвестен"
-        observed = timestamp or "время не указано"
+        parsed = parse_utc(timestamp)
+        observed = parsed.strftime("%Y-%m-%d %H:%M:%S") if parsed else (timestamp or "время не указано")
         self.meta.setText(f"{source} · измерение: {observed} UTC · {state}")
 
 

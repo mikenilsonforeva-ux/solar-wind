@@ -74,6 +74,19 @@ def _timestamp(row: dict[str, Any]) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def _utc_iso(value: str | None) -> str | None:
+    """Метки SWPC приходят как UTC без пояса; приводим к ISO с явным +00:00."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC).isoformat()
+
+
 def _latest(rows: Any, *, active_first: bool = True) -> dict[str, Any] | None:
     if not isinstance(rows, list):
         return None
@@ -92,7 +105,7 @@ def _metric(row: dict[str, Any] | None, fields: tuple[str, ...], unit: str,
     value = next((_number(row.get(field)) for field in fields
                   if _number(row.get(field)) is not None), None)
     source = str(row.get("source") or row.get("satellite") or source_name)
-    return LiveMetric(value, unit, _timestamp(row), source, detail)
+    return LiveMetric(value, unit, _utc_iso(_timestamp(row)), source, detail)
 
 
 def _history(rows: Any, fields: dict[str, tuple[str, ...]], limit: int) -> list[dict[str, Any]]:

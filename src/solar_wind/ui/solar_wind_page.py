@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
 
+from solar_wind.analysis.freshness import LIVE_STREAM_STALE_AFTER_SECONDS, describe_age
 from solar_wind.ui.charts import SeriesChart
 
 
@@ -38,7 +39,12 @@ class SolarWindPage(QWidget):
             self.charts[key].set_points([(p["time_tag"], p.get(key)) for p in mag])
         errors = snapshot.get("errors", {})
         bad = [name for name in ("wind", "mag") if name in errors]
+        def last_age(rows: list) -> str:
+            stamp = rows[-1].get("time_tag") if rows else None
+            return describe_age(stamp, LIVE_STREAM_STALE_AFTER_SECONDS, assume_utc=True)
+
         self.status.setText(
             f"Точек: ветер {len(wind)}, поле {len(mag)} · основной спутник по данным NOAA"
+            f" · последняя точка: ветер — {last_age(wind)}, поле — {last_age(mag)}"
             + (f" · недоступно: {', '.join(bad)}" if bad else "")
         )

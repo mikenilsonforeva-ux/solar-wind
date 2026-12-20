@@ -367,3 +367,31 @@ def test_historical_archive_exports_cycle_comparison_csv(app, tmp_path, monkeypa
     assert "72.0" in content
     assert "missing" in content
     assert "Экспортировано 48 строк" in page.cycle_status.text()
+
+
+def test_g_estimate_from_stale_kp_is_not_labelled_current(app):
+    page = GeomagneticPage()
+    page.set_data({"g_scale_estimate": 2,
+                   "metrics": {"kp": {"observed_at": "2020-01-01T00:00:00+00:00"}}})
+    assert "УСТАРЕЛО" in page.g_label.text()
+    assert "не считать текущей" in page.g_label.text()
+    page.set_data({"g_scale_estimate": 2, "metrics": {"kp": {}}})
+    assert "не считать текущей" in page.g_label.text()
+
+
+def test_g_estimate_from_fresh_kp_shows_age(app):
+    from datetime import datetime
+
+    stamp = datetime.now(UTC).isoformat()
+    page = GeomagneticPage()
+    page.set_data({"g_scale_estimate": 2, "metrics": {"kp": {"observed_at": stamp}}})
+    assert "оценка по текущему Kp" in page.g_label.text()
+    assert "УСТАРЕЛО" not in page.g_label.text()
+
+
+def test_solar_wind_status_flags_stale_last_point(app):
+    page = SolarWindPage()
+    page.set_data({"wind_history": [{"time_tag": "2020-01-01 00:00:00", "speed": 400}],
+                   "mag_history": []})
+    assert "УСТАРЕЛО" in page.status.text()
+    assert "возраст неизвестен" in page.status.text()

@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from solar_wind.analysis.freshness import KP_STALE_AFTER_SECONDS, age_seconds, describe_age
 from solar_wind.analysis.geomagnetic import G_SCALE_TEXT
 from solar_wind.ui.charts import SeriesChart
 
@@ -59,7 +60,14 @@ class GeomagneticPage(QWidget):
         if official is not None:
             parts.append(f"официально (NOAA, сутки): {G_SCALE_TEXT.get(official, official)}")
         if estimate is not None:
-            parts.append(f"оценка по текущему Kp: {G_SCALE_TEXT.get(estimate, estimate)}")
+            kp_stamp = ((snapshot.get("metrics") or {}).get("kp") or {}).get("observed_at")
+            kp_age = describe_age(kp_stamp, KP_STALE_AFTER_SECONDS, assume_utc=True)
+            level = G_SCALE_TEXT.get(estimate, estimate)
+            seconds = age_seconds(kp_stamp, assume_utc=True)
+            if seconds is None or seconds > KP_STALE_AFTER_SECONDS:
+                parts.append(f"оценка по последнему Kp ({kp_age}): {level}; не считать текущей")
+            else:
+                parts.append(f"оценка по текущему Kp ({kp_age}): {level}")
         self.g_label.setText("Шкала G — " + "; ".join(parts) if parts else "Шкала G: нет данных")
 
         alerts = geo.get("alerts", [])

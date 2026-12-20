@@ -200,3 +200,18 @@ def test_fetch_snapshot_retries_each_product_and_keeps_partial_success(monkeypat
     assert result.metrics["wind_speed"].value is None
     assert set(result.errors) == {"wind"}
     assert "temporary wind outage" in result.errors["wind"]
+
+
+def test_live_metric_timestamps_are_normalized_to_explicit_utc():
+    from solar_wind.analysis.freshness import age_seconds
+
+    payloads = {"wind": [{"time_tag": "2026-12-19 10:01:00", "proton_speed": 510}]}
+    result = parse_live_payloads(payloads, fetched_at=datetime(2026, 12, 19, 10, 6, tzinfo=UTC))
+    stamp = result.metrics["wind_speed"].observed_at
+    assert stamp == "2026-12-19T10:01:00+00:00"
+    assert age_seconds(stamp, now=datetime(2026, 12, 19, 10, 6, tzinfo=UTC)) == 300
+
+
+def test_unparsable_metric_time_is_unknown_not_fresh():
+    result = parse_live_payloads({"wind": [{"time_tag": "мусор", "proton_speed": 510}]})
+    assert result.metrics["wind_speed"].observed_at is None

@@ -46,3 +46,18 @@ def test_is_stale_rejects_negative_threshold():
 )
 def test_format_age(seconds, expected):
     assert format_age(seconds) == expected
+
+
+def test_age_seconds_assume_utc_accepts_naive_noaa_timestamps():
+    assert age_seconds("2026-12-19 11:55:00", now=NOW, assume_utc=True) == 300
+    assert age_seconds("2026-12-19 11:55:00.000", now=NOW, assume_utc=True) == 300
+    assert age_seconds("not-a-date", now=NOW, assume_utc=True) is None
+
+
+def test_describe_age_fresh_stale_and_unknown():
+    from solar_wind.analysis.freshness import describe_age
+
+    assert describe_age("2026-12-19 11:55:00", 900, now=NOW, assume_utc=True) == "5 мин"
+    assert describe_age("2026-12-19 11:00:00", 900, now=NOW, assume_utc=True) == "УСТАРЕЛО · 1 ч"
+    assert describe_age("2026-12-19 11:55:00", 900, now=NOW) == "возраст неизвестен"
+    assert describe_age(None, 900, now=NOW) == "возраст неизвестен"

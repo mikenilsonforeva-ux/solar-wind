@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
+from solar_wind.analysis.freshness import DAILY_INDEX_STALE_AFTER_SECONDS, describe_age
 from solar_wind.ui.charts import SeriesChart
+
+
+def _age(rows: list) -> str:
+    stamp = rows[-1].get("time_tag") if rows else None
+    return describe_age(stamp, DAILY_INDEX_STALE_AFTER_SECONDS, assume_utc=True)
 
 
 class SolarIndicesPage(QWidget):
@@ -46,15 +52,15 @@ class SolarIndicesPage(QWidget):
         self.symh_chart.set_points([(p["time_tag"], p["symh"]) for p in symh
                                     if p.get("time_tag") and p.get("symh") is not None])
         self.f107_status.setText(
-            f"F10.7: {f107[-1]['flux']:.1f} sfu · {f107[-1]['time_tag']}"
+            f"F10.7: {f107[-1]['flux']:.1f} sfu · {f107[-1]['time_tag']} · {_age(f107)}"
             if f107 else "F10.7: нет данных NOAA SWPC"
         )
         self.ap_status.setText(
-            f"Ap: {ap[-1]['ap']:.0f} · {ap[-1].get('status', 'статус неизвестен')} · {ap[-1]['time_tag']}"
+            f"Ap: {ap[-1]['ap']:.0f} · {ap[-1].get('status', 'статус неизвестен')} · {ap[-1]['time_tag']} · {_age(ap)}"
             if ap else "Ap: нет данных GFZ Potsdam"
         )
         self.symh_status.setText(
-            f"SYM-H: {symh[-1]['symh']:.0f} нТл · {symh[-1]['time_tag']}"
+            f"SYM-H: {symh[-1]['symh']:.0f} нТл · {symh[-1]['time_tag']} · {_age(symh)}"
             if symh else "SYM-H: нет данных WDC Kyoto"
         )
         errors = data.get("errors") or {}

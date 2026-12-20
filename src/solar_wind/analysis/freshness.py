@@ -4,9 +4,21 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+# Пороги устаревания по умолчанию: оперативные потоки NOAA обновляются раз в минуты,
+# Kp — раз в 3 часа, суточные индексы — раз в сутки (порог с запасом на задержку источника).
+LIVE_STREAM_STALE_AFTER_SECONDS = 900
+KP_STALE_AFTER_SECONDS = 14_400
+DAILY_INDEX_STALE_AFTER_SECONDS = 259_200
 
-def age_seconds(observed_at: str | None, *, now: datetime | None = None) -> float | None:
-    """Возвращает возраст временной метки в секундах; некорректное время — None."""
+
+def age_seconds(
+    observed_at: str | None, *, now: datetime | None = None, assume_utc: bool = False
+) -> float | None:
+    """Возвращает возраст временной метки в секундах; некорректное время — None.
+
+    Метка без часового пояса считается неизвестной, если не передан ``assume_utc=True``
+    (для источников вроде NOAA SWPC, которые документируют время как UTC без указания пояса).
+    """
     if not isinstance(observed_at, str) or not observed_at.strip():
         return None
     try:
@@ -14,7 +26,9 @@ def age_seconds(observed_at: str | None, *, now: datetime | None = None) -> floa
     except ValueError:
         return None
     if stamp.tzinfo is None:
-        return None
+        if not assume_utc:
+            return None
+        stamp = stamp.replace(tzinfo=UTC)
     reference = now or datetime.now(UTC)
     if reference.tzinfo is None:
         raise ValueError("Текущее время должно содержать часовой пояс")
@@ -27,11 +41,12 @@ def is_stale(
     *,
     stale_after_seconds: float,
     now: datetime | None = None,
+    assume_utc: bool = False,
 ) -> bool | None:
     """True — данные старше порога, False — свежие, None — возраст неизвестен."""
     if stale_after_seconds < 0:
         raise ValueError("Порог устаревания не может быть отрицательным")
-    age = age_seconds(observed_at, now=now)
+    age = age_seconds(observed_at, now=now, assume_utc=assume_utc)
     return None if age is None else age > stale_after_seconds
 
 
@@ -49,3 +64,19 @@ def format_age(seconds: float | None) -> str:
         return f"{hours} ч {remainder} мин" if remainder else f"{hours} ч"
     days, remainder_hours = divmod(hours, 24)
     return f"{days} дн {remainder_hours} ч" if remainder_hours else f"{days} дн"
+
+
+def describe_age(
+    observed_at: str | None,
+    stale_after_seconds: float,
+    *,
+    now: datetime | None = None,
+    assume_utc: bool = False,
+) -> str:
+    """Подпись возраста для UI: «5 мин», «УСТАРЕЛО · 3 ч» или «возраст неизвестен»."""
+    age = age_seconds(observed_at, now=now, assume_utc=assume_utc)
+    if age is None:
+        return format_age(None)
+    if age > stale_after_seconds:
+        return f"УСТАРЕЛО · {format_age(age)}"
+    return format_age(age)
