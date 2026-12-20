@@ -6,7 +6,7 @@ from typing import Any
 
 from solar_wind.data.persistence import parse_utc
 from solar_wind.analysis.event_linking import (
-    AMBIGUOUS, MATCHED, UNAVAILABLE, STATUS_TEXT, UNMATCHED,
+    UNAVAILABLE, STATUS_TEXT,
 )
 
 

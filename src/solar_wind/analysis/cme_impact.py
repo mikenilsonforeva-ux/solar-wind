@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
 from typing import Any
@@ -37,7 +38,7 @@ def _series(rows: Any, field: str) -> list[tuple[datetime, float]]:
             value = float(row.get(field))
         except (TypeError, ValueError):
             continue
-        if stamp is not None and value == value and abs(value) != float("inf"):
+        if stamp is not None and math.isfinite(value):
             result.append((stamp, value))
     return sorted(result)
 
