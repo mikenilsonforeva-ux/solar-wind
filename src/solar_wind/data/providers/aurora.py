@@ -26,7 +26,35 @@ def _time(value: Any) -> str | None:
     return parsed.astimezone(UTC).isoformat()
 
 
-def parse_ovation(payload: Any) -> dict[str, Any]:
+def nearest_node(
+    points: list[dict[str, float]], latitude: float, longitude: float
+) -> dict[str, Any] | None:
+    """Ближайший к месту узел сетки OVATION (долгота сетки 0…360, место −180…180)."""
+    if not points:
+        return None
+    lat0, lon0 = math.radians(latitude), math.radians(longitude % 360)
+    best: tuple[float, dict[str, float]] | None = None
+    for point in points:
+        lat1, lon1 = math.radians(point["latitude"]), math.radians(point["longitude"])
+        a = (
+            math.sin((lat1 - lat0) / 2) ** 2
+            + math.cos(lat0) * math.cos(lat1) * math.sin((lon1 - lon0) / 2) ** 2
+        )
+        distance = 2 * 6371.0 * math.asin(math.sqrt(min(1.0, a)))
+        if best is None or distance < best[0]:
+            best = (distance, point)
+    assert best is not None
+    distance, point = best
+    longitude_out = point["longitude"] - 360 if point["longitude"] > 180 else point["longitude"]
+    return {
+        "latitude": point["latitude"],
+        "longitude": longitude_out,
+        "probability": point["probability"],
+        "distance_km": round(distance),
+    }
+
+
+def parse_ovation(payload: Any, location: dict[str, Any] | None = None) -> dict[str, Any]:
     """Validate NOAA grid rows [longitude, latitude, aurora probability/intensity]."""
     if not isinstance(payload, dict):
         raise ValueError("OVATION response must be an object")
@@ -62,7 +90,16 @@ def parse_ovation(payload: Any) -> dict[str, Any]:
         (p for p in northern if p["probability"] > 0),
         key=lambda p: p["probability"], reverse=True
     )[:30]
+    local_node = None
+    if isinstance(location, dict):
+        try:
+            local_node = nearest_node(
+                points, float(location["latitude"]), float(location["longitude"])
+            )
+        except (KeyError, TypeError, ValueError):
+            local_node = None
     return {
+        "local_node": local_node,
         "observation_time": observed,
         "forecast_time": forecast,
         "data_format": str(payload.get("Data Format") or ""),
@@ -76,7 +113,9 @@ def parse_ovation(payload: Any) -> dict[str, Any]:
     }
 
 
-def fetch_ovation(timeout: float = 12.0) -> dict[str, Any]:
+def fetch_ovation(
+    timeout: float = 12.0, location: dict[str, Any] | None = None
+) -> dict[str, Any]:
     normalize_proxy_environment()
     with httpx.Client(
         timeout=httpx.Timeout(timeout, connect=min(timeout, 6.0)),
@@ -87,4 +126,4 @@ def fetch_ovation(timeout: float = 12.0) -> dict[str, Any]:
         response.raise_for_status()
         if len(response.content) > MAX_BYTES:
             raise ValueError("OVATION response exceeds size limit")
-        return parse_ovation(response.json())
+        return parse_ovation(response.json(), location)

@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 LIVE_STREAM_STALE_AFTER_SECONDS = 900
 KP_STALE_AFTER_SECONDS = 14_400
 DAILY_INDEX_STALE_AFTER_SECONDS = 259_200
+# OVATION обновляется каждые несколько минут; наблюдение старше часа — устаревшая модель.
+OVATION_STALE_AFTER_SECONDS = 3600
 
 
 def age_seconds(
@@ -80,3 +82,16 @@ def describe_age(
     if age > stale_after_seconds:
         return f"УСТАРЕЛО · {format_age(age)}"
     return format_age(age)
+
+
+def format_utc(value: str | None) -> str:
+    """Читаемое время для UI: «2026-12-19 10:01 UTC»; метка без пояса считается UTC."""
+    if not isinstance(value, str) or not value.strip():
+        return "—"
+    try:
+        stamp = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return value
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    return stamp.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")

@@ -61,3 +61,13 @@ def test_describe_age_fresh_stale_and_unknown():
     assert describe_age("2026-12-19 11:00:00", 900, now=NOW, assume_utc=True) == "УСТАРЕЛО · 1 ч"
     assert describe_age("2026-12-19 11:55:00", 900, now=NOW) == "возраст неизвестен"
     assert describe_age(None, 900, now=NOW) == "возраст неизвестен"
+
+
+def test_format_utc_is_readable_and_tolerant():
+    from solar_wind.analysis.freshness import format_utc
+
+    assert format_utc("2026-12-19T10:01:08.840237+00:00") == "2026-12-19 10:01 UTC"
+    assert format_utc("2026-12-19 10:01:00") == "2026-12-19 10:01 UTC"
+    assert format_utc("2026-12-19T12:01:00+02:00") == "2026-12-19 10:01 UTC"
+    assert format_utc(None) == "—"
+    assert format_utc("мусор") == "мусор"

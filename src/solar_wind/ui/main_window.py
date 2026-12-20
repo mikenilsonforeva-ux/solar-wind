@@ -46,6 +46,7 @@ from solar_wind.ui.solar_indices_page import SolarIndicesPage
 from solar_wind.ui.solar_page import SolarPage
 from solar_wind.ui.solar_wind_page import SolarWindPage
 from solar_wind.ui.space_weather_pages import AnalyticsPage, HistoryPage
+from solar_wind.ui.theme import APP_STYLE
 
 logger = logging.getLogger(__name__)
 
@@ -156,6 +157,9 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(tabs)
         self.statusBar().showMessage("Подключение к NOAA SWPC…")
         self._load_cached_observations()
+        # Общая тема — после страниц: так порядок правил совпадает с прежним (страница «Обзор»
+        # дополняет стиль окна), а более специфичные правила страниц сохраняют приоритет.
+        self.setStyleSheet(self.styleSheet() + APP_STYLE)
 
         self.refresh_timer = QTimer(self)
         self.refresh_timer.setInterval(self.REFRESH_INTERVAL_MS)

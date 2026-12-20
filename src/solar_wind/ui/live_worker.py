@@ -70,8 +70,9 @@ class LiveDataWorker(QThread):
                 snapshot["cme_error"] = str(exc)
 
 
+            location = load_observing_location()
             try:
-                snapshot["aurora"] = fetch_ovation()
+                snapshot["aurora"] = fetch_ovation(location=location)
                 snapshot["aurora_error"] = None
             except Exception as exc:
                 logger.exception("Не удалось получить прогноз сияния NOAA OVATION")
@@ -80,7 +81,6 @@ class LiveDataWorker(QThread):
 
             try:
                 forecast_time = (snapshot.get("aurora") or {}).get("forecast_time")
-                location = load_observing_location()
                 snapshot["aurora_conditions"] = fetch_local_conditions(
                     latitude=location["latitude"], longitude=location["longitude"],
                     location_name=location["name"], forecast_time=forecast_time,

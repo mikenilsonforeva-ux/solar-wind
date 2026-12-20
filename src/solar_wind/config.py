@@ -10,9 +10,9 @@ from platformdirs import user_data_path
 
 APP_NAME = "Solar Wind"
 DEFAULT_OBSERVING_LOCATION = {
-    "name": "Gravelines, France",
-    "latitude": 50.986,
-    "longitude": 2.128,
+    "name": "Москва, Россия",
+    "latitude": 55.7558,
+    "longitude": 37.6173,
 }
 
 

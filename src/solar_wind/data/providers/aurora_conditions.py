@@ -12,10 +12,11 @@ from typing import Any
 
 import httpx
 
+from solar_wind.config import DEFAULT_OBSERVING_LOCATION
 from solar_wind.data.providers.network import normalize_proxy_environment
 
 URL = "https://api.open-meteo.com/v1/forecast"
-DEFAULT_LOCATION = {"name": "Gravelines, France", "latitude": 50.986, "longitude": 2.128}
+DEFAULT_LOCATION = DEFAULT_OBSERVING_LOCATION
 MAX_BYTES = 512 * 1024
 
 

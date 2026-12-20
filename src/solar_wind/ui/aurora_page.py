@@ -1,9 +1,10 @@
 """NOAA OVATION aurora forecast and local observing conditions."""
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QFormLayout,
+    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -15,6 +16,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from solar_wind.analysis.freshness import (
+    OVATION_STALE_AFTER_SECONDS,
+    describe_age,
+    format_utc,
+)
 from solar_wind.config import (
     DEFAULT_OBSERVING_LOCATION,
     load_observing_location,
@@ -33,34 +39,48 @@ class AuroraPage(QWidget):
         self.summary.setWordWrap(True)
         self.summary.setObjectName("flareLabel")
         layout.addWidget(self.summary)
+        self.local_node = QLabel("")
+        self.local_node.setWordWrap(True)
+        self.local_node.setObjectName("flareLabel")
+        layout.addWidget(self.local_node)
         self.status = QLabel("Модельный продукт, не фактическое наблюдение сияния.")
         self.status.setObjectName("muted")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
 
-        location_title = QLabel("Место наблюдения")
-        location_title.setObjectName("sectionTitle")
-        layout.addWidget(location_title)
+        location_box = QGroupBox("Место наблюдения")
+        location_layout = QVBoxLayout(location_box)
         self.location_name = QLineEdit()
         self.location_name.setPlaceholderText("Название места")
+        self.location_name.setAccessibleName("Название места наблюдения")
         self.latitude = QLineEdit()
         self.latitude.setPlaceholderText("Широта: −90…90")
+        self.latitude.setAccessibleName("Широта, градусы")
+        self.latitude.setMaximumWidth(150)
         self.longitude = QLineEdit()
         self.longitude.setPlaceholderText("Долгота: −180…180")
-        location_form = QFormLayout()
-        location_form.addRow("Название", self.location_name)
-        location_form.addRow("Широта, °", self.latitude)
-        location_form.addRow("Долгота, °", self.longitude)
-        layout.addLayout(location_form)
+        self.longitude.setAccessibleName("Долгота, градусы")
+        self.longitude.setMaximumWidth(150)
+        fields = QHBoxLayout()
+        for caption, widget, stretch in (
+            ("Название", self.location_name, 1),
+            ("Широта, °", self.latitude, 0),
+            ("Долгота, °", self.longitude, 0),
+        ):
+            fields.addWidget(QLabel(caption))
+            fields.addWidget(widget, stretch)
+        location_layout.addLayout(fields)
         location_actions = QHBoxLayout()
         self.save_location_button = QPushButton("Сохранить место")
-        self.reset_location_button = QPushButton("По умолчанию")
+        self.reset_location_button = QPushButton("Москва (по умолчанию)")
         self.location_status = QLabel("")
         self.location_status.setWordWrap(True)
+        self.location_status.setObjectName("muted")
         location_actions.addWidget(self.save_location_button)
         location_actions.addWidget(self.reset_location_button)
         location_actions.addWidget(self.location_status, 1)
-        layout.addLayout(location_actions)
+        location_layout.addLayout(location_actions)
+        layout.addWidget(location_box)
         self.save_location_button.clicked.connect(self._save_location)
         self.reset_location_button.clicked.connect(self._reset_location)
         self._load_location_fields()
@@ -76,14 +96,17 @@ class AuroraPage(QWidget):
         self.conditions_meta.setWordWrap(True)
         self.conditions_meta.setObjectName("muted")
         layout.addWidget(self.conditions_meta)
+        table_title = QLabel("Узлы сетки с наибольшей вероятностью · северное полушарие")
+        table_title.setObjectName("sectionTitle")
+        layout.addWidget(table_title)
         self.table = QTableWidget(0, 3)
         self.table.setHorizontalHeaderLabels(["Широта, °", "Долгота, °", "Вероятность, %"])
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.verticalHeader().setDefaultSectionSize(26)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         layout.addWidget(self.table, 1)
         note = QLabel(
             "OVATION Prime — краткосрочная модель NOAA SWPC на основе солнечного ветра "
@@ -138,8 +161,8 @@ class AuroraPage(QWidget):
             f"({data.get('darkness', 'состояние неизвестно')})"
         )
         self.conditions_meta.setText(
-            f"Облачность на {data.get('forecast_time', '—')} UTC · "
-            f"получено: {data.get('retrieved_at', '—')} UTC · "
+            f"Облачность на {format_utc(data.get('forecast_time'))} · "
+            f"получено: {format_utc(data.get('retrieved_at'))} · "
             f"координаты: {data.get('latitude')}, {data.get('longitude')} · "
             f"Open-Meteo; ближайший почасовой срок отличается от целевого на "
             f"{data.get('time_offset_minutes', '—')} мин."
@@ -149,6 +172,7 @@ class AuroraPage(QWidget):
     def set_data(self, data: dict | None, error: str | None = None) -> None:
         if not data:
             self.summary.setText("Прогноз сияния NOAA недоступен.")
+            self.local_node.setText("")
             self.status.setText(error or "Нет проверенных данных OVATION.")
             self.table.setRowCount(0)
             return
@@ -158,10 +182,24 @@ class AuroraPage(QWidget):
             f"Северное полушарие · максимум в сетке: {maximum_text} · "
             f"активных узлов: {data.get('northern_active_count', 0)}"
         )
+        node = data.get("local_node")
+        if isinstance(node, dict) and isinstance(node.get("probability"), (int, float)):
+            self.local_node.setText(
+                f"Ближайший узел сетки к месту наблюдения "
+                f"({node['latitude']:.0f}°, {node['longitude']:.0f}°; ~{node['distance_km']} км): "
+                f"модельная вероятность сияния {node['probability']:.0f}% — "
+                "это не вероятность увидеть сияние из города."
+            )
+        else:
+            self.local_node.setText("")
+        age = describe_age(
+            data.get("observation_time"), OVATION_STALE_AFTER_SECONDS, assume_utc=True
+        )
         self.status.setText(
-            f"Время наблюдений модели: {data.get('observation_time', '—')} UTC · "
-            f"прогноз действителен: {data.get('forecast_time', '—')} UTC · "
-            f"получено: {data.get('retrieved_at', '—')} UTC · "
+            f"Возраст наблюдений модели: {age} · "
+            f"время наблюдений модели: {format_utc(data.get('observation_time'))} · "
+            f"прогноз действителен: {format_utc(data.get('forecast_time'))} · "
+            f"получено: {format_utc(data.get('retrieved_at'))} · "
             f"узлов сетки: {data.get('point_count', 0)}"
             + (f" · предупреждение: {error}" if error else "")
         )
@@ -174,4 +212,6 @@ class AuroraPage(QWidget):
                 f"{point['probability']:.1f}",
             )
             for column, value in enumerate(values):
-                self.table.setItem(index, column, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.table.setItem(index, column, item)

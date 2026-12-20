@@ -48,3 +48,35 @@ def test_parse_ovation_rejects_missing_timestamp():
         assert "timestamps" in str(exc)
     else:
         raise AssertionError("invalid timestamp was accepted")
+
+
+def _grid(probability_at):
+    return {
+        "Observation Time": "2026-12-19T10:00:00Z",
+        "Forecast Time": "2026-12-19T10:30:00Z",
+        "coordinates": [
+            [lon, lat, probability_at(lon, lat)]
+            for lon in range(0, 360, 1)
+            for lat in range(-90, 91, 5)
+        ],
+    }
+
+
+def test_local_node_is_nearest_grid_point_for_moscow():
+    from solar_wind.data.providers.aurora import parse_ovation
+
+    payload = _grid(lambda lon, lat: 7 if (lon, lat) == (38, 55) else 0)
+    result = parse_ovation(payload, {"latitude": 55.7558, "longitude": 37.6173})
+    node = result["local_node"]
+    assert (node["latitude"], node["longitude"], node["probability"]) == (55, 38, 7)
+    assert node["distance_km"] < 120
+
+
+def test_local_node_handles_western_longitudes_and_missing_location():
+    from solar_wind.data.providers.aurora import parse_ovation
+
+    payload = _grid(lambda lon, lat: 3 if (lon, lat) == (358, 50) else 0)
+    node = parse_ovation(payload, {"latitude": 50.9, "longitude": -2.1})["local_node"]
+    assert node["longitude"] == -2
+    assert parse_ovation(payload)["local_node"] is None
+    assert parse_ovation(payload, {"latitude": "bad"})["local_node"] is None

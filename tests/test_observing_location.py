@@ -45,3 +45,10 @@ def test_save_does_not_replace_existing_value_on_invalid_input(tmp_path, monkeyp
     with pytest.raises(ValueError):
         config.save_observing_location({"name": "Bad", "latitude": 999, "longitude": 0})
     assert config.load_observing_location() == original
+
+
+def test_default_observing_location_is_moscow():
+    assert config.DEFAULT_OBSERVING_LOCATION == {
+        "name": "Москва, Россия", "latitude": 55.7558, "longitude": 37.6173,
+    }
+    assert config.validate_observing_location(config.DEFAULT_OBSERVING_LOCATION)["name"]

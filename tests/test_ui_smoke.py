@@ -395,3 +395,30 @@ def test_solar_wind_status_flags_stale_last_point(app):
                    "mag_history": []})
     assert "УСТАРЕЛО" in page.status.text()
     assert "возраст неизвестен" in page.status.text()
+
+
+def test_aurora_page_shows_local_node_age_and_default_moscow(app, monkeypatch):
+    from solar_wind.config import DEFAULT_OBSERVING_LOCATION
+    from solar_wind.ui import aurora_page
+
+    monkeypatch.setattr(
+        aurora_page, "load_observing_location", lambda: dict(DEFAULT_OBSERVING_LOCATION)
+    )
+    page = AuroraPage()
+    assert page.location_name.text() == "Москва, Россия"
+    assert page.latitude.text() == "55.7558"
+    assert page.longitude.text() == "37.6173"
+    page.set_data({
+        "observation_time": "2020-01-01T00:00:00+00:00",
+        "forecast_time": "2020-01-01T00:30:00+00:00",
+        "retrieved_at": "2020-01-01T00:05:00.123456+00:00",
+        "northern_max_probability": 12.0, "northern_active_count": 3,
+        "northern_points": [{"latitude": 65.0, "longitude": 10.0, "probability": 12.0}],
+        "local_node": {"latitude": 56.0, "longitude": 38.0, "probability": 0.0, "distance_km": 42},
+    })
+    assert "УСТАРЕЛО" in page.status.text()
+    assert "2020-01-01 00:05 UTC" in page.status.text()
+    assert "0%" in page.local_node.text()
+    assert "не вероятность увидеть" in page.local_node.text()
+    page.set_data(None, "ошибка сети")
+    assert page.local_node.text() == ""
